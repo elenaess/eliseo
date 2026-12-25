@@ -1,4 +1,5 @@
-import React from 'react';
+import React, {useEffect} from 'react';
+import {initializeI18n} from './src/i18n';
 import {StatusBar, Text, Pressable, ScrollView} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -41,6 +42,7 @@ function StartupContent() {
 }
 
 export default function App() {
+  useEffect(() => { void initializeI18n(); }, []);
   return (
     <GestureHandlerRootView style={{flex: 1, backgroundColor: colors.bg}}>
       <SafeAreaProvider>
@@ -52,3 +54,4 @@ export default function App() {
     </GestureHandlerRootView>
   );
 }
+

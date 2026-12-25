@@ -1,4 +1,5 @@
 import React from 'react';
+import {t, useI18nVersion} from '../i18n';
 import {
   StyleSheet,
   Text,
@@ -41,11 +42,11 @@ const icons = {
 } as const;
 
 const labels = {
-  Feed: 'Feed',
-  Communities: 'Comunidades',
-  Messages: 'Mensagens',
-  Drive: 'Pastas',
-  Profile: 'Perfil',
+  Feed: 'navigation.home',
+  Communities: 'navigation.communities',
+  Messages: 'navigation.messages',
+  Drive: 'navigation.drive',
+  Profile: 'navigation.profile',
 } as const;
 
 function TabItem({
@@ -60,6 +61,7 @@ function TabItem({
   onPress: () => void;
   palette: AppPalette;
 }) {
+  useI18nVersion();
   const Icon =
     icons[routeName];
 
@@ -110,7 +112,7 @@ function TabItem({
             },
           ]}
         >
-          {labels[routeName]}
+          {t(labels[routeName])}
         </Text>
       </View>
     </NativePressable>
@@ -310,3 +312,4 @@ const styles =
         '600',
     },
   });
+

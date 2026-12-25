@@ -1,0 +1,43 @@
+# Recuperação do Psiu / APK 36
+
+Branch de recuperação, sem publicação ou alteração na main. A finalidade é recuperar a aplicação antes de qualquer rebranding.
+
+## Evidência
+
+- Base: commit 7c3ec89497cccd647814378304a4953bd54908bc.
+- APK original fornecido pelo proprietário: versionCode 36, versionName 0.1.0-alpha, package com.eliseo.app, minSdk 24, targetSdk 36, compileSdk 37.
+- SHA-256 do APK: a71a5f68199d0168f9c2fe8605cf0b494cfa919b03476430f28c2feb3af215ce.
+- Hermes v98: source hash 0b5f3f51f534283a4dc8a1b011b3763db53b181e, 26.485 funções, 44.086 strings.
+- Desmontado localmente com um hermesc da mesma versão (1.0.0, HBC 98), usando -b -dump-bytecode.
+- Os catálogos foram recuperados dos buffers de chaves/valores de objetos Hermes, com as quatro estruturas idênticas (50 grupos; 813 entradas por idioma). Não foram traduzidos novamente.
+- APK, bundle compilado, dumps integrais, assinaturas privadas, identificadores sensíveis, hashes de contas beta e dados de credenciais não são anexados a este repositório público.
+
+## Recuperado nesta etapa
+
+| Parte | Estado |
+| --- | --- |
+| Catálogos pt-BR, en, es, fr | 3.252 valores extraídos literalmente e convertidos para TS |
+| Motor de tradução | Reconstituído: normalização, fallback, plural, interpolação, formatação Intl, armazenamento local com migração da chave eliseo.language para psiu.language |
+| Seleção de idioma | Tela editável, integrada à navegação e configurações; tab bar traduzida; restante do app ainda tem textos fixos |
+| Salas de aula | Tipos e regras de apresentação para professor/monitor/aluno reconstituídos; ainda não integrados às telas ou às permissões do servidor |
+| Conformidade etária | Contratos da API, classificação do sinal Google Play, bridge JS e decisões de acesso reconstituídos; mantidos isolados, sem modificar login/segurança |
+| Drive | Quotas originais de 5 e 50 GiB verificadas; helper de apresentação com plano verificado, sem alteração no serviço/limite real |
+
+## Decisões de segurança e limites
+
+O APK tinha lógica de compatibilidade para contas legadas. A versão de recuperação **não trata ausência de perfil como conta antiga**, não aceita estado inconsistente, não fabrica sinais etários, não tenta conceder Plus por hash de e-mail, e não usa regras do cliente como autorização real. O backend, regras do Firestore e integrações do Google Play devem ser revisados antes de conectar esses módulos. A bridge JS devolve erro quando a implementação nativa estiver ausente.
+
+Os oito caminhos HTTP e os nomes dos campos foram obtidos do bytecode; GET/POST e a estrutura das respostas precisam ser verificados com o worker real antes de ligar o cliente. Os testes de transporte usam mocks, não dados reais. Nenhum endpoint em produção foi chamado.
+
+## Pendências de recuperação
+
+- Módulos Kotlin ausentes no GitHub: PsiuAgeSignalsModule, EliseoGoogleWalletModule e EliseoCallServiceModule / EliseoCallForegroundService; revisar o manifesto, deep links e dependências.
+- Recuperação integral de chamadas, controles de volume, carteiras, servidores, materiais e tarefas de sala de aula, notificações, exclusão de conta, fluxos de idade/responsável; revisar o comportamento do código já existente.
+- Levar a tradução às demais telas e verificar os contratos/segurança de Firestore, Workers e autenticação.
+- Testar build Android e comparar contra APK 36 em um aparelho. Não mudar versionCode, app ID ou assinatura antes desta validação. O versionCode da base permanece 2; para atualização no Play será necessário um código superior ao maior já enviado (pelo menos 37 conforme evidência conhecida), além da chave de upload apropriada.
+
+## Testes
+
+No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive e chamadas HTTP mockadas.
+
+As telas TSX e arquivos adaptadores foram verificados por transpilação de sintaxe, mas não foi executado o build Android ou TypeScript integral: as dependências completas da versão do repositório não estavam instaladas no ambiente de recuperação.

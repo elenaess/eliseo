@@ -1,3 +1,4 @@
+import {getSupportedLanguages, t, useI18nVersion} from '../i18n';
 import React, {
   useEffect,
   useState,
@@ -73,6 +74,8 @@ type Props =
 export function SettingsScreen({
   navigation,
 }: Props) {
+  const language = useI18nVersion();
+  const languageLabel = getSupportedLanguages().find(item => item.code === language)?.label ?? language;
   const insets =
     useSafeAreaInsets();
 
@@ -131,7 +134,7 @@ export function SettingsScreen({
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Não foi possível salvar a configuração.',
+          : t('settings.saveError'),
       );
     } finally {
       setSaving(false);
@@ -157,7 +160,7 @@ export function SettingsScreen({
       setError(
         caught instanceof Error
           ? caught.message
-          : 'Não foi possível salvar a configuração.',
+          : t('settings.saveError'),
       );
     } finally {
       setSaving(false);
@@ -229,7 +232,7 @@ export function SettingsScreen({
               },
             ]}
           >
-            Configurações
+            {t('settings.title')}
           </Text>
 
           <Text
@@ -241,7 +244,7 @@ export function SettingsScreen({
               },
             ]}
           >
-            Preferências gerais da sua conta e do aplicativo.
+            {t('settings.subtitle')}
           </Text>
         </View>
       </View>
@@ -249,7 +252,7 @@ export function SettingsScreen({
       <SectionLabel
         color={palette.muted}
       >
-        CONTA
+        {t('settings.account')}
       </SectionLabel>
 
       <View
@@ -264,10 +267,10 @@ export function SettingsScreen({
         <InfoRow
           palette={palette}
           icon="email"
-          title="E-mail"
+          title={t('settings.email')}
           value={
             email ||
-            'Sem e-mail disponível'
+            t('settings.noEmail')
           }
         />
 
@@ -278,8 +281,8 @@ export function SettingsScreen({
         <ActionRow
           palette={palette}
           icon="password"
-          title="Alterar senha"
-          description="Confirme um código enviado ao seu e-mail."
+          title={t('settings.changePassword')}
+          description={t('settings.changePasswordHint')}
           disabled={saving || !email}
           onPress={() => {
             navigation.navigate(
@@ -295,7 +298,7 @@ export function SettingsScreen({
       <SectionLabel
         color={palette.muted}
       >
-        PRIVACIDADE E PRESENÇA
+        {t('settings.privacyPresence')}
       </SectionLabel>
 
       <View
@@ -310,8 +313,8 @@ export function SettingsScreen({
         <SwitchRow
           palette={palette}
           icon="status"
-          title="Mostrar status online"
-          description="Permite que o app use essa preferência para exibir sua presença."
+          title={t('settings.showOnline')}
+          description={t('settings.showOnlineHint')}
           value={
             preferences.settings.showOnlineStatus
           }
@@ -325,7 +328,7 @@ export function SettingsScreen({
       <SectionLabel
         color={palette.muted}
       >
-        APLICATIVO
+        {t('settings.application')}
       </SectionLabel>
 
       <View
@@ -337,11 +340,12 @@ export function SettingsScreen({
           },
         ]}
       >
-        <InfoRow
+        <ActionRow
           palette={palette}
           icon="language"
-          title="Idioma"
-          value="Português (Brasil)"
+          title={t('settings.language')}
+          description={languageLabel}
+          onPress={() => navigation.navigate('Language')}
         />
 
         <Divider
@@ -351,8 +355,8 @@ export function SettingsScreen({
         <SwitchRow
           palette={palette}
           icon="data"
-          title="Economia de dados"
-          description="Preferência para reduzir carregamentos automáticos de mídia."
+          title={t('settings.dataSaver')}
+          description={t('settings.dataSaverHint')}
           value={
             preferences.settings.dataSaver
           }
@@ -588,7 +592,7 @@ function ActionRow({
   onPress,
 }: {
   palette: MiniPalette;
-  icon: 'password';
+  icon: 'password' | 'language';
   title: string;
   description: string;
   disabled?: boolean;
@@ -854,3 +858,4 @@ const styles =
       lineHeight: 14,
     },
   });
+

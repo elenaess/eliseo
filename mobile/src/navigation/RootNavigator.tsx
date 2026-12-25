@@ -96,6 +96,7 @@ function NavigatorContent({
             <Stack.Screen name="Appearance" getComponent={() => require('../screens/AppearanceScreen').AppearanceScreen}/>
             <Stack.Screen name="Notifications" getComponent={() => require('../screens/NotificationsScreen').NotificationsScreen}/>
             <Stack.Screen name="Settings" getComponent={() => require('../screens/SettingsScreen').SettingsScreen}/>
+            <Stack.Screen name="Language" getComponent={() => require('../screens/LanguageScreen').LanguageScreen}/>
             <Stack.Screen name="Integrations" getComponent={() => require('../screens/IntegrationsScreen').IntegrationsScreen}/>
             <Stack.Screen
               name="PasswordReset"
@@ -200,3 +201,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
 });
+

@@ -46,6 +46,8 @@ export type RootStackParamList = {
 
   Settings: undefined;
 
+  Language: undefined;
+
   Integrations: undefined;
 
   BookReader: {
