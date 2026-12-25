@@ -12,7 +12,7 @@ let checked = 0;
 function check(actual, expected) { assert.deepEqual(actual, expected); ++checked; }
 async function main() {
   execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--moduleResolution', 'Node16', '--lib', 'ES2022,DOM', '--outDir', out,
-    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts'], {cwd: mobile, stdio: 'inherit'});
+    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts'], {cwd: mobile, stdio: 'inherit'});
   const i18n = require(path.join(out, 'i18n/core.js'));
   const p = require(path.join(out, 'recovered/v36/policy.js'));
   const roles = require(path.join(out, 'recovered/v36/classroomRoles.js'));
@@ -100,6 +100,55 @@ async function main() {
   check(quota.driveLimitForVerifiedPlan('free'), 5368709120);
   check(quota.driveLimitForVerifiedPlan('plus'), 53687091200);
   check(quota.driveLimitForVerifiedPlan(null), 5368709120);
+  const {createCallForegroundCoordinator} = require(path.join(out, 'recovered/v36/callForeground.js'));
+  const transitions = [];
+  const native = createCallForegroundCoordinator({
+    async start(title) { transitions.push(['start',title]); },
+    async stop() { transitions.push(['stop']); },
+    async setSpeakerphone(enabled) { transitions.push(['route',enabled]); return enabled; },
+  });
+  check(native.available,true);
+  check(await native.start('session-a','Chamada A'),true);
+  check(await native.start('session-a','Chamada A'),true);
+  check(await native.start('session-b','Chamada B'),false);
+  check(await native.stop('session-b'),false);
+  check(await native.setSpeakerphone('session-a',false),false);
+  await assert.rejects(native.setSpeakerphone('session-b',true),/indisponível/); ++checked;
+  check(await native.stop('session-a'),true);
+  check(await native.start('session-b','Chamada B'),true);
+  check(await native.stop('session-a'),false);
+  check(await native.setSpeakerphone('session-b',true),true);
+  check(await native.stop('session-b'),true);
+  check(transitions,[['start','Chamada A'],['route',false],['stop'],['start','Chamada B'],['route',true],['stop']]);
+  const unavailable = createCallForegroundCoordinator(undefined);
+  check(unavailable.available,false);
+  check(await unavailable.start('x','x'),false);
+  check(await unavailable.stop('x'),false);
+  const race = [];
+  let unblock;
+  const delayed = createCallForegroundCoordinator({
+    start() { race.push('start'); return new Promise(resolve=>{unblock=resolve;}); },
+    async stop() { race.push('stop'); },
+    async setSpeakerphone(enabled) {return enabled;},
+  });
+  const starting = delayed.start('session-race','x');
+  const stopping = delayed.stop('session-race');
+  await Promise.resolve();
+  check(race,['start']);
+  unblock();
+  check(await starting,true);
+  check(await stopping,true);
+  check(race,['start','stop']);
+  let attempts=0;
+  const retry = createCallForegroundCoordinator({
+    async start() { if (++attempts===1) throw new Error('permission denied'); },
+    async stop() {},
+    async setSpeakerphone() {return false;},
+  });
+  await assert.rejects(retry.start('x','x'),/permission denied/); ++checked;
+  check(await retry.start('x','x'),true);
+  await assert.rejects(retry.setSpeakerphone('x',true),/não foi alterada/); ++checked;
+  check(await retry.stop('x'),true);
   const calls=[];
   const api=createComplianceApi(async()=> 'test-token',async(url,options)=>{
     calls.push({url,options});return {ok:true,json:async()=>({ok:true})};

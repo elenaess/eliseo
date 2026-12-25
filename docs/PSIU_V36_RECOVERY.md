@@ -27,6 +27,23 @@ Branch de recuperação, sem publicação ou alteração na main. A finalidade �
 
 Coleções recuperadas: `servers/{serverId}/announcements`, `assignments` e `materials`, com ordenação decrescente por `createdAt`. Os campos, limites de texto e quatro eventos de notificação foram identificados no bytecode. O módulo puro monta os documentos e descreve as operações de troca de cargo (arrayUnion/arrayRemove); nenhum documento é lido ou escrito. A checagem local de IDs, eventos e cargos inválidos é uma validação defensiva adicionada na reconstrução, não uma autorização real.
 
+## Reconstrução nativa Android (DEX)
+
+As quatro classes próprias abaixo foram reconstruídas pela leitura de assinaturas, instruções e referências do DEX original. Os nomes públicos e códigos de erro observados foram mantidos; a implementação fonte é reconstituída, não o Kotlin original.
+
+| Classe | Recuperação |
+| --- | --- |
+| EliseoCallForegroundService | Canal eliseo-call, notificação 6406, prioridade baixa, modo IN_COMMUNICATION e restauração ao sair |
+| EliseoCallServiceModule | Métodos start, stop, setSpeakerphone; seleção de dispositivo Android 12+ e compatibilidade anterior |
+| EliseoGoogleWalletModule | Métodos isAvailable e savePass, resultado de Activity 6407; JSON do passe, cancelamento e erros |
+| PsiuAgeSignalsModule | requestAndCheck: solicita compartilhamento via Activity, consulta somente após SHARED; três estados, faixa inferior/superior e ageRangeSource; códigos de erro recuperados |
+
+Registrados no pacote PsiuV36NativePackage. O APK declara as bibliotecas `com.google.android.play:age-signals:0.0.4` e `com.google.android.gms:play-services-pay:16.5.0` (ver arquivos properties dentro do APK); versões fixadas no Gradle. As assinaturas públicas foram comparadas com a [documentação Play Age Signals](https://developer.android.com/google/play/age-signals/request-age-signals) e [documentação Wallet](https://developers.google.com/wallet/generic/android). A configuração WebRTC passa a usar USAGE_VOICE_COMMUNICATION, valor 2 no DEX; a base usava USAGE_MEDIA.
+
+O manifesto declara o serviço interno, não exportado, do tipo microphone. A tela de chamada existente inicia o serviço após obter microfone e entrar na sala; o coordenador JS serializa início/fim e impede que outra sessão encerre a atual. Quando o serviço é iniciado, o botão de alto-falante controla a rota de áudio em vez de mutar faixas remotas. Se o módulo estiver indisponível, mantém-se a alternativa anterior. Quando a chamada é encerrada, a desmontagem solicita parada do serviço. O início aceito pelo SO não confirma funcionamento do áudio.
+
+Diferenças deliberadas em relação ao APK: START_NOT_STICKY em vez de START_STICKY, permissão de microfone checada e nenhuma reinicialização automática; seleção de rota expõe erros, não confirma sucesso em caso de falha; Wallet inicia na UI thread e limpa promise pendente ao invalidar a bridge. Não recuperadas nesta fase as telas de eventos/ingressos, emissão de passes de um servidor confiável, deep links de perfil/responsável, nem a integração do fluxo etário com login. Nenhuma idade é inventada e nenhum passe é emitido por esta etapa.
+
 ## Decisões de segurança e limites
 
 O APK tinha lógica de compatibilidade para contas legadas. A versão de recuperação **não trata ausência de perfil como conta antiga**, não aceita estado inconsistente, não fabrica sinais etários, não tenta conceder Plus por hash de e-mail, e não usa regras do cliente como autorização real. O backend, regras do Firestore e integrações do Google Play devem ser revisados antes de conectar esses módulos. A bridge JS devolve erro quando a implementação nativa estiver ausente.
@@ -35,13 +52,13 @@ Os oito caminhos HTTP e os nomes dos campos foram obtidos do bytecode; GET/POST 
 
 ## Pendências de recuperação
 
-- Módulos Kotlin ausentes no GitHub: PsiuAgeSignalsModule, EliseoGoogleWalletModule e EliseoCallServiceModule / EliseoCallForegroundService; revisar o manifesto, deep links e dependências.
+- Validar os módulos Kotlin reconstruídos com Gradle e aparelho, especialmente áudio e permissões de serviço em Android 14+. Revisar deep links e API real de eventos/ingressos.
 - Recuperação integral de chamadas, controles de volume, carteiras, servidores, materiais e tarefas de sala de aula, notificações, exclusão de conta, fluxos de idade/responsável; revisar o comportamento do código já existente.
 - Levar a tradução às demais telas e verificar os contratos/segurança de Firestore, Workers e autenticação.
 - Testar build Android e comparar contra APK 36 em um aparelho. Não mudar versionCode, app ID ou assinatura antes desta validação. O versionCode da base permanece 2; para atualização no Play será necessário um código superior ao maior já enviado (pelo menos 37 conforme evidência conhecida), além da chave de upload apropriada.
 
 ## Testes
 
-No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula e chamadas HTTP mockadas.
+No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula, serialização de início/parada/roteamento de chamadas nativas com mocks e chamadas HTTP mockadas.
 
 As telas TSX e arquivos adaptadores foram verificados por transpilação de sintaxe, mas não foi executado o build Android ou TypeScript integral: as dependências completas da versão do repositório não estavam instaladas no ambiente de recuperação.

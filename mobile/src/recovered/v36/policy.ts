@@ -12,7 +12,7 @@ export type ComplianceProfile = {
   guardianLinked?: boolean;
   guardianEligibility?: string;
 };
-export type PlayAgeSignal = {status: string; ageLower?: number | null; ageUpper?: number | null};
+export type PlayAgeSignal = {status: string; ageLower?: number | null; ageUpper?: number | null; ageRangeSource?: string | null};
 
 export function classifyPlayAgeSignal(signal: PlayAgeSignal): SignalBand | null {
   if (signal.status !== 'SHARED') return null;

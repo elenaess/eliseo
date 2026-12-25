@@ -19,6 +19,7 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
         add(EliseoMediaSessionPackage())
         add(EliseoCallTonePackage())
+        add(PsiuV36NativePackage())
           // Packages that cannot be autolinked yet can be added manually here, for example:
           // add(MyReactNativePackage())
         },
@@ -30,18 +31,14 @@ class MainApplication : Application(), ReactApplication {
         options.enableMediaProjectionService = true
     super.onCreate()
 
-    /*
-     * react-native-webrtc usa Ã¡udio de chamada por padrÃ£o.
-     * Para o ElÃ­seo queremos o stream de mÃ­dia, que usa o
-     * volume normal do telefone e oferece saÃ­da bem mais alta.
-     */
+    // APK 36 uses the voice communication stream (usage 2), not media (usage 1).
     val webRtcOptions =
       WebRTCModuleOptions.getInstance()
 
     val webRtcAudioAttributes =
       AudioAttributes.Builder()
         .setUsage(
-          AudioAttributes.USAGE_MEDIA,
+          AudioAttributes.USAGE_VOICE_COMMUNICATION,
         )
         .setContentType(
           AudioAttributes.CONTENT_TYPE_SPEECH,

@@ -102,6 +102,8 @@ import {
   notifyDmCallJoin,
 } from '../services/push';
 
+import { nativeCallService } from '../recovered/v36/nativeCallService';
+
 import {
   playCallJoinSound,
   playCallLeaveSound,
@@ -970,6 +972,9 @@ export function CallScreen({
 
   const speakerRef =
     useRef(true);
+
+  const nativeCallStartedRef = useRef(false);
+  const speakerBusyRef = useRef(false);
 
   const speakingUntilRef =
     useRef<
@@ -1915,10 +1920,10 @@ export function CallScreen({
                 'audio'
               ) {
                 track.enabled =
-                  speakerRef.current;
+                  nativeCallStartedRef.current || speakerRef.current;
 
                 if (
-                  speakerRef.current &&
+                  (nativeCallStartedRef.current || speakerRef.current) &&
                   typeof (track as any)
                     ._setVolume ===
                     'function'
@@ -2631,6 +2636,19 @@ export function CallScreen({
           return;
         }
 
+        if (actualMic && nativeCallService.available) {
+          try {
+            const started = await nativeCallService.start(sessionId, call.title || 'Chamada do Elíseo');
+            if (cancelled) {
+              if (started) void nativeCallService.stop(sessionId).catch(console.warn);
+              return;
+            }
+            nativeCallStartedRef.current = started;
+          } catch (failure) {
+            console.warn('Serviço de chamada indisponível:', failure);
+          }
+        }
+
         stopRoom =
           onSnapshot(
             getCallRoomRef(
@@ -2819,6 +2837,8 @@ export function CallScreen({
       } catch (
         caught
       ) {
+        nativeCallStartedRef.current = false;
+        void nativeCallService.stop(sessionId).catch(console.warn);
         setConnecting(
           false,
         );
@@ -2836,6 +2856,8 @@ export function CallScreen({
     return () => {
       cancelled =
         true;
+      nativeCallStartedRef.current = false;
+      void nativeCallService.stop(sessionId).catch(console.warn);
 
       stopParticipants?.();
 
@@ -3625,6 +3647,22 @@ export function CallScreen({
           next,
         );
 
+        if (next && audioTrack && nativeCallService.available && !nativeCallStartedRef.current && !leavingRef.current && localStreamRef.current === stream) {
+          const session = sessionIdRef.current;
+          try {
+            const started = await nativeCallService.start(session, call.title || 'Chamada do Elíseo');
+            if (started && sessionIdRef.current === session && !leavingRef.current && localStreamRef.current) {
+              nativeCallStartedRef.current = true;
+              // Audio output routing must not mute remote tracks.
+              Object.values(remoteStreams).forEach(remote => remote.getAudioTracks().forEach(track => { track.enabled = true; }));
+            } else if (started) {
+              void nativeCallService.stop(session).catch(console.warn);
+            }
+          } catch (failure) {
+            console.warn('Serviço de chamada indisponível:', failure);
+          }
+        }
+
         if (
           !next
         ) {
@@ -3652,8 +3690,10 @@ export function CallScreen({
       },
       [
         call.roomId,
+        call.title,
         currentUid,
         mic,
+        remoteStreams,
       ],
     );
 
@@ -3663,9 +3703,29 @@ export function CallScreen({
 
   const toggleSpeaker =
     useCallback(
-      () => {
+      async () => {
+        if (speakerBusyRef.current) return;
+        const session = sessionIdRef.current;
         const next =
           !speaker;
+
+        if (nativeCallStartedRef.current) {
+          speakerBusyRef.current = true;
+          try {
+            await nativeCallService.setSpeakerphone(session, next);
+            if (sessionIdRef.current !== session || !nativeCallStartedRef.current) return;
+            speakerRef.current = next;
+            setSpeaker(next);
+            setError('');
+          } catch (failure) {
+            if (sessionIdRef.current === session && nativeCallStartedRef.current) {
+              setError(failure instanceof Error ? failure.message : 'Não foi possível alterar a saída de áudio.');
+            }
+          } finally {
+            speakerBusyRef.current = false;
+          }
+          return;
+        }
 
         speakerRef.current =
           next;
