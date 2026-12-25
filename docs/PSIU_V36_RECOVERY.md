@@ -19,9 +19,13 @@ Branch de recuperação, sem publicação ou alteração na main. A finalidade �
 | Catálogos pt-BR, en, es, fr | 3.252 valores extraídos literalmente e convertidos para TS |
 | Motor de tradução | Reconstituído: normalização, fallback, plural, interpolação, formatação Intl, armazenamento local com migração da chave eliseo.language para psiu.language |
 | Seleção de idioma | Tela editável, integrada à navegação e configurações; tab bar traduzida; restante do app ainda tem textos fixos |
-| Salas de aula | Tipos e regras de apresentação para professor/monitor/aluno reconstituídos; ainda não integrados às telas ou às permissões do servidor |
+| Salas de aula | Tipos e regras de apresentação para professor/monitor/aluno, contratos de avisos, atividades, materiais, eventos de notificação e alterações de cargo; ainda não integrados às telas ou às permissões do servidor |
 | Conformidade etária | Contratos da API, classificação do sinal Google Play, bridge JS e decisões de acesso reconstituídos; mantidos isolados, sem modificar login/segurança |
 | Drive | Quotas originais de 5 e 50 GiB verificadas; helper de apresentação com plano verificado, sem alteração no serviço/limite real |
+
+## Contratos de salas de aula
+
+Coleções recuperadas: `servers/{serverId}/announcements`, `assignments` e `materials`, com ordenação decrescente por `createdAt`. Os campos, limites de texto e quatro eventos de notificação foram identificados no bytecode. O módulo puro monta os documentos e descreve as operações de troca de cargo (arrayUnion/arrayRemove); nenhum documento é lido ou escrito. A checagem local de IDs, eventos e cargos inválidos é uma validação defensiva adicionada na reconstrução, não uma autorização real.
 
 ## Decisões de segurança e limites
 
@@ -38,6 +42,6 @@ Os oito caminhos HTTP e os nomes dos campos foram obtidos do bytecode; GET/POST 
 
 ## Testes
 
-No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive e chamadas HTTP mockadas.
+No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula e chamadas HTTP mockadas.
 
 As telas TSX e arquivos adaptadores foram verificados por transpilação de sintaxe, mas não foi executado o build Android ou TypeScript integral: as dependências completas da versão do repositório não estavam instaladas no ambiente de recuperação.

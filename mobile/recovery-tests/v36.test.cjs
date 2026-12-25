@@ -12,7 +12,7 @@ let checked = 0;
 function check(actual, expected) { assert.deepEqual(actual, expected); ++checked; }
 async function main() {
   execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--moduleResolution', 'Node16', '--lib', 'ES2022,DOM', '--outDir', out,
-    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts'], {cwd: mobile, stdio: 'inherit'});
+    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts'], {cwd: mobile, stdio: 'inherit'});
   const i18n = require(path.join(out, 'i18n/core.js'));
   const p = require(path.join(out, 'recovered/v36/policy.js'));
   const roles = require(path.join(out, 'recovered/v36/classroomRoles.js'));
@@ -65,6 +65,37 @@ async function main() {
   check(roles.canManageClassroomRoles(classroom,'monitor'),false);
   check(roles.canManageClassroomRoles(classroom,'teacher'),true);
   check(roles.getClassroomRole({...classroom,type:'server'},'owner'),null);
+  const cc = require(path.join(out, 'recovered/v36/classroomContracts.js'));
+  check(cc.classroomCollectionPath('community1','announcements'), ['servers','community1','announcements']);
+  check(cc.classroomCollectionPath('community1','assignments'), ['servers','community1','assignments']);
+  check(cc.classroomCollectionPath('community1','materials'), ['servers','community1','materials']);
+  check(cc.classroomOrder, {field:'createdAt',direction:'desc'});
+  check(cc.classroomAnnouncement('  hello  ','teacher','timestamp'), {text:'hello',createdBy:'teacher',createdAt:'timestamp'});
+  check(cc.classroomAnnouncement('a'.repeat(2000),'teacher',1).text.length,1800);
+  check(cc.classroomAssignment({title:'  homework ',description:' x ',dueAt:' tomorrow '},'teacher',2), {title:'homework',description:'x',dueAt:'tomorrow',createdBy:'teacher',createdAt:2});
+  const longAssignment=cc.classroomAssignment({title:'t'.repeat(130),description:'d'.repeat(2600),dueAt:'x'.repeat(90)},'teacher',2);
+  check([longAssignment.title.length,longAssignment.description.length,longAssignment.dueAt.length],[120,2500,80]);
+  check(cc.classroomAssignmentUpdate({title:'new'},3), {title:'new',description:'',dueAt:'',updatedAt:3});
+  check(cc.classroomMaterial({title:' Book ',description:' Intro ',url:' https://example.com '},'teacher',4), {title:'Book',description:'Intro',url:'https://example.com',createdBy:'teacher',createdAt:4});
+  const longMaterial=cc.classroomMaterial({title:'a'.repeat(130),description:'b'.repeat(1900),url:'c'.repeat(1300)},'teacher',5);
+  check([longMaterial.title.length,longMaterial.description.length,longMaterial.url.length],[120,1800,1200]);
+  for(const eventType of ['classroom_announcement','assignment_created','assignment_updated','material_added'])
+    check(cc.classroomNotification('community1',eventType,'item1'), {communityId:'community1',eventType,targetId:'item1'});
+  check(cc.classroomRoleChange(classroom,'teacher','student','classroom_teacher'),{teacherIds:{operation:'arrayUnion',memberId:'student'},monitorIds:{operation:'arrayRemove',memberId:'student'}});
+  check(cc.classroomRoleChange(classroom,'owner','teacher','classroom_monitor'),{teacherIds:{operation:'arrayRemove',memberId:'teacher'},monitorIds:{operation:'arrayUnion',memberId:'teacher'}});
+  check(cc.classroomRoleChange(classroom,'owner','monitor','classroom_student'),{teacherIds:{operation:'arrayRemove',memberId:'monitor'},monitorIds:{operation:'arrayRemove',memberId:'monitor'}});
+  for(const [fn, pattern] of [
+    [()=>cc.classroomAnnouncement(' ','teacher',1),/required/],
+    [()=>cc.classroomAssignment({},'teacher',1),/required/],
+    [()=>cc.classroomMaterial({title:null},'teacher',1),/required/],
+    [()=>cc.classroomCollectionPath('server/sub','materials'),/Invalid document ID/],
+    [()=>cc.classroomCollectionPath('server','other'),/Invalid classroom collection/],
+    [()=>cc.classroomNotification('server','unknown','item'),/Invalid classroom event/],
+    [()=>cc.classroomRoleChange(classroom,'monitor','student','classroom_teacher'),/Teacher role required/],
+    [()=>cc.classroomRoleChange(classroom,'teacher','outsider','classroom_monitor'),/Classroom member required/],
+    [()=>cc.classroomRoleChange(classroom,'teacher','owner','classroom_student'),/Cannot demote classroom owner/],
+    [()=>cc.classroomRoleChange(classroom,'teacher','student','unknown'),/Invalid classroom role/],
+  ]) { assert.throws(fn,pattern); ++checked; }
   const quota = require(path.join(out, 'recovered/v36/driveQuota.js'));
   check(quota.driveLimitForVerifiedPlan('free'), 5368709120);
   check(quota.driveLimitForVerifiedPlan('plus'), 53687091200);
