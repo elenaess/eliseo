@@ -2,7 +2,7 @@
  * Only pure restored modules; no network/Firebase credentials or Android runtime needed.
  */
 const {execFileSync} = require('node:child_process');
-const {mkdtempSync, rmSync} = require('node:fs');
+const {mkdtempSync, rmSync, writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -11,8 +11,20 @@ const mobile = path.resolve(__dirname, '..');
 let checked = 0;
 function check(actual, expected) { assert.deepEqual(actual, expected); ++checked; }
 async function main() {
-  execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--moduleResolution', 'Node16', '--lib', 'ES2022,DOM', '--outDir', out,
-    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts', 'src/recovered/v36/fileViewer.ts'], {cwd: mobile, stdio: 'inherit'});
+  // An isolated tsconfig works with TypeScript 5 and 6. TS6 rejects explicit
+  // input files on the command line if the React Native tsconfig is present.
+  const config = path.join(out, 'tsconfig.recovery.json');
+  const files = ['src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts',
+    'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts',
+    'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts', 'src/recovered/v36/fileViewer.ts'];
+  writeFileSync(config, JSON.stringify({
+    compilerOptions: {
+      strict: true, skipLibCheck: true, target: 'ES2022', module: 'Node16', moduleResolution: 'Node16',
+      lib: ['ES2022', 'DOM'], types: [], rootDir: path.join(mobile, 'src'), outDir: out,
+    },
+    files: files.map(file => path.join(mobile, file)),
+  }));
+  execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--project', config], {cwd: mobile, stdio: 'inherit'});
   const i18n = require(path.join(out, 'i18n/core.js'));
   const p = require(path.join(out, 'recovered/v36/policy.js'));
   const roles = require(path.join(out, 'recovered/v36/classroomRoles.js'));
