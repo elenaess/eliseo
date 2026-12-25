@@ -89,8 +89,8 @@ android {
         applicationId "com.eliseo.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "0.1.1-alpha"
+        versionCode 37
+        versionName "0.1.0-alpha-recovery.37"
     }
     signingConfigs {
         debug {

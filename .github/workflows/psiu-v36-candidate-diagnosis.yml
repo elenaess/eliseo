@@ -1,0 +1,44 @@
+name: Psiu exact submitted APK diagnosis
+on:
+  push:
+    branches:
+      - recovery/psiu-v36
+    paths:
+      - .github/workflows/psiu-v36-candidate-diagnosis.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/recovery/psiu-v36'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51860839606
+          name: psiu-v36-candidate-unverified
+          path: candidate
+      - name: Verify the exact APK submitted by the owner
+        run: echo 'b07ddb36a84d101bd8031134caee3cc0d9073c7f10ed509eadc971b7d1e4c62d  candidate/psiu-v36-recovery-standalone.apk' | sha256sum --check
+      - name: Install Android SDK and emulator
+        run: bash mobile/recovery-tests/android-sdk.sh
+      - name: Verify installed APK hash and open offline
+        run: bash mobile/recovery-tests/android-smoke.sh candidate/psiu-v36-recovery-standalone.apk 2
+      - name: Save diagnosis evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: psiu-exact-apk-diagnosis
+          path: smoke-results/
+          if-no-files-found: ignore
+          retention-days: 7

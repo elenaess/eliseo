@@ -68,99 +68,43 @@ jobs:
           aapt="$(dirname "$signer")/aapt"
           "$aapt" dump badging "$apk" > /tmp/psiu-apk-badging.txt
           cat /tmp/psiu-apk-badging.txt
-          grep -q "package: name='com.eliseo.app'" /tmp/psiu-apk-badging.txt
+          grep -q "package: name='com.eliseo.app' versionCode='37'" /tmp/psiu-apk-badging.txt
           if grep -q '^application-debuggable' /tmp/psiu-apk-badging.txt; then
             echo "APK must not be debuggable"
             exit 1
           fi
           mkdir -p /tmp/psiu-candidate
-          cp "$apk" /tmp/psiu-candidate/psiu-v36-recovery-standalone.apk
+          cp "$apk" /tmp/psiu-candidate/psiu-v36-recovery-37.apk
           sha256sum /tmp/psiu-candidate/*.apk
       - name: Save candidate for automated smoke test (not yet approved for sharing)
         uses: actions/upload-artifact@v4
         with:
           name: psiu-v36-candidate-unverified
-          path: /tmp/psiu-candidate/psiu-v36-recovery-standalone.apk
+          path: /tmp/psiu-candidate/psiu-v36-recovery-37.apk
           if-no-files-found: error
           retention-days: 2
 
   smoke:
     needs: check
     if: github.ref == 'refs/heads/recovery/psiu-v36'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - uses: actions/download-artifact@v4
         with:
           name: psiu-v36-candidate-unverified
           path: candidate
-      - name: Install Android emulator image
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdkmanager --install "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd --force --name psiu_smoke --package "system-images;android-35;google_apis;x86_64"
-          test -c /dev/kvm
-          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-      - name: Open standalone APK offline and assert the login screen renders
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p smoke-results
-          "$ANDROID_HOME/emulator/emulator" -avd psiu_smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > smoke-results/emulator.log 2>&1 &
-          EMULATOR_PID=$!
-          collect() {
-            adb logcat -d -s AndroidRuntime ReactNative ReactNativeJS > smoke-results/app.log 2>&1 || true
-            adb exec-out screencap -p > smoke-results/screen.png 2>/dev/null || true
-            adb emu kill >/dev/null 2>&1 || true
-            kill "$EMULATOR_PID" 2>/dev/null || true
-          }
-          trap collect EXIT
-          timeout 480 adb wait-for-device
-          for _ in $(seq 1 120); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
-            sleep 4
-          done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
-          adb shell input keyevent 82
-          adb shell cmd connectivity airplane-mode enable
-          adb shell svc wifi disable
-          adb shell svc data disable || true
-          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
-          adb reverse --remove-all
-          adb install candidate/psiu-v36-recovery-standalone.apk
-          adb logcat -c
-          adb shell am start -W -n com.eliseo.app/.MainActivity | tee smoke-results/launch.txt
-          grep -q 'Status: ok' smoke-results/launch.txt
-          ready=false
-          for _ in $(seq 1 24); do
-            if timeout 15 adb shell uiautomator dump /sdcard/psiu-smoke.xml >/dev/null 2>&1 &&
-               adb pull /sdcard/psiu-smoke.xml smoke-results/ui.xml >/dev/null 2>&1; then
-              if python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          root = ET.parse("smoke-results/ui.xml").getroot()
-          nodes = [n for n in root.iter("node") if n.get("package") == "com.eliseo.app"]
-          text = " ".join((n.get("text", "") + " " + n.get("content-desc", "")) for n in nodes).lower()
-          if "não foi possível abrir esta tela" in text or "unable to load script" in text:
-              raise SystemExit(1)
-          if "e-mail" not in text or "senha" not in text:
-              raise SystemExit(1)
-          print("Login screen rendered with email and password fields.")
-          PY
-              then
-                ready=true
-                break
-              fi
-            fi
-            sleep 3
-          done
-          test "$ready" = true
-          adb shell pidof com.eliseo.app
-          adb logcat -b crash -d > smoke-results/crash.log
-          if grep -q 'Process: com.eliseo.app,' smoke-results/crash.log; then
-            echo "App crashed during offline startup"
-            exit 1
-          fi
+      - name: Install Android SDK and emulator
+        run: bash mobile/recovery-tests/android-sdk.sh
+      - name: Verify installed version and APK hash, open login offline
+        run: bash mobile/recovery-tests/android-smoke.sh candidate/psiu-v36-recovery-37.apk 37
       - name: Save startup smoke-test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -173,6 +117,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: psiu-v36-recovery-standalone
-          path: candidate/psiu-v36-recovery-standalone.apk
+          path: candidate/psiu-v36-recovery-37.apk
           if-no-files-found: error
           retention-days: 14

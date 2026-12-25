@@ -2,6 +2,7 @@ package com.eliseo.app
 
 import android.app.Application
 import android.media.AudioAttributes
+import android.util.Log
 import com.oney.WebRTCModule.WebRTCModuleOptions
 import org.webrtc.audio.JavaAudioDeviceModule
 import com.facebook.react.PackageList
@@ -15,6 +16,9 @@ class MainApplication : Application(), ReactApplication {
   override val reactHost: ReactHost by lazy {
     getDefaultReactHost(
       context = applicationContext,
+      jsMainModulePath = "index",
+      jsBundleAssetPath = "index.android.bundle",
+      useDevSupport = BuildConfig.DEBUG,
       packageList =
         PackageList(this).packages.apply {
         add(EliseoMediaSessionPackage())
@@ -53,6 +57,14 @@ class MainApplication : Application(), ReactApplication {
         )
         .createAudioDeviceModule()
 
+    if (!BuildConfig.DEBUG) {
+      // Confirm Android itself can open the asset before creating the JS runtime.
+      // The CI checks its contents and exercises the login screen offline.
+      assets.open("index.android.bundle").use { stream ->
+        check(stream.read() != -1) { "Embedded React Native bundle is empty" }
+      }
+      Log.i("PsiuStartup", "Embedded JavaScript asset is readable; versionCode=${BuildConfig.VERSION_CODE}")
+    }
     loadReactNative(this)
   }
 }
