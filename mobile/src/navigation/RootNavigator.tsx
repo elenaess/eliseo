@@ -104,6 +104,10 @@ function NavigatorContent({
               options={{animation: 'slide_from_bottom'}}
             />
             <Stack.Screen
+              name="FileViewer"
+              getComponent={() => require('../screens/InternalFileViewerScreen').InternalFileViewerScreen}
+            />
+            <Stack.Screen
               name="BookReader"
               getComponent={() => require('../screens/BookReaderScreen').BookReaderScreen}
               options={{animation: 'slide_from_right'}}

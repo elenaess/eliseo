@@ -21,7 +21,8 @@ Branch de recuperação, sem publicação ou alteração na main. A finalidade �
 | Seleção de idioma | Tela editável, integrada à navegação e configurações; tab bar traduzida; restante do app ainda tem textos fixos |
 | Salas de aula | Tipos e regras de apresentação para professor/monitor/aluno, contratos de avisos, atividades, materiais, eventos de notificação e alterações de cargo; ainda não integrados às telas ou às permissões do servidor |
 | Conformidade etária | Contratos da API, classificação do sinal Google Play, bridge JS e decisões de acesso reconstituídos; mantidos isolados, sem modificar login/segurança |
-| Drive | Quotas originais de 5 e 50 GiB verificadas; helper de apresentação com plano verificado, sem alteração no serviço/limite real |
+| Drive | Quotas de 5 e 50 GiB verificadas; visualizador interno reconstituído, EPUB aceito no cliente; limite real permanece 5 GiB |
+| Feed | Eventos, oportunidades, enquetes, quizzes e anexos reconhecidos e apresentados; contratos de composição e votação recuperados, sem escritas novas |
 
 ## Contratos de salas de aula
 
@@ -48,6 +49,12 @@ Diferenças deliberadas em relação ao APK: START_NOT_STICKY em vez de START_ST
 
 Identificadas as shapes Hermes 3323-3326 e 3302: documentos em `posts` com `kind: event` ou `kind: opportunity`, payload aninhado e interesse em `posts/{postId}/interests/{uid}`. Recuperados campos, tamanhos, validação de campos obrigatórios, tratamento de oportunidade voluntária e intenção de adicionar/remover interesse. O parser usa somente os tipos explícitos e seus objetos, com validação defensiva de strings e IDs (limites do tipo e modo de oportunidade são defensivos). Os serviços de leitura `feed.ts` e `media.ts` preservam o payload estruturado em vez de descartá-lo. Card de evento/oportunidade, busca de conteúdo e traduções foram integrados à tela de feed existente, sem adicionar consulta nova ao banco. O repost antigo perderia o conteúdo estruturado; a republicação desses tipos está desabilitada até recuperar o contrato correspondente. O código de composição é puro; novas escritas, interesse real, botão de ingresso e regras de autorização não foram ativados.
 
+## Enquetes, quizzes, anexos e Drive
+
+Shapes Hermes 3320–3322 confirmam os documentos de arquivo, enquete/questão e voto. Os arquivos têm `fileUrl`, `fileKey`, `fileName`, `fileSize` e `fileContentType`; enquetes/questões têm `choiceQuestion` (até 500 caracteres), `choiceOptions` (2 a 6 opções válidas) e `correctOptionId` (nulo para enquetes), além dos mesmos campos comuns do post. Cada voto é um documento em `posts/{postId}/votes/{uid}` com `optionId` e `votedAt`. A reconstrução adiciona validação defensiva de IDs, limite de texto das opções, tamanho e URL HTTPS; inclui agregação por ID do votante. São contratos puros, não chamadas ao banco. O feed reconhece os três novos tipos, apresenta enunciado/opções ou nome do arquivo, integra anexos ao visualizador e inclui seu texto na busca. Não expõe a resposta correta na interface. Votação, contagem ao vivo e composição ainda não ligadas ao backend.
+
+A lista original de 23 extensões do Drive e os tipos MIME foram recuperados, incluindo EPUB; o mesmo helper é usado nas verificações do Drive e serviço de upload, mas a aceitação do worker ainda não foi testada. O visualizador classifica imagens, PDF, EPUB, texto/HTML/vídeo, Office e incompatíveis. A rota é compartilhada com o feed e usa as bibliotecas de leitura já declaradas no projeto. PDF/EPUB são baixados para cache temporário por visualização, com limpeza ao sair e sem persistir cache compartilhado entre contas; EPUB bloqueia scripts e popups. WebView de texto/vídeo desativa JavaScript, cookies de terceiros, armazenamento e acesso local, limitando navegações de página à mesma origem HTTPS (isso não garante isolamento de todos os subrecursos HTML). Office e formatos sem leitor usam abertura externa mediante toque, em vez de enviar a URL ao Google Docs automaticamente como no APK original. O leitor e o upload ainda precisam de teste em Android. Nenhuma alteração de quota, serviço remoto, publicação ou regra de armazenamento foi realizada.
+
 ## Decisões de segurança e limites
 
 O APK tinha lógica de compatibilidade para contas legadas. A versão de recuperação **não trata ausência de perfil como conta antiga**, não aceita estado inconsistente, não fabrica sinais etários, não tenta conceder Plus por hash de e-mail, e não usa regras do cliente como autorização real. O backend, regras do Firestore e integrações do Google Play devem ser revisados antes de conectar esses módulos. A bridge JS devolve erro quando a implementação nativa estiver ausente.
@@ -63,6 +70,6 @@ Os oito caminhos HTTP e os nomes dos campos foram obtidos do bytecode; GET/POST 
 
 ## Testes
 
-No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula, serialização de início/parada/roteamento de chamadas nativas com mocks, documentos de evento/oportunidade e interesses e chamadas HTTP mockadas.
+No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula, serialização de início/parada/roteamento de chamadas nativas com mocks, documentos de evento/oportunidade e interesses, enquetes/questões/votos, anexos, classificação de arquivos, validação de URL e chamadas HTTP mockadas. Nesta etapa: 3.484 verificações aprovadas.
 
 As telas TSX e arquivos adaptadores foram verificados por transpilação de sintaxe, mas não foi executado o build Android ou TypeScript integral: as dependências completas da versão do repositório não estavam instaladas no ambiente de recuperação.

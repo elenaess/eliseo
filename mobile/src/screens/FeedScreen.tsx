@@ -1,3 +1,6 @@
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {buildFileViewerParams} from '../recovered/v36/fileViewer';
 import {t, useI18nVersion} from '../i18n';
 import {richPostSearchText, type RecoveredRichPost} from '../recovered/v36/richFeed';
 import React, {
@@ -213,6 +216,24 @@ function formatTime(
 // Read existing build 36 publications, without creating new events, interests or passes.
 function RecoveredRichPostCard({post}: {post: RecoveredRichPost}) {
   useI18nVersion();
+  const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  if (post.kind === 'poll' || post.kind === 'quiz') {
+    return <View style={styles.richCard}>
+      <Text style={styles.richKicker}>{t(post.kind==='quiz'?'question.title':'poll.title')}</Text>
+      <Text style={styles.richTitle}>{post.choiceQuestion}</Text>
+      {post.choiceOptions.map((option,index)=><View key={option.id} style={styles.richOption}>
+        <Text style={styles.richOptionLetter}>{String.fromCharCode(65+index)}</Text>
+        <Text style={styles.richOptionText}>{option.text}</Text>
+      </View>)}
+    </View>;
+  }
+  if (post.kind === 'file') {
+    return <NativePressable haptic style={styles.richCard} onPress={()=>navigation.navigate('FileViewer',buildFileViewerParams({url:post.fileUrl,fileName:post.fileName,contentType:post.fileContentType}))}>
+      <Text style={styles.richKicker}>{t('posts.file')}</Text>
+      <Text style={styles.richTitle} numberOfLines={2}>{post.fileName}</Text>
+      <Text style={styles.richMeta}>{t('common.open')}</Text>
+    </NativePressable>;
+  }
   if (post.kind === 'event') {
     const event = post.event;
     return <View style={styles.richCard}>
@@ -2346,6 +2367,9 @@ const styles =
     richTitle: {color: colors.text, fontSize: 18, fontWeight: '700'},
     richDescription: {color: colors.textSoft, fontSize: 14, lineHeight: 20},
     richMeta: {color: colors.muted, fontSize: 12, lineHeight: 18},
+    richOption: {flexDirection:'row',alignItems:'center',gap:8,padding:10,borderWidth:1,borderColor:colors.border,borderRadius:radii.sm},
+    richOptionLetter: {color:colors.cyan,fontSize:13,fontWeight:'700'},
+    richOptionText: {flex:1,color:colors.textSoft,fontSize:14,lineHeight:20},
     postText: {
       marginTop: 13,
 

@@ -12,7 +12,7 @@ let checked = 0;
 function check(actual, expected) { assert.deepEqual(actual, expected); ++checked; }
 async function main() {
   execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--moduleResolution', 'Node16', '--lib', 'ES2022,DOM', '--outDir', out,
-    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts'], {cwd: mobile, stdio: 'inherit'});
+    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts', 'src/recovered/v36/fileViewer.ts'], {cwd: mobile, stdio: 'inherit'});
   const i18n = require(path.join(out, 'i18n/core.js'));
   const p = require(path.join(out, 'recovered/v36/policy.js'));
   const roles = require(path.join(out, 'recovered/v36/classroomRoles.js'));
@@ -184,6 +184,73 @@ async function main() {
     ()=>rich.toFeedOpportunity({...opportunity,description:''}),
     ()=>rich.eventInterestPath('bad/id','user'),
   ]) {assert.throws(bad); ++checked;}
+  const file = require(path.join(out, 'recovered/v36/fileViewer.js'));
+  check(file.DRIVE_UPLOAD_EXTENSIONS.length,23);
+  for(const ext of file.DRIVE_UPLOAD_EXTENSIONS)check(file.isAllowedDriveUpload('document.'+ext.toUpperCase()),true);
+  for(const mime of file.DRIVE_UPLOAD_MIME_TYPES)check(file.isAllowedDriveUpload('file',mime),true);
+  check(file.isAllowedDriveUpload('evil.exe','application/x-executable'),false);
+  check(file.isAllowedDriveUpload('novel','application/epub+zip'),true);
+  check(file.isAllowedDriveUpload('image','image/jpeg'),true);
+  check(file.isAllowedDriveUpload('clip','video/mp4'),true);
+  for(const [mime,name,kind] of [
+    ['image/png','', 'image'],['','x.GIF','image'],['application/pdf','book','pdf'],
+    ['application/octet-stream','book.PDF','pdf'],['application/epub+zip','book','epub'],['','book.epub','epub'],
+    ['text/plain','file','web'],['','x.html','web'],['video/mp4','video','web'],['','x.webm','web'],
+    ['application/vnd.ms-powerpoint','x','office'],['','x.docx','office'],['','x.xlsx','office'],
+    ['application/zip','x.zip','unsupported'],['','x.exe','unsupported']
+  ])check(file.inferInternalViewerKind(mime,name),kind);
+  const remote='https://files.example.org/my%20book.epub?token=123%2B456';
+  check(file.safeRemoteFileOrigin(remote),'https://files.example.org');
+  check(file.isSafeRemoteFileUrl(remote),true);
+  check(file.buildFileViewerParams({url:remote,fileName:'book.epub',contentType:'application/epub+zip'}),
+    {title:'book.epub',url:remote,fileName:'book.epub',contentType:'application/epub+zip'});
+  check(file.safeRemoteFileOrigin('HTTPS://EXAMPLE.ORG:443/files'),'https://example.org:443');
+  for(const invalid of [null,123,'http://example.org/a','file:///data/file','content://private/file','https://',
+    'https://user:password@example.org/file','https://%65xample.org/file','https://example.org/a b',
+    'https://example.org/'+String.fromCharCode(92)+'other','https://example.org/'+String.fromCharCode(10)+'a']){
+    check(file.isSafeRemoteFileUrl(invalid),false);
+  }
+  assert.throws(()=>file.buildFileViewerParams({url:'file:///private'})); ++checked;
+  check(file.safeViewerFileName('../../privado.pdf').includes('/'),false);
+  check(file.safeViewerFileName('....'),'arquivo');
+  check(file.safeViewerFileName('a'.repeat(100)).length,70);
+  const opts=[{id:'a',text:' Sim '},{id:'b',text:'Não'},{id:'c',text:' '}];
+  const validOpts=[{id:'a',text:'Sim'},{id:'b',text:'Não'}];
+  const poll=rich.buildChoicePost('author','poll',' Você quer? ',opts,'a',10);
+  check(poll,{authorId:'author',text:'',kind:'poll',choiceQuestion:'Você quer?',choiceOptions:validOpts,correctOptionId:null,repostOf:null,repostAuthorId:null,createdAt:10});
+  check(rich.readRecoveredRichPost(poll),{kind:'poll',choiceQuestion:'Você quer?',choiceOptions:validOpts,correctOptionId:null});
+  check(rich.richPostSearchText(rich.readRecoveredRichPost(poll)),'Você quer? Sim Não');
+  const quiz=rich.buildChoicePost('author','quiz','Questão',opts,'b',11);
+  check(quiz.correctOptionId,'b');
+  check(rich.readRecoveredRichPost(quiz).correctOptionId,'b');
+  check(rich.readRecoveredRichPost({...quiz,correctOptionId:'invalid'}).correctOptionId,null);
+  check(rich.readRecoveredRichPost({...poll,choiceOptions:[opts[0]]}),undefined);
+  check(rich.buildChoicePost('author','poll','q'.repeat(600),opts,null,0).choiceQuestion.length,500);
+  check(rich.buildChoicePost('author','poll','q',[...opts,{id:'a',text:'duplicate'}],null,0).choiceOptions,validOpts);
+  check(rich.choiceVotesPath('post1'),['posts','post1','votes']);
+  check(rich.choiceVoteIntent('post1','uid1',validOpts,'b',7),{operation:'set',path:['posts','post1','votes','uid1'],data:{optionId:'b',votedAt:7}});
+  const summary=rich.summarizeChoiceVotes([{id:'u1',optionId:'a'},{id:'u2',optionId:'b'},{id:'u1',optionId:'b'},{id:'u3',optionId:'ignored'}],validOpts,'u1');
+  check({...summary.counts},{a:0,b:2});
+  check(summary.total,2);
+  check(summary.selectedOptionId,'b');
+  const attachment=rich.buildFilePost('author',{url:remote,key:'files/1',name:'book.epub',size:4096,contentType:'application/epub+zip'},12);
+  check(attachment,{authorId:'author',text:'',kind:'file',fileUrl:remote,fileKey:'files/1',fileName:'book.epub',fileSize:4096,fileContentType:'application/epub+zip',repostOf:null,repostAuthorId:null,createdAt:12});
+  check(rich.readRecoveredRichPost(attachment),{kind:'file',fileUrl:remote,fileKey:'files/1',fileName:'book.epub',fileSize:4096,fileContentType:'application/epub+zip'});
+  check(rich.readRecoveredRichPost({...attachment,fileSize:'4096'}).fileSize,4096);
+  check(rich.readRecoveredRichPost({...attachment,fileSize:-1}).fileSize,0);
+  check(rich.readRecoveredRichPost({...attachment,fileSize:{valueOf(){throw Error('unexpected coercion');}}}).fileSize,0);
+  check(rich.readRecoveredRichPost({...attachment,fileUrl:'file:///private'}),undefined);
+  check(rich.richPostSearchText(rich.readRecoveredRichPost(attachment)),'book.epub');
+  for(const bad of [
+    ()=>rich.buildChoicePost('author','poll',' ',opts,null,1),
+    ()=>rich.buildChoicePost('author','poll','q',[opts[0]],null,1),
+    ()=>rich.buildChoicePost('author','poll','q',Array.from({length:7},(_,i)=>({id:String(i),text:'x'})),null,1),
+    ()=>rich.buildChoicePost('author','quiz','q',opts,'missing',1),
+    ()=>rich.choiceVoteIntent('post1','uid1',validOpts,'missing',1),
+    ()=>rich.buildFilePost('author',{url:'http://files.example.org/a',key:'f'},1),
+    ()=>rich.buildFilePost('author',{url:remote,key:'f',size:-1},1),
+    ()=>rich.buildFilePost('author',{url:remote,key:' '},1)
+  ]){assert.throws(bad); ++checked;}
   const calls=[];
   const api=createComplianceApi(async()=> 'test-token',async(url,options)=>{
     calls.push({url,options});return {ok:true,json:async()=>({ok:true})};

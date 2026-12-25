@@ -1,3 +1,4 @@
+import {isAllowedDriveUpload} from '../recovered/v36/fileViewer';
 import {auth} from './firebase';
 
 const API_URL =
@@ -168,14 +169,8 @@ export function uploadCommunityImage(
   );
 }
 
-function allowedDriveUploadFile(
-  file: EliseoUploadFile,
-) {
-  const name = (file.name || '').toLowerCase();
-  const type = (file.type || '').toLowerCase();
-  const ext = name.includes('.') ? name.split('.').pop() || '' : '';
-  const allowed = ['gif','jpg','jpeg','png','webp','pdf','mp4','webm','mov','m4v','ppt','pptx','html','htm','doc','docx','xls','xlsx','csv','txt','md','zip'];
-  return allowed.includes(ext) || type.startsWith('image/') || type.startsWith('video/') || type === 'application/pdf' || type === 'application/vnd.ms-powerpoint' || type === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' || type === 'text/html' || type === 'application/msword' || type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || type === 'application/vnd.ms-excel' || type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || type === 'text/csv' || type === 'text/plain' || type === 'text/markdown' || type === 'application/zip' || type === 'application/x-zip-compressed';
+function allowedDriveUploadFile(file: EliseoUploadFile) {
+  return isAllowedDriveUpload(file.name || '', file.type);
 }
 
 export async function uploadDriveFile(

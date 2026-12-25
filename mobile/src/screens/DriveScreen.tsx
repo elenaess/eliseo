@@ -1,3 +1,7 @@
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {RootStackParamList} from '../types/navigation';
+import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import React, {
   useEffect,
   useMemo,
@@ -10,7 +14,6 @@ import {
   Animated,
   Easing,
   Image,
-  Linking,
   Modal,
   ScrollView,
   StyleSheet,
@@ -46,10 +49,6 @@ import {
   isErrorWithCode,
   pick,
 } from '@react-native-documents/picker';
-
-import {
-  viewDocument,
-} from '@react-native-documents/viewer';
 
 import {
   DriveFavoritesPanel,
@@ -444,6 +443,7 @@ function FileIcon({
    ========================================================= */
 
 function DriveScreenContent() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets =
     useSafeAreaInsets();
 
@@ -777,7 +777,7 @@ function DriveScreenContent() {
       EliseoDriveFile,
   ) {
     if (
-      !file.url
+      !isSafeRemoteFileUrl(file.url)
     ) {
       setError(
         'Esse arquivo não possui uma URL válida.',
@@ -799,37 +799,9 @@ function DriveScreenContent() {
       return;
     }
 
-    try {
-      await viewDocument({
-        uri:
-          file.url,
-
-        mimeType:
-          file.contentType ||
-          undefined,
-      });
-    } catch {
-      try {
-        const supported =
-          await Linking.canOpenURL(
-            file.url,
-          );
-
-        if (
-          !supported
-        ) {
-          throw new Error();
-        }
-
-        await Linking.openURL(
-          file.url,
-        );
-      } catch {
-        setError(
-          'Não foi possível abrir o arquivo.',
-        );
-      }
-    }
+    navigation.navigate('FileViewer', buildFileViewerParams({
+      title: file.name, url: file.url, fileName: file.name, contentType: file.contentType,
+    }));
   }
 
   async function handleCreateFolder() {
@@ -907,7 +879,7 @@ function DriveScreenContent() {
         /* ELISEO_UPLOAD_TYPE_VALIDATION */
         if (!isAllowedDriveUpload(picked.name ?? 'arquivo', picked.type)) {
           throw new Error(
-            `${picked.name ?? 'Esse arquivo'} não é um tipo permitido. Use imagem/GIF, PDF, vídeo, PPT/PPTX ou HTML.`,
+            `${picked.name ?? 'Esse arquivo'} não é um tipo permitido. Use imagem/GIF, PDF, EPUB, vídeo, documentos, planilhas, apresentações, texto, HTML ou ZIP.`,
           );
         }
 

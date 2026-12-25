@@ -50,6 +50,8 @@ export type RootStackParamList = {
 
   Integrations: undefined;
 
+  FileViewer: import('../recovered/v36/fileViewer').FileViewerParams;
+
   BookReader: {
     title: string;
     bookKey: string;
