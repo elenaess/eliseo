@@ -1,3 +1,5 @@
+import {readRecoveredRichPost, type RecoveredRichPost} from '../recovered/v36/richFeed';
+
 import {
   addDoc,
   collection,
@@ -28,6 +30,7 @@ export type EliseoPost = {
   repostAuthorId?: string | null;
 
   imageUrl?: string;
+  richPost?: RecoveredRichPost;
 };
 
 export type EliseoComment = {
@@ -112,6 +115,7 @@ export function listenToPosts(
               postDoc.data();
 
             return {
+              richPost: readRecoveredRichPost(data),
               id:
                 postDoc.id,
 
@@ -201,6 +205,9 @@ export async function repostPost(
   post: EliseoPost,
   currentUid: string,
 ) {
+  // The old repost payload drops event/opportunity metadata. Leave these disabled
+  // until the v36 repost and server rule behavior are recovered.
+  if (post.richPost) throw new Error('Republicação desse tipo de publicação ainda indisponível.');
   await addDoc(
     collection(
       db,

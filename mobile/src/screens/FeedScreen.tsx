@@ -1,3 +1,5 @@
+import {t, useI18nVersion} from '../i18n';
+import {richPostSearchText, type RecoveredRichPost} from '../recovered/v36/richFeed';
 import React, {
   useEffect,
   useMemo,
@@ -207,6 +209,34 @@ function formatTime(
 /* =========================================================
    POST
    ========================================================= */
+
+// Read existing build 36 publications, without creating new events, interests or passes.
+function RecoveredRichPostCard({post}: {post: RecoveredRichPost}) {
+  useI18nVersion();
+  if (post.kind === 'event') {
+    const event = post.event;
+    return <View style={styles.richCard}>
+      <Text style={styles.richKicker}>{t('event.event')}</Text>
+      <Text style={styles.richTitle}>{event.title}</Text>
+      <Text style={styles.richDescription}>{event.description}</Text>
+      {!!event.startsAt && <Text style={styles.richMeta}>{t('event.date') + ' / ' + t('event.time')}: {event.startsAt}</Text>}
+      {!!event.location && <Text style={styles.richMeta}>{t('event.location')}: {event.location}</Text>}
+      {!!event.organizer && <Text style={styles.richMeta}>{t('event.organizer')}: {event.organizer}</Text>}
+    </View>;
+  }
+  const opportunity = post.opportunity;
+  return <View style={styles.richCard}>
+    <Text style={styles.richKicker}>{t('opportunity.title')}</Text>
+    <Text style={styles.richTitle}>{opportunity.name}</Text>
+    <Text style={styles.richDescription}>{opportunity.description}</Text>
+    {!!opportunity.opportunityType && <Text style={styles.richMeta}>{t('opportunity.type')}: {opportunity.opportunityType}</Text>}
+    {!!opportunity.locationMode && <Text style={styles.richMeta}>{t('opportunity.location')}: {opportunity.locationMode}{opportunity.location ? ' · ' + opportunity.location : ''}</Text>}
+    {!!opportunity.contractor && <Text style={styles.richMeta}>{t('opportunity.contractor')}: {opportunity.contractor}</Text>}
+    {opportunity.voluntary
+      ? <Text style={styles.richMeta}>{t('opportunity.volunteer')}</Text>
+      : !!opportunity.compensation && <Text style={styles.richMeta}>{opportunity.compensation}</Text>}
+  </View>;
+}
 
 function FeedPost({
   post,
@@ -598,13 +628,10 @@ function FeedPost({
           </NativePressable>
         )}
 
-      <Text
-        style={
-          styles.postText
-        }
-      >
-        {post.text}
-      </Text>
+      {!!post.richPost && <RecoveredRichPostCard post={post.richPost} />}
+      {!!post.text && (
+        <Text style={styles.postText}>{post.text}</Text>
+      )}
 
       {!!post.imageUrl && (
         <Image
@@ -715,6 +742,7 @@ function FeedPost({
           haptic
           disabled={
             reposting ||
+            !!post.richPost ||
             !currentUid
           }
           onPress={
@@ -1197,7 +1225,7 @@ export function FeedScreen({
             ? posts
             : posts.filter(
                 post =>
-                  String(post.text ?? '')
+                  (String(post.text ?? '') + ' ' + richPostSearchText(post.richPost))
                     .toLowerCase()
                     .includes(
                       clean,
@@ -2305,6 +2333,19 @@ const styles =
         '600',
     },
 
+    richCard: {
+      marginTop: 12,
+      padding: 14,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.panel2,
+      gap: 7,
+    },
+    richKicker: {color: colors.cyan, fontSize: 11, fontWeight: '700', textTransform: 'uppercase'},
+    richTitle: {color: colors.text, fontSize: 18, fontWeight: '700'},
+    richDescription: {color: colors.textSoft, fontSize: 14, lineHeight: 20},
+    richMeta: {color: colors.muted, fontSize: 12, lineHeight: 18},
     postText: {
       marginTop: 13,
 

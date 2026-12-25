@@ -42,7 +42,11 @@ Registrados no pacote PsiuV36NativePackage. O APK declara as bibliotecas `com.go
 
 O manifesto declara o serviço interno, não exportado, do tipo microphone. A tela de chamada existente inicia o serviço após obter microfone e entrar na sala; o coordenador JS serializa início/fim e impede que outra sessão encerre a atual. Quando o serviço é iniciado, o botão de alto-falante controla a rota de áudio em vez de mutar faixas remotas. Se o módulo estiver indisponível, mantém-se a alternativa anterior. Quando a chamada é encerrada, a desmontagem solicita parada do serviço. O início aceito pelo SO não confirma funcionamento do áudio.
 
-Diferenças deliberadas em relação ao APK: START_NOT_STICKY em vez de START_STICKY, permissão de microfone checada e nenhuma reinicialização automática; seleção de rota expõe erros, não confirma sucesso em caso de falha; Wallet inicia na UI thread e limpa promise pendente ao invalidar a bridge. Não recuperadas nesta fase as telas de eventos/ingressos, emissão de passes de um servidor confiável, deep links de perfil/responsável, nem a integração do fluxo etário com login. Nenhuma idade é inventada e nenhum passe é emitido por esta etapa.
+Diferenças deliberadas em relação ao APK: START_NOT_STICKY em vez de START_STICKY, permissão de microfone checada e nenhuma reinicialização automática; seleção de rota expõe erros, não confirma sucesso em caso de falha; Wallet inicia na UI thread e limpa promise pendente ao invalidar a bridge. A exibição de eventos e oportunidades está recuperada no feed (ver próxima seção); continuam pendentes emissão de passes de um servidor confiável e interface de ingressos, deep links de perfil/responsável e integração do fluxo etário com login. Nenhuma idade é inventada e nenhum passe é emitido por esta etapa.
+
+## Publicações de eventos e oportunidades
+
+Identificadas as shapes Hermes 3323-3326 e 3302: documentos em `posts` com `kind: event` ou `kind: opportunity`, payload aninhado e interesse em `posts/{postId}/interests/{uid}`. Recuperados campos, tamanhos, validação de campos obrigatórios, tratamento de oportunidade voluntária e intenção de adicionar/remover interesse. O parser usa somente os tipos explícitos e seus objetos, com validação defensiva de strings e IDs (limites do tipo e modo de oportunidade são defensivos). Os serviços de leitura `feed.ts` e `media.ts` preservam o payload estruturado em vez de descartá-lo. Card de evento/oportunidade, busca de conteúdo e traduções foram integrados à tela de feed existente, sem adicionar consulta nova ao banco. O repost antigo perderia o conteúdo estruturado; a republicação desses tipos está desabilitada até recuperar o contrato correspondente. O código de composição é puro; novas escritas, interesse real, botão de ingresso e regras de autorização não foram ativados.
 
 ## Decisões de segurança e limites
 
@@ -59,6 +63,6 @@ Os oito caminhos HTTP e os nomes dos campos foram obtidos do bytecode; GET/POST 
 
 ## Testes
 
-No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula, serialização de início/parada/roteamento de chamadas nativas com mocks e chamadas HTTP mockadas.
+No diretório mobile, com dependências instaladas: `node recovery-tests/v36.test.cjs`. Testa compilação TypeScript estrita dos módulos puros, 813 chaves por idioma, os valores do catálogo, classificação etária e permissões, limites de Drive, contratos de sala de aula, serialização de início/parada/roteamento de chamadas nativas com mocks, documentos de evento/oportunidade e interesses e chamadas HTTP mockadas.
 
 As telas TSX e arquivos adaptadores foram verificados por transpilação de sintaxe, mas não foi executado o build Android ou TypeScript integral: as dependências completas da versão do repositório não estavam instaladas no ambiente de recuperação.

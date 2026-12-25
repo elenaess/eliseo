@@ -1,3 +1,5 @@
+import {readRecoveredRichPost, type RecoveredRichPost} from '../recovered/v36/richFeed';
+
 import {
   addDoc,
   collection,
@@ -49,6 +51,7 @@ export type EliseoMediaPost = {
   repostAuthorId?: string | null;
   imageUrl?: string;
   imageKey?: string;
+  richPost?: RecoveredRichPost;
 };
 
 export async function pickSingleImage(): Promise<
@@ -121,6 +124,7 @@ export function listenToMediaPosts(
               postDoc.data();
 
             return {
+              richPost: readRecoveredRichPost(data),
               id:
                 postDoc.id,
               authorId:

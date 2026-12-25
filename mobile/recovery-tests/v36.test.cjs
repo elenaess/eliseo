@@ -12,7 +12,7 @@ let checked = 0;
 function check(actual, expected) { assert.deepEqual(actual, expected); ++checked; }
 async function main() {
   execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--skipLibCheck', '--target', 'ES2022', '--module', 'Node16', '--moduleResolution', 'Node16', '--lib', 'ES2022,DOM', '--outDir', out,
-    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts'], {cwd: mobile, stdio: 'inherit'});
+    'src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts', 'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts', 'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts'], {cwd: mobile, stdio: 'inherit'});
   const i18n = require(path.join(out, 'i18n/core.js'));
   const p = require(path.join(out, 'recovered/v36/policy.js'));
   const roles = require(path.join(out, 'recovered/v36/classroomRoles.js'));
@@ -149,6 +149,41 @@ async function main() {
   check(await retry.start('x','x'),true);
   await assert.rejects(retry.setSpeakerphone('x',true),/não foi alterada/); ++checked;
   check(await retry.stop('x'),true);
+  const rich = require(path.join(out, 'recovered/v36/richFeed.js'));
+  const event = {title:'Palestra',description:'Discussão',startsAt:'14/09 18h',location:'Sala 1',organizer:'Grupo'};
+  const eventPost=rich.buildEventPost('author',event,5);
+  check(eventPost,{authorId:'author',text:'',kind:'event',event,repostOf:null,repostAuthorId:null,createdAt:5});
+  check(rich.readRecoveredRichPost(eventPost),{kind:'event',event});
+  check(rich.readRecoveredRichPost({kind:'event',eventData:event}),{kind:'event',event});
+  check(rich.richPostSearchText(rich.readRecoveredRichPost(eventPost)),Object.values(event).join(' '));
+  check(rich.readRecoveredRichPost({text:'Post normal',event}),undefined);
+  check(rich.readRecoveredRichPost({kind:'event',event:{title:'',description:123}}),undefined);
+  check(rich.readRecoveredRichPost(null),undefined);
+  const longEvent=rich.toFeedEvent({title:'a'.repeat(170),description:'d'.repeat(2100),startsAt:'x'.repeat(130),location:'l'.repeat(310),organizer:'o'.repeat(170)});
+  check(Object.values(longEvent).map(x=>x.length),[160,2000,120,300,160]);
+  check(rich.toFeedEvent({...event,organizer:undefined}).organizer,'');
+  const opportunity={name:'Estágio',description:'Pesquisa',contractor:'Grupo',compensation:'R$ 800',voluntary:false,opportunityType:'Estágio',locationMode:'Local',location:'Campus'};
+  const opportunityPost=rich.buildOpportunityPost('author',opportunity,9);
+  check(opportunityPost,{authorId:'author',text:'',kind:'opportunity',opportunity,repostOf:null,repostAuthorId:null,createdAt:9});
+  check(rich.readRecoveredRichPost(opportunityPost),{kind:'opportunity',opportunity});
+  check(rich.toFeedOpportunity({...opportunity,voluntary:true}).compensation,'');
+  check(rich.readRecoveredRichPost({kind:'opportunity',opportunity:{...opportunity,voluntary:true}}).opportunity.compensation,'');
+  const longOpportunity=rich.toFeedOpportunity({...opportunity,name:'n'.repeat(200),description:'d'.repeat(2500),contractor:'c'.repeat(190),compensation:'r'.repeat(150),location:'l'.repeat(310)});
+  check([longOpportunity.name.length,longOpportunity.description.length,longOpportunity.contractor.length,longOpportunity.compensation.length,longOpportunity.location.length],[180,2400,180,120,300]);
+  check(rich.eventInterestsPath('event1'),['posts','event1','interests']);
+  check(rich.eventInterestPath('event1','user1'),['posts','event1','interests','user1']);
+  check(rich.eventInterestDocument('user1',3),{uid:'user1',createdAt:3});
+  check(rich.eventInterestIntent('event1','user1',false,3),{operation:'set',path:['posts','event1','interests','user1'],data:{uid:'user1',createdAt:3}});
+  check(rich.eventInterestIntent('event1','user1',true,3),{operation:'delete',path:['posts','event1','interests','user1']});
+  for (const bad of [
+    ()=>rich.toFeedEvent({...event,title:'  '}),
+    ()=>rich.toFeedEvent({...event,description:''}),
+    ()=>rich.toFeedEvent({...event,startsAt:''}),
+    ()=>rich.toFeedEvent({...event,location:''}),
+    ()=>rich.toFeedOpportunity({...opportunity,name:''}),
+    ()=>rich.toFeedOpportunity({...opportunity,description:''}),
+    ()=>rich.eventInterestPath('bad/id','user'),
+  ]) {assert.throws(bad); ++checked;}
   const calls=[];
   const api=createComplianceApi(async()=> 'test-token',async(url,options)=>{
     calls.push({url,options});return {ok:true,json:async()=>({ok:true})};
