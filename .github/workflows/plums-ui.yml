@@ -1,0 +1,52 @@
+name: Plums UI review
+on:
+  push:
+    branches: [feature/plums]
+    paths:
+      - '.github/plums-ui/**'
+      - '.github/workflows/plums-ui.yml'
+permissions:
+  contents: read
+jobs:
+  gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare a separate offline fixture app
+        run: |
+          cp -a mobile "$RUNNER_TEMP/plums-ui"
+          cd "$RUNNER_TEMP/plums-ui"
+          node "$GITHUB_WORKSPACE/.github/plums-ui/fixtures.cjs"
+          npm ci
+      - name: Compile temporary x86 emulator app
+        run: |
+          cd "$RUNNER_TEMP/plums-ui/android"
+          test ! -f keystore.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --stacktrace
+      - name: Install emulator
+        run: bash mobile/recovery-tests/android-sdk.sh
+      - name: Check tabs, posts and chat on Android
+        run: bash .github/plums-ui/run.sh
+      - name: Save screenshots and diagnostics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plums-ui-review
+          path: |
+            smoke-results/*.png
+            smoke-results/app.log
+          if-no-files-found: ignore
+          retention-days: 7
