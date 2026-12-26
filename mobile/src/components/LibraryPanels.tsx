@@ -1,16 +1,9 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useMemo, useState} from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Image, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from './Typography';
 import {useNavigation} from '@react-navigation/native';
-import {BookOpen, File, Search, Star} from 'lucide-react-native';
-import {viewDocument} from '@react-native-documents/viewer';
+import {BookOpen, Search, Star} from 'lucide-react-native';
 
 import {NativePressable} from './NativePressable';
 import {auth} from '../services/firebase';
@@ -23,15 +16,13 @@ import {
   searchOpenLibrary,
   setLibraryFavorite,
 } from '../services/library';
-import {
-  EliseoDriveFile,
-  listenToDriveFavorites,
-  listenToDriveFiles,
-  toggleDriveFileFavorite,
-} from '../services/drive';
-import {colors, radii} from '../theme';
+import {colors as baseColors, radii} from '../theme';
 
 function BookCard({book, favorite, onFavorite, onOpen}: {book: LibraryBook; favorite: boolean; onFavorite: () => void; onOpen: () => void}) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const cover = openLibraryCoverUrl(book.coverId);
   return (
     <View style={styles.bookCell}>
@@ -57,6 +48,10 @@ function BookCard({book, favorite, onFavorite, onOpen}: {book: LibraryBook; favo
 }
 
 export function LibraryPanel() {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const navigation = useNavigation<any>();
   const uid = auth.currentUser?.uid ?? '';
   const [search, setSearch] = useState('');
@@ -74,20 +69,20 @@ export function LibraryPanel() {
     const q = search.trim();
     if (q.length < 2) {
       setBooks([]);
+      setLoading(false);
       setError('');
       return;
     }
+    let active = true;
     const timer = setTimeout(() => {
-      let active = true;
       setLoading(true);
       setError('');
       searchOpenLibrary(q)
         .then(result => { if (active) setBooks(result); })
         .catch(caught => { if (active) setError(caught instanceof Error ? caught.message : 'Erro na busca.'); })
         .finally(() => { if (active) setLoading(false); });
-      return () => { active = false; };
     }, 450);
-    return () => clearTimeout(timer);
+    return () => {active = false; clearTimeout(timer);};
   }, [search]);
 
   const favoriteKeys = useMemo(() => new Set(favorites.map(item => item.key)), [favorites]);
@@ -112,7 +107,7 @@ export function LibraryPanel() {
         format: resolved.type,
         book,
       });
-    } finally {
+    } catch {setError("Não foi possível abrir o livro.");} finally {
       setLoading(false);
     }
   }
@@ -132,10 +127,10 @@ export function LibraryPanel() {
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       {loading && <ActivityIndicator size="small" color={colors.blue} style={styles.loader} />}
-      {!loading && search.trim().length < 2 && <Text style={styles.helper}>Digite pelo menos 2 caracteres para buscar.</Text>}
+      {!loading && search.trim().length < 2 && <Text style={styles.helper}>{favorites.length ? "Seus livros favoritos" : "Digite pelo menos 2 caracteres para buscar."}</Text>}
       {!loading && search.trim().length >= 2 && books.length === 0 && !error && <Text style={styles.helper}>Nenhum livro encontrado.</Text>}
       <View style={styles.grid}>
-        {books.map(book => (
+        {(search.trim().length >= 2 ? books : favorites).map(book => (
           <BookCard
             key={book.key}
             book={book}
@@ -149,61 +144,7 @@ export function LibraryPanel() {
   );
 }
 
-export function DriveFavoritesPanel() {
-  const navigation = useNavigation<any>();
-  const uid = auth.currentUser?.uid ?? '';
-  const [books, setBooks] = useState<LibraryFavorite[]>([]);
-  const [files, setFiles] = useState<EliseoDriveFile[]>([]);
-  const [fileIds, setFileIds] = useState<string[]>([]);
-  const favoriteFiles = useMemo(() => files.filter(file => fileIds.includes(file.id)), [files, fileIds]);
-
-  useEffect(() => {
-    if (!uid) return;
-    const a = listenToLibraryFavorites(uid, setBooks);
-    const b = listenToDriveFiles(uid, setFiles);
-    const c = listenToDriveFavorites(uid, setFileIds);
-    return () => {a(); b(); c();};
-  }, [uid]);
-
-  async function openBook(book: LibraryFavorite) {
-    const resolved = await resolvePublicBookFile(book);
-    if (resolved) navigation.navigate('BookReader', {title: book.title, bookKey: book.key, url: resolved.url, format: resolved.type, book});
-  }
-
-  async function openFile(file: EliseoDriveFile) {
-    try {
-      await viewDocument({uri: file.url, mimeType: file.contentType || undefined});
-    } catch {
-      if (await Linking.canOpenURL(file.url)) await Linking.openURL(file.url);
-    }
-  }
-
-  if (!books.length && !favoriteFiles.length) {
-    return <View style={styles.empty}><Star size={32} color={colors.faint}/><Text style={styles.helper}>Seus livros e arquivos estrelados aparecerão aqui.</Text></View>;
-  }
-
-  return (
-    <View style={styles.panel}>
-      {!!books.length && <Text style={styles.section}>Livros</Text>}
-      <View style={styles.grid}>
-        {books.map(book => <BookCard key={book.key} book={book} favorite onFavorite={() => void setLibraryFavorite(uid, book, false)} onOpen={() => void openBook(book)} />)}
-      </View>
-      {!!favoriteFiles.length && <Text style={styles.section}>Arquivos</Text>}
-      <View style={styles.files}>
-        {favoriteFiles.map(file => (
-          <View key={file.id} style={styles.fileRow}>
-            <NativePressable haptic onPress={() => void openFile(file)} style={styles.fileOpen}>
-              <View style={styles.fileInner}><File size={20} color={colors.blue}/><View style={styles.fileText}><Text numberOfLines={1} style={styles.fileName}>{file.name}</Text><Text style={styles.fileType}>{file.contentType}</Text></View></View>
-            </NativePressable>
-            <NativePressable haptic onPress={() => void toggleDriveFileFavorite(uid, file.id, false)} style={styles.fileStar}><View style={styles.starInner}><Star size={17} color="#F2B94B" fill="#F2B94B"/></View></NativePressable>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   panel: {paddingTop: 4, paddingBottom: 40},
   searchBox: {height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, borderRadius: radii.lg, backgroundColor: colors.panel2, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border},
   searchInput: {flex: 1, color: colors.text, fontSize: 13},
@@ -216,20 +157,10 @@ const styles = StyleSheet.create({
   cover: {flex: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.panel2},
   coverImage: {...StyleSheet.absoluteFill, width: undefined, height: undefined},
   bookInfo: {paddingTop: 7},
-  bookTitle: {color: colors.text, fontSize: 10.5, lineHeight: 14, fontWeight: '700'},
-  bookAuthor: {marginTop: 3, color: colors.muted, fontSize: 9},
+  bookTitle: {color: colors.text, fontSize: 13, lineHeight: 14, fontWeight: '700'},
+  bookAuthor: {marginTop: 3, color: colors.muted, fontSize: 12},
   bookMetaRow: {minHeight: 27, marginTop: 2, flexDirection: 'row', alignItems: 'center'},
-  bookYear: {flex: 1, color: colors.faint, fontSize: 8.5},
+  bookYear: {flex: 1, color: colors.faint, fontSize: 11},
   starPress: {width: 28, height: 28},
   starInner: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  section: {marginTop: 18, color: colors.textSoft, fontSize: 12, fontWeight: '800'},
-  empty: {paddingVertical: 46, alignItems: 'center'},
-  files: {marginTop: 10, gap: 8},
-  fileRow: {minHeight: 58, flexDirection: 'row', alignItems: 'center', borderRadius: radii.lg, backgroundColor: colors.panel2},
-  fileOpen: {flex: 1, minHeight: 58},
-  fileInner: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 13},
-  fileText: {flex: 1},
-  fileName: {color: colors.text, fontSize: 11, fontWeight: '700'},
-  fileType: {marginTop: 2, color: colors.faint, fontSize: 8},
-  fileStar: {width: 48, height: 58},
 });

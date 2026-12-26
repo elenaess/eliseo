@@ -1,24 +1,10 @@
 /** File classification and internal viewer route recovered from APK 36 Hermes.
  * Classification is for presentation, not content validation or storage authorization.
  */
-export const DRIVE_UPLOAD_EXTENSIONS = ['gif','jpg','jpeg','png','webp','pdf','mp4','webm','mov','m4v','ppt','pptx','html','htm','doc','docx','xls','xlsx','csv','txt','md','epub','zip'] as const;
-export const DRIVE_UPLOAD_MIME_TYPES = [
-  'application/pdf','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'text/html','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/csv','text/plain','text/markdown','application/epub+zip','application/zip','application/x-zip-compressed',
-] as const;
-
 export function fileExtension(name: string) {
   const clean = name.toLowerCase();
   const index = clean.lastIndexOf('.');
   return index < 0 ? '' : clean.slice(index + 1);
-}
-export function isAllowedDriveUpload(name: string, contentType?: string | null) {
-  const mime = (contentType || '').toLowerCase();
-  return (DRIVE_UPLOAD_EXTENSIONS as readonly string[]).includes(fileExtension(name))
-    || mime.startsWith('image/') || mime.startsWith('video/')
-    || (DRIVE_UPLOAD_MIME_TYPES as readonly string[]).includes(mime);
 }
 
 export type InternalViewerKind = 'image'|'pdf'|'epub'|'web'|'office'|'unsupported';

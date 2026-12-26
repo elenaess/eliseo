@@ -1,18 +1,11 @@
+import {usePlums} from '../components/Plums';
 import React, {
   useEffect,
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Image, Modal, ScrollView, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from './Typography';
 
 import {
   Camera,
@@ -45,7 +38,7 @@ import {
 } from '../services/storage';
 
 import {
-  colors,
+  colors as baseColors,
   radii,
 } from '../theme';
 
@@ -54,6 +47,10 @@ export function ServerSettingsEditor({
 }: {
   server: EliseoServer;
 }) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const insets = useSafeAreaInsets();
   const uid = auth.currentUser?.uid ?? '';
   const owner = !!uid && server.ownerId === uid;
@@ -263,7 +260,7 @@ export function ServerSettingsEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   trigger: {width: 44, height: 44},
   triggerInner: {
     flex: 1,
@@ -341,7 +338,7 @@ const styles = StyleSheet.create({
   },
   previewImage: {...StyleSheet.absoluteFill, width: undefined, height: undefined},
   mediaTitle: {marginTop: 2, color: colors.textSoft, fontSize: 12, fontWeight: '800'},
-  mediaHint: {color: colors.faint, fontSize: 9},
+  mediaHint: {color: colors.faint, fontSize: 12},
   error: {color: colors.red, fontSize: 11, lineHeight: 15},
   saveCard: {
     marginTop: 2,
@@ -359,7 +356,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderRadius: radii.md,
-    backgroundColor: colors.blue,
+    backgroundColor: colors.blue2,
   },
   saveText: {color: colors.white, fontSize: 13, fontWeight: '800'},
 });

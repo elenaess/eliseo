@@ -63,7 +63,7 @@ nodes = [n for n in root.iter("node") if n.get("package") == "com.eliseo.app"]
 text = " ".join((n.get("text", "") + " " + n.get("content-desc", "")) for n in nodes).lower()
 if "não foi possível abrir esta tela" in text or "unable to load script" in text:
     raise SystemExit(1)
-if "e-mail" not in text or "senha" not in text:
+if not (("e-mail" in text and "senha" in text) or ("email" in text and "password" in text)) or "plums" not in text:
     raise SystemExit(1)
 print("Login screen rendered with email and password fields.")
 PY

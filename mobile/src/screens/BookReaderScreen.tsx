@@ -1,3 +1,4 @@
+import {usePlums} from '../components/Plums';
 import React, {
   useCallback,
   useEffect,
@@ -5,12 +6,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
+import {Text} from '../components/Typography';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import Pdf from 'react-native-pdf';
 import RNFS from 'react-native-fs';
@@ -29,7 +26,7 @@ import {
   listenToLibraryFavorites,
   setLibraryFavorite,
 } from '../services/library';
-import {colors} from '../theme';
+import {colors as baseColors} from '../theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookReader'>;
@@ -167,6 +164,10 @@ async function downloadBookAtomically({
 }
 
 function ReaderContent({navigation, route}: Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const insets = useSafeAreaInsets();
   const uid = auth.currentUser?.uid ?? '';
   const {url, format, book, bookKey} = route.params;
@@ -379,7 +380,7 @@ export function BookReaderScreen(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -428,7 +429,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     color: colors.red,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 14,
     textAlign: 'center',
   },

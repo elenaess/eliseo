@@ -1,11 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useRef, useState} from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 import {signOut} from '@react-native-firebase/auth';
 import {MailCheck} from 'lucide-react-native';
 
@@ -16,9 +12,13 @@ import {
   confirmVerificationOtp,
   requestVerificationOtp,
 } from '../services/authOtp';
-import {colors, radii} from '../theme';
+import {colors as baseColors, radii} from '../theme';
 
 export function VerifyEmailScreen() {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -152,7 +152,7 @@ export function VerifyEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root: {
     flex: 1,
     paddingHorizontal: 28,
@@ -198,12 +198,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.blue2,
   },
   primaryText: {color: '#fff', fontSize: 14, fontWeight: '800'},
   secondary: {width: '100%', maxWidth: 360, height: 44, marginTop: 8},
   secondaryInner: {flex: 1, alignItems: 'center', justifyContent: 'center'},
   secondaryText: {color: colors.textSoft, fontSize: 11, fontWeight: '700'},
   logout: {width: '100%', maxWidth: 360, height: 42, marginTop: 4},
-  logoutText: {color: colors.faint, fontSize: 10},
+  logoutText: {color: colors.faint, fontSize: 12},
 });

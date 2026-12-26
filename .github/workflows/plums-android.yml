@@ -1,0 +1,139 @@
+name: Plums Android
+on:
+  push:
+    branches:
+      - feature/plums
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/plums-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plums-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.ref == 'refs/heads/feature/plums'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Validate recovered contracts
+        working-directory: mobile
+        run: |
+          node recovery-tests/v36.test.cjs
+          node --experimental-strip-types recovery-tests/post-links.test.mjs
+      - name: Collect project type diagnostics
+        working-directory: mobile
+        run: |
+          npx --no-install tsc --noEmit --pretty false > /tmp/types.txt || cat /tmp/types.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plums-types
+          path: /tmp/types.txt
+          retention-days: 3
+      - name: Build standalone release variant (QA signing, no production key)
+        working-directory: mobile/android
+        run: |
+          test ! -f keystore.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+      - name: Verify bundled JS, supported ABIs, signature and non-debuggable manifest
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              for weight in ('Regular', 'Bold'):
+                  assert archive.getinfo('assets/fonts/Arimo'+weight+'.ttf').file_size > 100000
+              entry = archive.getinfo("assets/index.android.bundle")
+              if entry.file_size < 1024:
+                  raise SystemExit("Missing or truncated React Native JS bundle")
+              with archive.open(entry) as bundle:
+                  if len(bundle.read(1024)) != 1024:
+                      raise SystemExit("Unreadable React Native JS bundle")
+              for abi in ("arm64-v8a", "x86_64"):
+                  if not any(n.startswith("lib/" + abi + "/") and n.endswith(".so") for n in archive.namelist()):
+                      raise SystemExit("Missing native libraries for " + abi)
+              print("Bundled JS:", entry.file_size, "bytes")
+          PY
+          signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$signer"
+          "$signer" verify --print-certs "$apk"
+          aapt="$(dirname "$signer")/aapt"
+          "$aapt" dump badging "$apk" > /tmp/plums-apk-badging.txt
+          cat /tmp/plums-apk-badging.txt
+          grep -q "package: name='com.eliseo.app' versionCode='38'" /tmp/plums-apk-badging.txt
+          grep -q "application-label:'Plums'" /tmp/plums-apk-badging.txt
+          if grep -q '^application-debuggable' /tmp/plums-apk-badging.txt; then
+            echo "APK must not be debuggable"
+            exit 1
+          fi
+          mkdir -p /tmp/plums-candidate
+          cp "$apk" /tmp/plums-candidate/Plums-38.apk
+          sha256sum /tmp/plums-candidate/*.apk
+      - name: Save candidate for automated smoke test (not yet approved for sharing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: plums-candidate-unverified
+          path: /tmp/plums-candidate/Plums-38.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  smoke:
+    needs: check
+    if: github.ref == 'refs/heads/feature/plums'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          name: plums-candidate-unverified
+          path: candidate
+      - name: Install Android SDK and emulator
+        run: bash mobile/recovery-tests/android-sdk.sh
+      - name: Verify installed version and APK hash, open login offline
+        run: bash mobile/recovery-tests/android-smoke.sh candidate/Plums-38.apk 38
+      - name: Save startup smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plums-startup-evidence
+          path: smoke-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save verified standalone test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plums-38-Android
+          path: candidate/Plums-38.apk
+          if-no-files-found: error
+          retention-days: 30

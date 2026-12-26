@@ -57,7 +57,7 @@ class EliseoGoogleWalletModule(private val context: ReactApplicationContext) :
             }
             val activity = context.currentActivity
             if (activity == null || activity.isFinishing) {
-                promise.reject("ELISEO_WALLET_NO_ACTIVITY", "Abra o Elíseo para adicionar o ingresso à carteira.")
+                promise.reject("ELISEO_WALLET_NO_ACTIVITY", "Abra o Plums para adicionar o ingresso à carteira.")
                 return@run
             }
             pendingSavePromise = promise

@@ -1,11 +1,7 @@
 import React from 'react';
 
-import {
-  Image,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {Image, StyleSheet, View} from 'react-native';
+import {Text} from './Typography';
 
 import {
   colors,
@@ -28,7 +24,7 @@ export function Avatar({
     name
       .trim()
       .charAt(0)
-      .toUpperCase() || 'E';
+      .toUpperCase() || 'P';
 
   if (uri) {
     return (

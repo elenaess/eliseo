@@ -100,7 +100,7 @@ export function spotifyConfigured() {
 }
 
 export async function beginSpotifyAuthorization() {
-  if (!spotifyConfigured()) throw new Error('O Client ID do Spotify ainda não foi configurado no Elíseo.');
+  if (!spotifyConfigured()) throw new Error('O Client ID do Spotify ainda não foi configurado no Plums.');
   const verifier = randomVerifier();
   const state = randomVerifier(18);
   const challenge = base64Url(sha256.array(verifier));

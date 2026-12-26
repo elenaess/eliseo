@@ -15,7 +15,7 @@ async function main() {
   // input files on the command line if the React Native tsconfig is present.
   const config = path.join(out, 'tsconfig.recovery.json');
   const files = ['src/i18n/core.ts', 'src/recovered/v36/policy.ts', 'src/recovered/v36/classroomRoles.ts',
-    'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/driveQuota.ts', 'src/recovered/v36/classroomContracts.ts',
+    'src/recovered/v36/complianceApi.ts', 'src/recovered/v36/classroomContracts.ts',
     'src/recovered/v36/callForeground.ts', 'src/recovered/v36/richFeed.ts', 'src/recovered/v36/fileViewer.ts'];
   writeFileSync(config, JSON.stringify({
     compilerOptions: {
@@ -33,7 +33,7 @@ async function main() {
   const flatten = obj => Object.entries(obj).flatMap(([group, entries]) =>
     Object.entries(entries).map(([key, value]) => [group + '.' + key, value]));
   const base = flatten(i18n.catalogs['pt-BR']).map(([k]) => k);
-  check(base.length, 813);
+  check(base.length, 823);
   for (const lang of i18n.SUPPORTED_LANGUAGES) {
     const entries = flatten(i18n.catalogs[lang]);
     check(entries.map(([k]) => k), base);
@@ -108,10 +108,6 @@ async function main() {
     [()=>cc.classroomRoleChange(classroom,'teacher','owner','classroom_student'),/Cannot demote classroom owner/],
     [()=>cc.classroomRoleChange(classroom,'teacher','student','unknown'),/Invalid classroom role/],
   ]) { assert.throws(fn,pattern); ++checked; }
-  const quota = require(path.join(out, 'recovered/v36/driveQuota.js'));
-  check(quota.driveLimitForVerifiedPlan('free'), 5368709120);
-  check(quota.driveLimitForVerifiedPlan('plus'), 53687091200);
-  check(quota.driveLimitForVerifiedPlan(null), 5368709120);
   const {createCallForegroundCoordinator} = require(path.join(out, 'recovered/v36/callForeground.js'));
   const transitions = [];
   const native = createCallForegroundCoordinator({
@@ -197,13 +193,6 @@ async function main() {
     ()=>rich.eventInterestPath('bad/id','user'),
   ]) {assert.throws(bad); ++checked;}
   const file = require(path.join(out, 'recovered/v36/fileViewer.js'));
-  check(file.DRIVE_UPLOAD_EXTENSIONS.length,23);
-  for(const ext of file.DRIVE_UPLOAD_EXTENSIONS)check(file.isAllowedDriveUpload('document.'+ext.toUpperCase()),true);
-  for(const mime of file.DRIVE_UPLOAD_MIME_TYPES)check(file.isAllowedDriveUpload('file',mime),true);
-  check(file.isAllowedDriveUpload('evil.exe','application/x-executable'),false);
-  check(file.isAllowedDriveUpload('novel','application/epub+zip'),true);
-  check(file.isAllowedDriveUpload('image','image/jpeg'),true);
-  check(file.isAllowedDriveUpload('clip','video/mp4'),true);
   for(const [mime,name,kind] of [
     ['image/png','', 'image'],['','x.GIF','image'],['application/pdf','book','pdf'],
     ['application/octet-stream','book.PDF','pdf'],['application/epub+zip','book','epub'],['','book.epub','epub'],
@@ -273,6 +262,6 @@ async function main() {
   check(JSON.parse(calls[1].options.body),{email:'parent@example.com'});
   check(calls[1].url.endsWith('/v1/guardian/request'),true);
   await assert.rejects(createComplianceApi(async()=>'',async()=>{throw Error('should not call');}).getComplianceState(),/Authentication required/); ++checked;
-  console.log('Psiu v36: ' + checked + ' assertions passed');
+  console.log('Plums: ' + checked + ' assertions passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>rmSync(out,{recursive:true,force:true}));

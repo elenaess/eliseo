@@ -1,5 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useMemo, useState} from 'react';
-import {ActivityIndicator, Image, Linking, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Image, Linking, StyleSheet, View} from 'react-native';
+import {Text} from '../components/Typography';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ArrowLeft, ExternalLink, FileWarning} from 'lucide-react-native';
@@ -11,7 +13,7 @@ import {WebView} from 'react-native-webview';
 import {NativePressable} from '../components/NativePressable';
 import {t,useI18nVersion} from '../i18n';
 import {inferInternalViewerKind,isSafeRemoteFileUrl,safeRemoteFileOrigin,safeViewerFileName} from '../recovered/v36/fileViewer';
-import {colors,radii} from '../theme';
+import {colors as baseColors,radii} from '../theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList,'FileViewer'>;
@@ -61,6 +63,10 @@ function usePrivateReaderFile(url:string, fileName:string, kind:string) {
 }
 
 function ViewerContent({route,navigation}:Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   useI18nVersion();
   const insets=useSafeAreaInsets();
   const {url,title,fileName,contentType}=route.params;
@@ -123,7 +129,7 @@ function ViewerContent({route,navigation}:Props) {
 export function InternalFileViewerScreen(props:Props) {
   return <ReaderProvider><ViewerContent key={props.route.key} {...props}/></ReaderProvider>;
 }
-const styles=StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root:{flex:1,backgroundColor:colors.bg},
   header:{flexDirection:'row',alignItems:'center',paddingHorizontal:12,minHeight:53,borderBottomWidth:1,borderBottomColor:colors.border,gap:8},
   headerButton:{width:42,height:42,alignItems:'center',justifyContent:'center'},

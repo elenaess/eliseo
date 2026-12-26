@@ -1,315 +1,42 @@
 import React from 'react';
-import {t, useI18nVersion} from '../i18n';
-import {
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import type {
-  BottomTabBarProps,
-} from '@react-navigation/bottom-tabs';
-import {
-  Folder,
-  Home,
-  MessageCircle,
-  UserRound,
-  Users,
-} from 'lucide-react-native';
-import {
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import {Keyboard, Pressable, View} from 'react-native';
+import {Text} from './Typography';
+import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {House,UsersRound,Plus,MessageCircle,UserRound} from 'lucide-react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import {t,useI18nVersion} from '../i18n';
+import {ui,usePlums,purple} from './Plums';
 
-import {
-  colors,
-  radii,
-} from '../theme';
-import {
-  NativePressable,
-} from './NativePressable';
-import {
-  useAppAppearance,
-} from '../context/AppAppearanceContext';
-import type {
-  AppPalette,
-} from '../context/AppAppearanceContext';
+const items={Feed:[House,'home'],Communities:[UsersRound,'communities'],Compose:[Plus,'create'],
+  Messages:[MessageCircle,'messages'],Profile:[UserRound,'profile']} as const;
 
-const icons = {
-  Feed: Home,
-  Communities: Users,
-  Messages: MessageCircle,
-  Drive: Folder,
-  Profile: UserRound,
-} as const;
-
-const labels = {
-  Feed: 'navigation.home',
-  Communities: 'navigation.communities',
-  Messages: 'navigation.messages',
-  Drive: 'navigation.drive',
-  Profile: 'navigation.profile',
-} as const;
-
-function TabItem({
-  routeName,
-  focused,
-  onPress,
-  palette,
-}: {
-  routeName:
-    keyof typeof icons;
-  focused: boolean;
-  onPress: () => void;
-  palette: AppPalette;
-}) {
+export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
   useI18nVersion();
-  const Icon =
-    icons[routeName];
-
-  return (
-    <NativePressable
-      haptic
-      onPress={onPress}
-      style={styles.item}
-    >
-      <View
-        style={
-          styles.itemInner
-        }
-      >
-        <View
-          style={[
-            styles.iconWrap,
-            focused &&
-              styles.iconWrapFocused,
-          ]}
-        >
-          <Icon
-            size={21}
-            strokeWidth={
-              focused
-                ? 2.4
-                : 2
-            }
-            color={
-              focused
-                ? colors.blue
-                : palette.muted
-            }
-          />
-        </View>
-
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.label,
-            {
-              color:
-                palette.faint,
-            },
-            focused && {
-              color:
-                palette.textSoft,
-            },
-          ]}
-        >
-          {t(labels[routeName])}
-        </Text>
-      </View>
-    </NativePressable>
-  );
+  const p=usePlums(),insets=useSafeAreaInsets();
+  const [typing,setTyping]=React.useState(Keyboard.isVisible());
+  React.useEffect(()=>{
+    const show=Keyboard.addListener('keyboardDidShow',()=>setTyping(true));
+    const hide=Keyboard.addListener('keyboardDidHide',()=>setTyping(false));
+    return ()=>{show.remove();hide.remove();};
+  },[]);
+  if(typing)return null;
+  return <View style={{flexDirection:'row',paddingTop:5,paddingHorizontal:4,paddingBottom:Math.max(insets.bottom,6),
+    borderTopWidth:1,borderColor:p.border,backgroundColor:p.panel}}>
+    {state.routes.map((route,i)=>{
+      const active=i===state.index, [Icon,key]=items[route.name as keyof typeof items];
+      const label=t('navigation.'+key), color=active?p.accent:p.muted;
+      return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected:active}} accessibilityLabel={label}
+        onPress={()=>{
+          const e=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
+          if(!active&&!e.defaultPrevented)navigation.navigate(route.name);
+        }} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})}
+        style={({pressed})=>[ui.center,{flex:route.name==='Communities'?1.25:1,minHeight:56,gap:4,opacity:pressed?0.65:1}]}>
+        {route.name==='Compose'?<LinearGradient start={{x:0,y:0}} end={{x:1,y:1}} colors={active?['#53259B','#7139D1']:purple}
+          style={[ui.center,{height:45,width:51,borderRadius:18}]}><Plus size={26} strokeWidth={2.5} color="white"/></LinearGradient>
+          :<><Icon size={22} color={color} strokeWidth={active?2.5:1.9} fill={active?p.wash:'transparent'}/>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{color,fontWeight:active?'700':'400',fontSize:11}}>{label}</Text></>}
+      </Pressable>;
+    })}
+  </View>;
 }
-
-type Props =
-  BottomTabBarProps & {
-    onSwitchTab?: (
-      navigate: () => void,
-    ) => void;
-  };
-
-export function AnimatedTabBar({
-  state,
-  navigation,
-  onSwitchTab,
-}: Props) {
-  const insets =
-    useSafeAreaInsets();
-
-  const {
-    palette,
-  } = useAppAppearance();
-
-  return (
-    <View
-      style={[
-        styles.root,
-        {
-          paddingBottom:
-            Math.max(
-              insets.bottom,
-              8,
-            ),
-          backgroundColor:
-            palette.bg,
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor:
-              palette.panel,
-            borderColor:
-              palette.border,
-          },
-        ]}
-      >
-        {state.routes.map(
-          (
-            route,
-            index,
-          ) => {
-            const focused =
-              state.index ===
-              index;
-
-            const routeName =
-              route.name as keyof typeof icons;
-
-            if (
-              !icons[
-                routeName
-              ]
-            ) {
-              return null;
-            }
-
-            return (
-              <TabItem
-                key={
-                  route.key
-                }
-                routeName={
-                  routeName
-                }
-                focused={
-                  focused
-                }
-                palette={
-                  palette
-                }
-                onPress={() => {
-                  const event =
-                    navigation.emit(
-                      {
-                        type:
-                          'tabPress',
-                        target:
-                          route.key,
-                        canPreventDefault:
-                          true,
-                      },
-                    );
-
-                  if (
-                    !focused &&
-                    !event.defaultPrevented
-                  ) {
-                    const navigate =
-                      () => {
-                        navigation.navigate(
-                          route.name,
-                          route.params,
-                        );
-                      };
-
-                    if (
-                      onSwitchTab
-                    ) {
-                      onSwitchTab(
-                        navigate,
-                      );
-                    } else {
-                      navigate();
-                    }
-                  }
-                }}
-              />
-            );
-          },
-        )}
-      </View>
-    </View>
-  );
-}
-
-const styles =
-  StyleSheet.create({
-    root: {
-      paddingHorizontal:
-        10,
-      paddingTop: 6,
-    },
-
-    bar: {
-      minHeight: 68,
-      flexDirection:
-        'row',
-      alignItems:
-        'center',
-      borderWidth:
-        StyleSheet.hairlineWidth,
-      borderRadius: 20,
-      paddingHorizontal: 4,
-      paddingVertical: 5,
-      shadowColor:
-        colors.black,
-      shadowOpacity: 0.18,
-      shadowRadius: 20,
-      shadowOffset: {
-        width: 0,
-        height: 12,
-      },
-      elevation: 16,
-    },
-
-    item: {
-      flex: 1,
-      minWidth: 0,
-      height: 58,
-    },
-
-    itemInner: {
-      flex: 1,
-      alignItems:
-        'center',
-      justifyContent:
-        'center',
-      gap: 3,
-    },
-
-    iconWrap: {
-      width: 36,
-      height: 30,
-      alignItems:
-        'center',
-      justifyContent:
-        'center',
-      borderRadius:
-        radii.pill,
-    },
-
-    iconWrapFocused: {
-    borderRadius: 16,
-    overflow: 'hidden',
-      backgroundColor:
-        'rgba(66,169,255,0.11)',
-    },
-
-    label: {
-      fontSize: 9,
-      fontWeight:
-        '600',
-    },
-  });
-

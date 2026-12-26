@@ -16,7 +16,7 @@ export function LogoMark({
 }: Props) {
   return (
     <Image
-      source={require('../assets/eliseo.png')}
+      source={require('../assets/butterfly.png')}
       resizeMode="contain"
       style={[
         {
@@ -27,4 +27,8 @@ export function LogoMark({
       ]}
     />
   );
+}
+export function Wordmark({width = 122}: {width?: number}) {
+  return <Image accessible accessibilityLabel="Plums" source={require('../assets/plums.png')}
+    resizeMode="contain" style={{width,height:width*230/891}}/>;
 }

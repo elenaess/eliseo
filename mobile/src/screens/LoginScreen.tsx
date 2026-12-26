@@ -1,18 +1,12 @@
+import {Action, Aurora, ui, usePlums} from '../components/Plums';
+import {t,useI18nVersion} from '../i18n';
 import React, {
   useState,
 } from 'react';
 
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  Image,
-  } from 'react-native';
+import {KeyboardAvoidingView, ScrollView, Pressable, Platform, View, Image} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 
-import LinearGradient from 'react-native-linear-gradient';
 
 import {
   Eye,
@@ -21,11 +15,6 @@ import {
   Mail,
   } from 'lucide-react-native';
 
-import Animated,
-  {
-  FadeIn,
-  FadeInDown,
-  } from 'react-native-reanimated';
 
 import {useNavigation} from '@react-navigation/native';
 
@@ -44,22 +33,14 @@ import {
   GoogleSignin,
 } from '@react-native-google-signin/google-signin';
 
-import {LogoMark} from '../components/LogoMark';
+import {Wordmark} from '../components/LogoMark';
 
-import {
-  NativePressable,
-} from '../components/NativePressable';
 
 import {
   auth,
   ensureUserProfile,
 } from '../services/firebase';
 
-import {
-  colors,
-  radii,
-  spacing,
-} from '../theme';
 
 GoogleSignin.configure({
   webClientId: '205610214409-vkrq5fom050gku61rckthdhi3v2k3v5d.apps.googleusercontent.com',
@@ -167,7 +148,7 @@ export function LoginScreen() {
 
     return register
       ? 'Não foi possível criar sua conta.'
-      : 'Não foi possível entrar no Elíseo.';
+      : 'Não foi possível entrar no Plums.';
   }
 
   async function submit() {
@@ -337,728 +318,64 @@ export function LoginScreen() {
     }
   }
 
+  useI18nVersion();
+  const p=usePlums();
+  const passwordRef=React.useRef<TextInput>(null);
+  const [focus,setFocus]=useState('');
+  const field=(name:string)=>[ui.field,{backgroundColor:p.panel,borderColor:focus===name?p.accent:p.field}];
   return (
-    <LinearGradient
-      colors={[
-        '#07101B',
-        '#0A1424',
-        '#08111D',
-      ]}
-      start={{
-        x: 0,
-        y: 0,
-      }}
-      end={{
-        x: 1,
-        y: 1,
-      }}
-      style={styles.root}
-    >
-      <View
-        style={
-          styles.glowOne
-        }
-      />
-
-      <View
-        style={
-          styles.glowTwo
-        }
-      />
-
-      <KeyboardAvoidingView
-        behavior={
-          Platform.OS ===
-          'ios'
-            ? 'padding'
-            : undefined
-        }
-        style={[
-          styles.keyboard,
-          {
-            paddingTop:
-              insets.top,
-
-            paddingBottom:
-              insets.bottom,
-          },
-        ]}
-      >
-        <Animated.View
-          entering={
-            FadeIn.duration(
-              160,
-            )
-          }
-          style={styles.brand}
-        >
-          <LogoMark
-            size={82}
-          />
-
-          <Text
-            style={
-              styles.brandName
-            }
-          >
-            Elíseo
-          </Text>
-
-          <Text
-            style={
-              styles.brandTag
-            }
-          >
-            Se integre ao espaço.
-          </Text>
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInDown
-            .duration(180)
-            .delay(30)}
-          style={styles.form}
-        >
-          <Text
-            style={
-              styles.label
-            }
-          >
-            E-mail
-          </Text>
-
-          <View
-            style={
-              styles.inputWrap
-            }
-          >
-            <Mail
-              size={20}
-              color={
-                colors.muted
-              }
-            />
-
-            <TextInput
-              value={email}
-              onChangeText={
-                setEmail
-              }
-              style={
-                styles.input
-              }
-              placeholder="Digite seu e-mail"
-              placeholderTextColor={
-                colors.faint
-              }
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={
-                false
-              }
-              autoComplete="email"
-              editable={
-                !loading
-              }
-              onSubmitEditing={
-                submit
-              }
-            />
-          </View>
-
-          <Text
-            style={[
-              styles.label,
-              styles.passwordLabel,
-            ]}
-          >
-            Senha
-          </Text>
-
-          <View
-            style={
-              styles.inputWrap
-            }
-          >
-            <LockKeyhole
-              size={20}
-              color={
-                colors.muted
-              }
-            />
-
-            <TextInput
-              value={
-                password
-              }
-              onChangeText={
-                setPassword
-              }
-              style={
-                styles.input
-              }
-              placeholder="Digite sua senha"
-              placeholderTextColor={
-                colors.faint
-              }
-              secureTextEntry={
-                !showPassword
-              }
-              autoCapitalize="none"
-              autoCorrect={
-                false
-              }
-              editable={
-                !loading
-              }
-              onSubmitEditing={
-                submit
-              }
-            />
-
-            <NativePressable
-              disabled={
-                loading
-              }
-              onPress={() =>
-                setShowPassword(
-                  value =>
-                    !value,
-                )
-              }
-              style={
-                styles.eye
-              }
-            >
-              <View
-                style={
-                  styles.eyeInner
-                }
-              >
-                {showPassword ? (
-                  <EyeOff
-                    size={19}
-                    color={
-                      colors.muted
-                    }
-                  />
-                ) : (
-                  <Eye
-                    size={19}
-                    color={
-                      colors.muted
-                    }
-                  />
-                )}
-              </View>
-            </NativePressable>
-          </View>
-
-          {!register && (
-            <NativePressable
-              disabled={loading}
-              onPress={() => {
-                navigation.navigate(
-                  'PasswordReset',
-                );
-              }}
-              style={styles.forgot}
-            >
-              <View style={styles.forgotInner}>
-                <Text style={styles.forgotText}>
-                  Esqueci minha senha
-                </Text>
-              </View>
-            </NativePressable>
-          )}
-
-          {!!error && (
-            <Text
-              style={
-                styles.error
-              }
-            >
-              {error}
-            </Text>
-          )}
-
-          <NativePressable
-            haptic
-            disabled={
-              loading
-            }
-            onPress={
-              submit
-            }
-            style={
-              styles.primaryButton
-            }
-          >
-            <LinearGradient
-              colors={[
-                '#4B83FF',
-                '#714EFF',
-              ]}
-              start={{
-                x: 0,
-                y: 0.5,
-              }}
-              end={{
-                x: 1,
-                y: 0.5,
-              }}
-              style={
-                styles.primaryInner
-              }
-            >
-              <Text
-                style={
-                  styles.primaryText
-                }
-              >
-                {loading
-                  ? 'Aguarde...'
-                  : register
-                    ? 'Criar conta'
-                    : 'Entrar'}
-              </Text>
-            </LinearGradient>
-          </NativePressable>
-
-          <Text
-            style={styles.or}
-          >
-            ou continue com
-          </Text>
-
-          <View
-            style={
-              styles.socialRow
-            }
-          >
-            <NativePressable
-              haptic
-              disabled={
-                loading
-              }
-              onPress={() => {
-                void googleLogin();
-              }}
-              style={
-                styles.social
-              }
-            >
-              {/* ELISEO_GOOGLE_BADGE_V2 */}
-              <View style={styles.googleBadgeCenter}>
-              <View style={styles.googleLogoBadge}>
-                <Image
-                  source={require('../assets/google-g.png')}
-                  resizeMode="contain"
-                  style={styles.googleLogoMark}
-                />
-              </View>
+    <KeyboardAvoidingView style={[ui.fill,{backgroundColor:p.bg}]} behavior={Platform.OS==='ios'?'padding':undefined}>
+      <Aurora height={380}/>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,paddingTop:insets.top+18,
+        paddingBottom:insets.bottom+22,justifyContent:'center',alignItems:'center',paddingHorizontal:23}}>
+        <View style={{width:'100%',maxWidth:408,gap:13}}>
+          <View style={[ui.center,{paddingBottom:19,paddingTop:8}]}><Wordmark width={185}/></View>
+          <View style={{gap:7}}>
+            <Text style={[ui.hint,{color:p.textSoft,fontWeight:'700'}]}>{t('auth.email')}</Text>
+            <View style={field('email')}>
+              <Mail size={19} color={focus==='email'?p.accent:p.muted}/>
+              <TextInput style={[ui.input,{color:p.text}]} autoCapitalize="none" autoCorrect={false} autoComplete="email"
+                keyboardType="email-address" accessibilityLabel={t('auth.email')} placeholder="nome@email.com"
+                placeholderTextColor={p.faint} value={email} onChangeText={setEmail} editable={!loading}
+                onFocus={()=>setFocus('email')} onBlur={()=>setFocus('')} returnKeyType="next"
+                onSubmitEditing={()=>passwordRef.current?.focus()}/>
             </View>
-            </NativePressable>
           </View>
-
-          <NativePressable
-            disabled={
-              loading
-            }
-            onPress={() => {
-              setRegister(
-                value =>
-                  !value,
-              );
-
-              setError('');
-            }}
-            style={
-              styles.switch
-            }
-          >
-            <View
-              style={
-                styles.switchInner
-              }
-            >
-              <Text
-                style={
-                  styles.switchText
-                }
-              >
-                {register
-                  ? 'Já possui uma conta? Entrar'
-                  : 'Ainda não possui conta? Criar conta'}
-              </Text>
+          <View style={{gap:7}}>
+            <Text style={[ui.hint,{color:p.textSoft,fontWeight:'700'}]}>{t('auth.password')}</Text>
+            <View style={field('password')}>
+              <LockKeyhole size={19} color={focus==='password'?p.accent:p.muted}/>
+              <TextInput ref={passwordRef} style={[ui.input,{color:p.text}]} accessibilityLabel={t('auth.password')}
+                autoCapitalize="none" autoCorrect={false} autoComplete={register?'new-password':'password'}
+                placeholder={register?t('plums.minimum'):'••••••••'} placeholderTextColor={p.faint} secureTextEntry={!showPassword}
+                onFocus={()=>setFocus('password')} onBlur={()=>setFocus('')}
+                editable={!loading} value={password} onChangeText={setPassword} onSubmitEditing={submit}/>
+              <Pressable accessibilityLabel={t(showPassword?'plums.hide':'plums.show')} hitSlop={9} onPress={()=>setShowPassword(v=>!v)}>
+                {showPassword?<EyeOff color={p.muted} size={19}/>:<Eye color={p.muted} size={19}/>}
+              </Pressable>
             </View>
-          </NativePressable>
-        </Animated.View>
-      </KeyboardAvoidingView>
-    </LinearGradient>
+          </View>
+          {!register&&<Pressable hitSlop={6} style={{alignSelf:'flex-end',paddingBottom:5}} onPress={()=>navigation.navigate('PasswordReset')}>
+            <Text style={[ui.hint,{color:p.accent,fontWeight:'700'}]}>{t('auth.forgotPassword')}</Text>
+          </Pressable>}
+          {!!error&&<Text accessibilityLiveRegion="polite" style={{color:p.danger,lineHeight:20}}>{error}</Text>}
+          <Action busy={loading} label={t(register?'auth.createAccount':'auth.signIn')} onPress={submit}/>
+          <View style={[ui.row,{paddingVertical:2}]}>
+            <View style={{height:1,flex:1,backgroundColor:p.border}}/>
+            <Text style={{fontSize:13,color:p.muted}}>{t('plums.or')}</Text>
+            <View style={{height:1,flex:1,backgroundColor:p.border}}/>
+          </View>
+          <Pressable disabled={loading} accessibilityRole="button" onPress={googleLogin}
+            style={({pressed})=>[ui.button,{backgroundColor:pressed?p.wash:p.panel,borderColor:p.field,borderWidth:1,minHeight:49}]}>
+            <Image source={require('../assets/google-g.png')} style={{width:19,height:19}}/>
+            <Text style={{fontSize:15,color:p.text,fontWeight:'700'}}>{t('auth.continueGoogle')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={loading} style={[ui.center,{minHeight:42}]}
+            onPress={()=>{setRegister(!register);setError('');setPassword('');setShowPassword(false);}}>
+            <Text style={{color:p.accent,fontSize:15,fontWeight:'700'}}>{t(register?'plums.already':'auth.createAccount')}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
-
-const styles =
-  StyleSheet.create({
-    // ELISEO_PATCH2_GOOGLE_BADGE
-    googleBadgeCenter: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    root: {
-      flex: 1,
-      overflow: 'hidden',
-    },
-
-    keyboard: {
-      flex: 1,
-
-      justifyContent:
-        'center',
-
-      paddingHorizontal:
-        26,
-    },
-
-    glowOne: {
-      position:
-        'absolute',
-
-      width: 320,
-      height: 320,
-
-      left: -190,
-      top: 80,
-
-      borderRadius:
-        160,
-
-      backgroundColor:
-        'rgba(45,119,255,0.16)',
-    },
-
-    glowTwo: {
-      position:
-        'absolute',
-
-      width: 360,
-      height: 360,
-
-      right: -210,
-      bottom: 30,
-
-      borderRadius:
-        180,
-
-      backgroundColor:
-        'rgba(101,75,255,0.13)',
-    },
-
-    brand: {
-      alignItems:
-        'center',
-
-      marginBottom:
-        32,
-    },
-
-    brandName: {
-      marginTop: 6,
-
-      color:
-        colors.text,
-
-      fontSize: 35,
-
-      fontWeight:
-        '300',
-
-      letterSpacing:
-        -0.8,
-    },
-
-    brandTag: {
-      marginTop: 4,
-
-      color:
-        colors.muted,
-
-      fontSize: 13,
-    },
-
-    form: {
-      width:
-        '100%',
-
-      maxWidth:
-        470,
-
-      alignSelf:
-        'center',
-    },
-
-    label: {
-      marginBottom:
-        8,
-
-      color:
-        colors.textSoft,
-
-      fontSize:
-        12,
-
-      fontWeight:
-        '600',
-    },
-
-    passwordLabel: {
-      marginTop:
-        spacing.lg,
-    },
-
-    inputWrap: {
-      height: 54,
-
-      flexDirection:
-        'row',
-
-      alignItems:
-        'center',
-
-      gap: 12,
-
-      paddingLeft:
-        16,
-
-      backgroundColor:
-        'rgba(16,25,39,0.92)',
-
-      borderRadius:
-        radii.md,
-    },
-
-    input: {
-      flex: 1,
-
-      color:
-        colors.text,
-
-      fontSize:
-        15,
-
-      paddingVertical:
-        0,
-    },
-
-    eye: {
-      width: 50,
-      height: 54,
-    },
-
-    eyeInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-    },
-
-    forgot: {
-      height: 36,
-      alignSelf: 'flex-end',
-      marginTop: 4,
-    },
-
-    forgotInner: {
-      flex: 1,
-      alignItems: 'flex-end',
-      justifyContent: 'center',
-    },
-
-    forgotText: {
-      color: colors.textSoft,
-      fontSize: 10.5,
-      fontWeight: '600',
-    },
-
-    error: {
-      marginTop:
-        12,
-
-      color:
-        '#FF8798',
-
-      fontSize:
-        11,
-
-      lineHeight:
-        16,
-    },
-
-    primaryButton: {
-      height: 54,
-
-      marginTop:
-        22,
-
-      borderRadius:
-        radii.md,
-
-      overflow:
-        'hidden',
-    },
-
-    primaryInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      borderRadius:
-        radii.md,
-    },
-
-    primaryText: {
-      color:
-        colors.white,
-
-      fontSize:
-        15,
-
-      fontWeight:
-        '700',
-    },
-
-    or: {
-      marginVertical:
-        18,
-
-      color:
-        colors.faint,
-
-      textAlign:
-        'center',
-
-      fontSize:
-        11,
-    },
-
-    socialRow: {
-      flexDirection:
-        'row',
-
-      justifyContent:
-        'center',
-
-      gap: 14,
-    },
-
-    social: {
-      width: 54,
-      height: 54,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    socialInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      backgroundColor:
-        colors.panel2,
-
-      borderRadius:
-        16,
-    },
-
-    google: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      backgroundColor:
-        '#F2F4F8',
-
-      borderRadius:
-        16,
-    },
-
-    googleText: {
-      color:
-        '#4285F4',
-
-      fontSize:
-        22,
-
-      fontWeight:
-        '900',
-    },
-
-    githubText: {
-      color:
-        colors.text,
-
-      fontSize:
-        16,
-
-      fontWeight:
-        '700',
-    },
-
-    switch: {
-      height: 42,
-
-      marginTop:
-        14,
-    },
-
-    switchInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-    },
-
-    switchText: {
-      color:
-        colors.muted,
-
-      fontSize:
-        11,
-    },
-
-    googleLogoBadge: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#FFFFFF',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'rgba(11,18,28,0.24)',
-    },
-
-    googleLogoMark: {
-      width: 25,
-      height: 25,
-    },
-});

@@ -24,7 +24,7 @@ class EliseoCallForegroundService : Service() {
         previousMode = audio.mode
         audio.mode = AudioManager.MODE_IN_COMMUNICATION
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL, "Chamadas do Elíseo", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(CHANNEL, "Chamadas do Plums", NotificationManager.IMPORTANCE_LOW)
             channel.description = "Mantém o áudio da chamada ativo em segundo plano."
             channel.setShowBadge(false)
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
@@ -37,7 +37,7 @@ class EliseoCallForegroundService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val title = intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: "Chamada do Elíseo"
+        val title = intent.getStringExtra("title")?.takeIf { it.isNotBlank() } ?: "Chamada do Plums"
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_phone_call)
             .setContentTitle(title)

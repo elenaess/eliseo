@@ -1,0 +1,68 @@
+import React,{useCallback,useEffect,useMemo,useState,useRef} from 'react';
+import {ActivityIndicator, FlatList, View, type ViewToken} from 'react-native';
+import {Text} from './Typography';
+import {useIsFocused,useScrollToTop} from '@react-navigation/native';
+import {CloudOff,Feather} from 'lucide-react-native';
+import {t,useI18nVersion} from '../i18n';
+import {listenToMediaPosts,type EliseoMediaPost} from '../services/media';
+import {listenToComments,listenToPostLikes} from '../services/feed';
+import {auth,type EliseoUser} from '../services/firebase';
+import {postLinks} from '../services/postLinks';
+import {Action,Empty,ui,usePlums} from './Plums';
+import {PostCard,usePeople} from './PostCard';
+
+type Props={header?:React.ReactElement;profile?:EliseoUser;mode:'latest'|'popular'|'media';query?:string;reset?:number;create?:()=>void};
+export function Timeline({header,profile,mode,query='',reset,create}:Props){
+  useI18nVersion();
+  const focused=useIsFocused(),p=usePlums(),uid=auth.currentUser?.uid||'';
+  const [posts,setPosts]=useState<EliseoMediaPost[]>([]),[loading,setLoading]=useState(true);
+  const [failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
+  const [scores,setScores]=useState<Record<string,number>>({});
+  const list=useRef<FlatList<EliseoMediaPost>>(null);
+  useScrollToTop(list);
+  const [onScreen,setOnScreen]=useState<Set<string>>(new Set());
+  const visible=useCallback(({viewableItems}:{viewableItems:ViewToken[]})=>{
+    setOnScreen(new Set(viewableItems.map(v=>v.item.id)));
+  },[]);
+  useEffect(()=>{
+    if(focused)list.current?.scrollToOffset({offset:0,animated:false});
+  },[reset,mode,query]);
+  useEffect(()=>{
+    if(!focused)return;
+    setFailed(false);
+    return listenToMediaPosts(data=>{
+      setPosts(data.sort((a,b)=>(b.createdAt?.toMillis?.()??Infinity)-(a.createdAt?.toMillis?.()??Infinity)));
+      setLoading(false);
+    },profile?.uid,()=>{setLoading(false);setFailed(true);});
+  },[profile?.uid,focused,retry]);
+  const people=usePeople(posts.flatMap(x=>[x.authorId,x.repostAuthorId||'']).filter(id=>id!==profile?.uid));
+  const authors=useMemo(()=>profile?{...people,[profile.uid]:profile}:people,[profile,people]);
+  useEffect(()=>{
+    if(!focused||mode!=='popular')return;
+    const cancel=posts.flatMap(post=>{
+      let likes=0,comments=0;
+      const update=()=>setScores(old=>({...old,[post.id]:likes+2*comments}));
+      return [listenToPostLikes(post.id,uid,n=>{likes=n;update();}),listenToComments(post.id,items=>{comments=items.length;update();})];
+    });
+    return ()=>cancel.forEach(stop=>stop());
+  },[mode,posts,uid,focused]);
+  const data=useMemo(()=>{
+    const key=query.toLowerCase().trim().replace(/^@/,'');
+    const filtered=posts.filter(x=>{
+      if(mode==='media'&&!x.imageUrl&&!x.richPost&&!postLinks(x.text).length)return false;
+      return !key||[x.text,authors[x.authorId]?.username,authors[x.repostAuthorId||'']?.username].join(' ').toLowerCase().includes(key);
+    });
+    if(mode==='popular')filtered.sort((a,b)=>(scores[b.id]||0)-(scores[a.id]||0));
+    return filtered;
+  },[posts,authors,mode,query,scores]);
+  return <FlatList ref={list} style={ui.fill} data={data} keyExtractor={x=>x.id} ListHeaderComponent={header}
+    onViewableItemsChanged={visible} keyboardShouldPersistTaps="handled" initialNumToRender={5} windowSize={5}
+    contentContainerStyle={{paddingBottom:36}} keyboardDismissMode="on-drag"
+    renderItem={({item})=><PostCard post={item} authors={authors} active={focused&&onScreen.has(item.id)}/>}
+    ListEmptyComponent={loading?<ActivityIndicator style={{margin:40}} color={p.accent}/>:failed?
+      <Empty icon={CloudOff} title={t('plums.failed')}><Action secondary label={t('common.retry')} onPress={()=>{setLoading(true);setRetry(v=>v+1);}}/></Empty>:
+      <Empty icon={Feather} title={t(profile?'profile.emptyActivity':'feed.empty')}>
+        {create&&!query&&mode==='latest'&&<Action compact label={t('feed.createTitle')} onPress={create}/>}
+      </Empty>}
+    ListFooterComponent={failed&&data.length?<View style={ui.section}><Text style={{color:p.muted}}>{t('plums.failed')}</Text></View>:null}/>
+}

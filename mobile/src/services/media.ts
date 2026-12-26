@@ -11,6 +11,7 @@ import {
   query,
   serverTimestamp,
   updateDoc,
+  where,
 } from '@react-native-firebase/firestore';
 
 import {
@@ -100,20 +101,14 @@ export function listenToMediaPosts(
   callback: (
     posts: EliseoMediaPost[],
   ) => void,
+  authorId?: string,
+  onFailure?: () => void,
 ) {
-  const postsQuery =
-    query(
-      collection(
-        db,
-        'posts',
-      ),
-      orderBy(
-        'createdAt',
-        'desc',
-      ),
-      limit(50),
-    );
-
+  const source=collection(db,'posts');
+  // Author-only queries do not need a new composite index.
+  const postsQuery=authorId
+    ? query(source,where('authorId','==',authorId))
+    : query(source,orderBy('createdAt','desc'),limit(50));
   return onSnapshot(
     postsQuery,
     snapshot => {
@@ -154,8 +149,8 @@ export function listenToMediaPosts(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToMediaPosts', error.code ?? error.message);
-      callback([]);
+      console.warn('[Plums Firestore] listenToMediaPosts', error.code ?? error.message);
+      if(onFailure)onFailure(); else callback([]);
     },
   );
 }
@@ -267,7 +262,7 @@ export function listenToMediaMessages(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToMediaMessages', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToMediaMessages', error.code ?? error.message);
       callback([]);
     },
   );
@@ -332,7 +327,7 @@ export function listenToMediaChannelMessages(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToMediaChannelMessages', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToMediaChannelMessages', error.code ?? error.message);
       callback([]);
     },
   );

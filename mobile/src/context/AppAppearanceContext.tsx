@@ -56,19 +56,19 @@ const darkPalette: AppPalette = {
   textSoft: colors.textSoft,
   muted: colors.muted,
   faint: colors.faint,
-  border: 'rgba(255,255,255,0.05)',
+  border: colors.border,
 };
 
 const whitePalette: AppPalette = {
-  bg: '#FFFFFF',
-  panel: '#F7F8FA',
-  panel2: '#EEF1F5',
-  panel3: '#E7EBF0',
-  text: '#111827',
-  textSoft: '#334155',
-  muted: '#64748B',
-  faint: '#94A3B8',
-  border: 'rgba(15,23,42,0.08)',
+  bg: '#F9F8FD',
+  panel: '#FFFFFF',
+  panel2: '#F2EFFA',
+  panel3: '#EBE6F8',
+  text: '#1D1929',
+  textSoft: '#41394F',
+  muted: '#6C657B',
+  faint: '#827993',
+  border: '#E7E1F1',
 };
 
 const AppAppearanceContext =
@@ -86,7 +86,7 @@ export function AppAppearanceProvider({
     setBackgroundState,
   ] =
     useState<AppBackground>(
-      'default',
+      'white',
     );
 
   const [loading, setLoading] =
@@ -112,7 +112,7 @@ export function AppAppearanceProvider({
   useEffect(() => {
     if (!uid) {
       setBackgroundState(
-        'default',
+        'white',
       );
       setLoading(false);
       return;
@@ -161,7 +161,7 @@ export function AppAppearanceProvider({
         nextBackground,
       );
     } catch (error) {
-      // A escuta do Firestore restaura o valor salvo caso a gravação falhe.
+      setBackgroundState(background);
       throw error;
     }
   }

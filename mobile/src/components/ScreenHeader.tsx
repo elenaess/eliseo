@@ -1,7 +1,9 @@
+import {usePlums} from '../components/Plums';
 import React, {ReactNode} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, View} from 'react-native';
+import {Text} from './Typography';
 
-import {colors, spacing} from '../theme';
+import {colors as baseColors, spacing} from '../theme';
 
 type Props = {
   title: string;
@@ -16,6 +18,10 @@ export function ScreenHeader({
   left,
   right,
 }: Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   return (
     <View style={styles.root}>
       <View style={styles.side}>{left}</View>
@@ -36,7 +42,7 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root: {
     minHeight: 58,
     flexDirection: 'row',
@@ -44,7 +50,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   side: {
-    width: 54,
+    minWidth: 44,
     minHeight: 44,
     justifyContent: 'center',
   },
@@ -65,7 +71,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 2,
     color: colors.muted,
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '500',
   },
 });

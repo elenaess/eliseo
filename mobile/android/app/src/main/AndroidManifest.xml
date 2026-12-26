@@ -50,7 +50,7 @@
 </activity>
             <service
             android:name=".EliseoNotificationListenerService"
-            android:label="Elíseo — atividade musical"
+            android:label="Plums — atividade musical"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

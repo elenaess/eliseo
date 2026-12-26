@@ -31,23 +31,23 @@ function NavigatorContent({
   signedIn,
   needsVerification,
 }: NavigatorContentProps) {
-  const {palette} = useAppAppearance();
+  const {palette, isWhite} = useAppAppearance();
 
   const navigationTheme = useMemo(
     () => ({
       ...DarkTheme,
-      dark: palette.bg.toUpperCase() !== '#FFFFFF',
+      dark: !isWhite,
       colors: {
         ...DarkTheme.colors,
         background: palette.bg,
         card: palette.panel,
         text: palette.text,
-        primary: colors.blue,
+        primary: isWhite ? '#6631BB' : colors.blue,
         border: palette.border,
         notification: colors.blue,
       },
     }),
-    [palette],
+    [palette, isWhite],
   );
 
   return (
@@ -55,6 +55,7 @@ function NavigatorContent({
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
+          statusBarStyle: isWhite ? 'dark' : 'light',
           animation: 'slide_from_right',
           contentStyle: {backgroundColor: palette.bg},
         }}
@@ -85,7 +86,9 @@ function NavigatorContent({
               getComponent={() => require('./MainTabs').MainTabs}
               options={{animation: 'fade', gestureEnabled: false}}
             />
-            <Stack.Screen name="Server" getComponent={() => require('../screens/ServerScreen').ServerScreen}/>
+            <Stack.Screen name="PublicProfile" getComponent={() => require('../screens/PublicProfileScreen').PublicProfileScreen}/>
+            <Stack.Screen name="Library" getComponent={() => require('../screens/LibraryScreen').LibraryScreen}/>
+            <Stack.Screen name="Server"  getComponent={() => require('../screens/ServerScreen').ServerScreen}/>
             <Stack.Screen name="Chat" getComponent={() => require('../screens/ChatScreen').ChatScreen}/>
             <Stack.Screen
               name="Call"
@@ -154,19 +157,19 @@ export function RootNavigator() {
           const stops: Array<() => void> = [];
           stopOptionalServices = () => {
             for (const stop of stops) {
-              try { stop(); } catch (error) { console.warn('[Psiu] service cleanup', error); }
+              try { stop(); } catch (error) { console.warn('[Plums] service cleanup', error); }
             }
           };
           try {
             const push = require('../services/push');
             stops.push(push.stopPushListeners);
-            Promise.resolve(push.startPushForUser(user.uid)).catch(error => console.warn('[Psiu] push', error));
-          } catch (error) { console.warn('[Psiu] push unavailable', error); }
+            Promise.resolve(push.startPushForUser(user.uid)).catch(error => console.warn('[Plums] push', error));
+          } catch (error) { console.warn('[Plums] push unavailable', error); }
           try {
             const music = require('../services/music');
             stops.push(music.stopMusicPresenceSync);
             music.startMusicPresenceSync(user.uid);
-          } catch (error) { console.warn('[Psiu] music unavailable', error); }
+          } catch (error) { console.warn('[Plums] music unavailable', error); }
         }, 500);
       }
     });
@@ -202,7 +205,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: '#F9F8FD',
   },
 });
 

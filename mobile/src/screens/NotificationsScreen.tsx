@@ -4,14 +4,8 @@ import React, {
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, ScrollView, StyleSheet, Switch, View} from 'react-native';
+import {Text} from '../components/Typography';
 
 import type {
   NativeStackScreenProps,
@@ -860,7 +854,7 @@ function SettingRow({
         trackColor={{
           false: palette.panel3,
           true:
-            'rgba(66,169,255,0.42)',
+            'rgba(125,59,205,0.42)',
         }}
         thumbColor={
           value

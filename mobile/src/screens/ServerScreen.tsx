@@ -1,18 +1,11 @@
+import {usePlums} from '../components/Plums';
 import React, {
   useEffect,
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  FlatList,
-  ImageBackground,
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, FlatList, ImageBackground, Modal, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 
 import type {
   NativeStackScreenProps,
@@ -73,7 +66,7 @@ import type {
 } from '../services/calls';
 
 import {
-  colors,
+  colors as baseColors,
   radii,
   spacing,
 } from '../theme';
@@ -129,6 +122,10 @@ function ChannelRow({
   navigation: Props['navigation'];
   index: number;
 }) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const [
     presence,
     setPresence,
@@ -347,6 +344,10 @@ export function ServerScreen({
   navigation,
   route,
 }: Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const insets =
     useSafeAreaInsets();
 
@@ -574,7 +575,7 @@ export function ServerScreen({
           styles.heroMeta
         }
       >
-        ELÍSEO · COMUNIDADE
+        PLUMS · COMUNIDADE
       </Text>
     </>
   );
@@ -931,8 +932,7 @@ export function ServerScreen({
   );
 }
 
-const styles =
-  StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
     root: {
       flex: 1,
 
@@ -1034,7 +1034,7 @@ const styles =
       color:
         'rgba(255,255,255,0.68)',
 
-      fontSize: 10,
+      fontSize: 12,
 
       fontWeight:
         '700',
@@ -1152,7 +1152,7 @@ const styles =
         'center',
 
       backgroundColor:
-        'rgba(66,169,255,0.08)',
+        'rgba(125,59,205,0.08)',
 
       borderRadius:
         12,
@@ -1213,7 +1213,7 @@ const styles =
       color:
         colors.blue,
 
-      fontSize: 9,
+      fontSize: 12,
 
       fontWeight:
         '600',
@@ -1243,7 +1243,7 @@ const styles =
 
     callButtonActive: {
       backgroundColor:
-        'rgba(66,169,255,0.09)',
+        'rgba(125,59,205,0.09)',
     },
 
     empty: {

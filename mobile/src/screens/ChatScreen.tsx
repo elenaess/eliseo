@@ -1,3 +1,5 @@
+import {Aurora,IconButton,ui,usePlums} from '../components/Plums';
+import {t,useI18nVersion} from '../i18n';
 import React, {
   useEffect,
   useMemo,
@@ -6,16 +8,8 @@ import React, {
 
 import {useRef} from 'react';
 
-import {
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 
 import type {
   NativeStackScreenProps,
@@ -59,9 +53,6 @@ import {
   NativePressable,
 } from '../components/NativePressable';
 
-import {
-  ScreenHeader,
-} from '../components/ScreenHeader';
 
 import {
   auth,
@@ -782,127 +773,26 @@ export function ChatScreen({
     });
   }
 
-  return (
-    <KeyboardAvoidingView
-      style={[
-        styles.root,
-
-        {
-          paddingTop:
-            insets.top,
-        },
-      ]}
-      behavior={
-        Platform.OS ===
-        'ios'
-          ? 'padding'
-          : 'height'
-      }
-    >
-      <ScreenHeader
-        title={
-          isChannel
-            ? route.params.name
-            : otherUser
-                ?.username ||
-              route.params.name
-        }
-        subtitle={
-          callPresence?.active
-            ? `Em chamada · ${
-                callPresence.participants.length
-              } ${
-                callPresence.participants.length === 1
-                  ? 'participante'
-                  : 'participantes'
-              }`
-            : isChannel
-                ? 'Canal de texto'
-                : 'Mensagem direta'
-        }
-        left={
-          <NativePressable
-            haptic
-            onPress={() =>
-              navigation.goBack()
-            }
-            style={
-              styles.headerAction
-            }
-          >
-            <View
-              style={
-                styles.headerActionInner
-              }
-            >
-              <ArrowLeft
-                size={22}
-                color={
-                  colors.textSoft
-                }
-              />
-            </View>
-          </NativePressable>
-        }
-        right={
-          <View
-            style={
-              styles.headerActions
-            }
-          >
-            <NativePressable
-              haptic
-              onPress={() =>
-                openCall(false)
-              }
-              style={
-                styles.miniAction
-              }
-            >
-              <View
-                style={[
-                  styles.miniActionInner,
-                  callPresence?.active &&
-                    styles.miniActionActive,
-                ]}
-              >
-                <Phone
-                  size={18}
-                  color={
-                    callPresence?.active
-                      ? colors.blue
-                      : colors.textSoft
-                  }
-                />
-              </View>
-            </NativePressable>
-
-            <NativePressable
-              haptic
-              onPress={() =>
-                openCall(true)
-              }
-              style={
-                styles.miniAction
-              }
-            >
-              <View
-                style={
-                  styles.miniActionInner
-                }
-              >
-                <Video
-                  size={18}
-                  color={
-                    colors.textSoft
-                  }
-                />
-              </View>
-            </NativePressable>
-          </View>
-        }
-      />
-
+  useI18nVersion();
+  const p=usePlums();
+  const styles=makeStyles(p);
+  const name=isChannel?route.params.name:otherUser?.username||route.params.name;
+  const subtitle=callPresence?.active?t('plums.inCall')+' · '+callPresence.participants.length:
+    isChannel?t('plums.channel'):t('plums.dm');
+  return (<KeyboardAvoidingView style={{flex:1,backgroundColor:p.bg}} behavior={Platform.OS==='ios'?'padding':undefined}>
+    <Aurora height={insets.top+156}/>
+    <View style={[ui.row,{paddingTop:insets.top+9,paddingHorizontal:10,paddingBottom:16,gap:5}]}>
+      <IconButton plain label={t('common.back')} icon={ArrowLeft} onPress={()=>navigation.goBack()}/>
+      <UserProfileTrigger style={[ui.row,{flex:1,gap:9}]} uid={isChannel?'':otherUid||''}>
+        <Avatar name={isChannel?'#':name} uri={otherUser?.avatar} size={39}/>
+        <View style={{flex:1,gap:3}}>
+          <Text numberOfLines={1} style={[ui.heading,{color:p.text}]}>{name}</Text>
+          <Text numberOfLines={1} style={{fontSize:12,color:p.textSoft}}>{subtitle}</Text>
+        </View>
+      </UserProfileTrigger>
+      <IconButton icon={Phone} label={t('plums.call')} active={!!callPresence?.active} onPress={()=>openCall(false)}/>
+      <IconButton icon={Video} label={t('plums.videoCall')} onPress={()=>openCall(true)}/>
+    </View>
       <FlatList
         ref={
           messageListRef
@@ -1049,7 +939,7 @@ export function ChatScreen({
                 {!!item.text && (
                   <Text
                     style={
-                      styles.messageText
+                      [styles.messageText,mine&&{color:'#FFFFFF'}]
                     }
                   >
                     {item.text}
@@ -1070,7 +960,7 @@ export function ChatScreen({
 
                 <Text
                   style={
-                    styles.messageTime
+                    [styles.messageTime,mine&&{color:'#E8DAFF'}]
                   }
                 >
                   {formatTime(
@@ -1178,7 +1068,7 @@ export function ChatScreen({
               <ImageIcon
                 size={20}
                 color={
-                  colors.muted
+                  p.muted
                 }
               />
             </View>
@@ -1208,8 +1098,8 @@ export function ChatScreen({
                 size={20}
                 color={
                   pixOpen
-                    ? '#42A9FF'
-                    : colors.muted
+                    ? p.accent
+                    : p.muted
                 }
               />
             </View>
@@ -1233,7 +1123,7 @@ export function ChatScreen({
                 : 'Mensagem'
             }
             placeholderTextColor={
-              colors.faint
+              p.muted
             }
             style={
               styles.input
@@ -1294,66 +1184,7 @@ export function ChatScreen({
   );
 }
 
-const styles =
-  StyleSheet.create({
-    root: {
-      flex: 1,
-
-      backgroundColor:
-        'transparent',
-    },
-
-    headerAction: {
-      width: 44,
-      height: 44,
-    },
-
-    headerActionInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      backgroundColor:
-        colors.panel2,
-
-      borderRadius:
-        14,
-    },
-
-    headerActions: {
-      flexDirection:
-        'row',
-
-      gap: 5,
-    },
-
-    miniAction: {
-      width: 38,
-      height: 38,
-    },
-
-    miniActionInner: {
-      flex: 1,
-
-      alignItems:
-        'center',
-
-      justifyContent:
-        'center',
-
-      borderRadius:
-        13,
-    },
-
-    miniActionActive: {
-      backgroundColor:
-        'rgba(66,169,255,0.09)',
-    },
-
+const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
     messages: {
       flexGrow: 1,
 
@@ -1416,8 +1247,9 @@ const styles =
     },
 
     bubbleOther: {
+      borderWidth:1,borderColor:p.border,
       backgroundColor:
-        colors.panel2,
+        p.panel,
 
       borderBottomLeftRadius:
         6,
@@ -1427,9 +1259,9 @@ const styles =
       marginBottom: 4,
 
       color:
-        colors.blue,
+        p.accent,
 
-      fontSize: 10,
+      fontSize: 12,
 
       fontWeight:
         '700',
@@ -1437,11 +1269,11 @@ const styles =
 
     messageText: {
       color:
-        colors.text,
+        p.text,
 
-      fontSize: 14,
+      fontSize: 16,
 
-      lineHeight: 19,
+      lineHeight: 22,
     },
 
     messageImage: {
@@ -1453,7 +1285,7 @@ const styles =
       marginTop: 7,
 
       backgroundColor:
-        colors.panel3,
+        p.panel3,
 
       borderRadius: 13,
 
@@ -1467,9 +1299,9 @@ const styles =
         'flex-end',
 
       color:
-        'rgba(238,242,251,0.55)',
+        p.muted,
 
-      fontSize: 8,
+      fontSize: 11,
     },
 
     empty: {
@@ -1490,7 +1322,7 @@ const styles =
 
     emptyTitle: {
       color:
-        colors.text,
+        p.text,
 
       fontSize: 15,
 
@@ -1502,7 +1334,7 @@ const styles =
       marginTop: 5,
 
       color:
-        colors.faint,
+        p.muted,
 
       fontSize: 11,
 
@@ -1532,7 +1364,7 @@ const styles =
       overflow: 'hidden',
 
       backgroundColor:
-        colors.panel2,
+        p.panel,
 
       borderRadius: 15,
     },
@@ -1570,13 +1402,14 @@ const styles =
       marginBottom: 5,
       paddingHorizontal: 5,
 
-      color: '#FF8798',
+      color: p.danger,
 
       fontSize: 9,
       lineHeight: 12,
     },
 
     composer: {
+      borderWidth:1,borderColor:p.field,
       minHeight: 58,
 
       flexDirection:
@@ -1589,7 +1422,7 @@ const styles =
         6,
 
       backgroundColor:
-        colors.panel2,
+        p.panel,
 
       borderRadius:
         radii.lg,
@@ -1614,7 +1447,7 @@ const styles =
 
     composeActionActive: {
       backgroundColor:
-        'rgba(66,169,255,0.09)',
+        p.wash,
     },
 
     input: {
@@ -1623,9 +1456,9 @@ const styles =
       maxHeight: 110,
 
       color:
-        colors.text,
+        p.text,
 
-      fontSize: 14,
+      fontSize: 16,
 
       paddingHorizontal:
         8,

@@ -132,7 +132,7 @@ class EliseoMediaSessionModule(
     ) {
       promise.reject(
         "ELISEO_MEDIA_PERMISSION",
-        "Ative o acesso a notificações para o Elíseo.",
+        "Ative o acesso a notificações para o Plums.",
         error,
       )
     } catch (

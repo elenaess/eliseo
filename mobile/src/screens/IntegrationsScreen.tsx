@@ -1,5 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
-import {Linking, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Linking, ScrollView, StyleSheet, View} from 'react-native';
+import {Text} from '../components/Typography';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {ArrowLeft, Check, Music2, Radio} from 'lucide-react-native';
 import {NativePressable} from '../components/NativePressable';
@@ -14,7 +16,7 @@ import {
   setMusicProvider,
   spotifyConfigured,
 } from '../services/music';
-import {colors, radii} from '../theme';
+import {colors as baseColors, radii} from '../theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props=NativeStackScreenProps<RootStackParamList,'Integrations'>;
@@ -26,6 +28,10 @@ const options:Array<{value:MusicProvider;title:string;description:string}>=[
 ];
 
 export function IntegrationsScreen({navigation}:Props){
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const uid=auth.currentUser?.uid??'';
   const [provider,setProvider]=useState<MusicProvider>(null);
   const [message,setMessage]=useState('');
@@ -56,7 +62,7 @@ export function IntegrationsScreen({navigation}:Props){
       }
       if(next==='youtube_music'||next==='qobuz'){
         if(!(await hasLocalMusicAccess())){
-          setMessage('Ative “Acesso a notificações” para o Elíseo e volte aqui.');
+          setMessage('Ative “Acesso a notificações” para o Plums e volte aqui.');
           await openLocalMusicAccessSettings();
           return;
         }
@@ -82,4 +88,4 @@ export function IntegrationsScreen({navigation}:Props){
     {!!message&&<Text style={styles.message}>{message}</Text>}
   </ScrollView>;
 }
-const styles=StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:18,paddingTop:40,paddingBottom:40},header:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:20},back:{width:42,height:42},backInner:{flex:1,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:colors.panel2},title:{color:colors.text,fontSize:20,fontWeight:'800'},subtitle:{marginTop:3,color:colors.muted,fontSize:10},info:{flexDirection:'row',gap:10,padding:13,marginBottom:14,borderRadius:radii.lg,backgroundColor:colors.panel2},infoText:{flex:1,color:colors.textSoft,fontSize:10,lineHeight:15},option:{minHeight:68,marginBottom:9},optionInner:{flex:1,flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:13,borderRadius:radii.lg,backgroundColor:colors.panel},icon:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:colors.panel2},text:{flex:1},optionTitle:{color:colors.text,fontSize:13,fontWeight:'800'},description:{marginTop:3,color:colors.muted,fontSize:9.5},message:{marginTop:8,color:colors.textSoft,fontSize:10,textAlign:'center'}});
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({root:{flex:1,backgroundColor:colors.bg},content:{padding:18,paddingTop:40,paddingBottom:40},header:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:20},back:{width:42,height:42},backInner:{flex:1,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:colors.panel2},title:{color:colors.text,fontSize:20,fontWeight:'800'},subtitle:{marginTop:3,color:colors.muted,fontSize: 12},info:{flexDirection:'row',gap:10,padding:13,marginBottom:14,borderRadius:radii.lg,backgroundColor:colors.panel2},infoText:{flex:1,color:colors.textSoft,fontSize: 12,lineHeight:15},option:{minHeight:68,marginBottom:9},optionInner:{flex:1,flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:13,borderRadius:radii.lg,backgroundColor:colors.panel},icon:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:12,backgroundColor:colors.panel2},text:{flex:1},optionTitle:{color:colors.text,fontSize:13,fontWeight:'800'},description:{marginTop:3,color:colors.muted,fontSize: 12},message:{marginTop:8,color:colors.textSoft,fontSize: 12,textAlign:'center'}});

@@ -4,15 +4,8 @@ import React, {
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Modal, ScrollView, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from './Typography';
 
 import Clipboard from '@react-native-clipboard/clipboard';
 import QRCode from 'react-native-qrcode-svg';
@@ -256,7 +249,7 @@ function PixReadyCard({
         >
           <CircleDollarSign
             size={18}
-            color="#42A9FF"
+            color="#8B4ADB"
           />
         </View>
 
@@ -295,7 +288,7 @@ function PixReadyCard({
         >
           <ActivityIndicator
             size="small"
-            color="#42A9FF"
+            color="#8B4ADB"
           />
         </View>
       ) : pixPayload ? (
@@ -1313,7 +1306,7 @@ export function PixPanel({
               >
                 <KeyRound
                   size={17}
-                  color="#42A9FF"
+                  color="#8B4ADB"
                 />
 
                 <Text
@@ -1423,7 +1416,7 @@ export function PixPanel({
                 {loadingMembers ? (
                   <ActivityIndicator
                     size="small"
-                    color="#42A9FF"
+                    color="#8B4ADB"
                   />
                 ) : serverMembers.length ===
                   0 ? (
@@ -1814,7 +1807,7 @@ export function PixPanel({
                   styles.footerNoteText
                 }
               >
-                O Elíseo gera o PIX e organiza as confirmações. O dinheiro é transferido diretamente entre as contas PIX; “Já paguei” não consulta o banco automaticamente.
+                O Plums gera o PIX e organiza as confirmações. O dinheiro é transferido diretamente entre as contas PIX; “Já paguei” não consulta o banco automaticamente.
               </Text>
             </View>
           </ScrollView>
@@ -2026,9 +2019,9 @@ const styles =
 
     memberChipActive: {
       backgroundColor:
-        'rgba(66,169,255,0.09)',
+        'rgba(125,59,205,0.09)',
       borderColor:
-        'rgba(66,169,255,0.32)',
+        'rgba(125,59,205,0.32)',
     },
 
     memberName: {
@@ -2039,7 +2032,7 @@ const styles =
     },
 
     memberNameActive: {
-      color: '#42A9FF',
+      color: '#8B4ADB',
     },
 
     emptyText: {
@@ -2070,7 +2063,7 @@ const styles =
 
     actionButtonActive: {
       backgroundColor:
-        'rgba(66,169,255,0.12)',
+        'rgba(125,59,205,0.12)',
     },
 
     actionButtonText: {
@@ -2080,7 +2073,7 @@ const styles =
     },
 
     actionButtonTextActive: {
-      color: '#42A9FF',
+      color: '#8B4ADB',
     },
 
     amountRow: {
@@ -2166,7 +2159,7 @@ const styles =
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor:
-        'rgba(66,169,255,0.09)',
+        'rgba(125,59,205,0.09)',
       borderRadius: 12,
     },
 

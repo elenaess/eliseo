@@ -1,10 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
-import {
-  Modal,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {Modal, StyleSheet, View} from 'react-native';
+import {Text} from './Typography';
 import {ChevronRight, CircleDot, X} from 'lucide-react-native';
 
 import {NativePressable} from './NativePressable';
@@ -14,7 +11,7 @@ import {
   listenToUserProfile,
   updateUserStatus,
 } from '../services/firebase';
-import {colors, radii} from '../theme';
+import {colors as baseColors, radii} from '../theme';
 
 const OPTIONS: Array<{value: EliseoStatus; label: string}> = [
   {value: 'online', label: 'Online'},
@@ -23,6 +20,10 @@ const OPTIONS: Array<{value: EliseoStatus; label: string}> = [
 ];
 
 export function ProfileStatusRow() {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const uid = auth.currentUser?.uid ?? '';
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -109,7 +110,7 @@ export function ProfileStatusRow() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   row: {minHeight: 58, marginBottom: 9},
   rowInner: {
     minHeight: 58,
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
   labelWrap: {flex: 1, gap: 3},
   rowLabel: {color: colors.text, fontSize: 13, fontWeight: '700'},
   valueRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  value: {color: colors.muted, fontSize: 10},
+  value: {color: colors.muted, fontSize: 12},
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -153,5 +154,5 @@ const styles = StyleSheet.create({
   option: {minHeight: 52},
   optionInner: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.panel2},
   optionText: {flex: 1, color: colors.textSoft, fontSize: 13, fontWeight: '700'},
-  active: {color: colors.blue, fontSize: 10, fontWeight: '800'},
+  active: {color: colors.blue, fontSize: 12, fontWeight: '800'},
 });

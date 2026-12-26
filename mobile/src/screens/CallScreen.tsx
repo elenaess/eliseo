@@ -6,16 +6,8 @@
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  PermissionsAndroid,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, FlatList, Image, PermissionsAndroid, Platform, StyleSheet, View} from 'react-native';
+import {Text} from '../components/Typography';
 
 import type {
   NativeStackScreenProps,
@@ -358,9 +350,9 @@ function getAccent(
   uid: string,
 ) {
   const accents = [
-    '#4D7CFF',
+    '#793DD1',
     '#7357FF',
-    '#42A9FF',
+    '#8B4ADB',
     '#8B5CF6',
     '#667EEA',
     '#536DFE',
@@ -541,7 +533,7 @@ async function requestMicrophonePermission() {
       {
         title: 'Permissão de microfone',
         message:
-          'O Elíseo precisa acessar o microfone para participar das chamadas.',
+          'O Plums precisa acessar o microfone para participar das chamadas.',
         buttonPositive: 'Permitir',
         buttonNegative: 'Agora não',
       },
@@ -576,7 +568,7 @@ async function requestCameraPermission() {
       {
         title: 'Permissão de câmera',
         message:
-          'O Elíseo precisa acessar a câmera para participar de chamadas com vídeo.',
+          'O Plums precisa acessar a câmera para participar de chamadas com vídeo.',
         buttonPositive: 'Permitir',
         buttonNegative: 'Agora não',
       },
@@ -756,7 +748,7 @@ export function CallScreen({
           title:
             routeParams
               .title ??
-            'Chamada do Elíseo',
+            'Chamada do Plums',
 
           startWithVideo:
             routeParams
@@ -2638,7 +2630,7 @@ export function CallScreen({
 
         if (actualMic && nativeCallService.available) {
           try {
-            const started = await nativeCallService.start(sessionId, call.title || 'Chamada do Elíseo');
+            const started = await nativeCallService.start(sessionId, call.title || 'Chamada do Plums');
             if (cancelled) {
               if (started) void nativeCallService.stop(sessionId).catch(console.warn);
               return;
@@ -3650,7 +3642,7 @@ export function CallScreen({
         if (next && audioTrack && nativeCallService.available && !nativeCallStartedRef.current && !leavingRef.current && localStreamRef.current === stream) {
           const session = sessionIdRef.current;
           try {
-            const started = await nativeCallService.start(session, call.title || 'Chamada do Elíseo');
+            const started = await nativeCallService.start(session, call.title || 'Chamada do Plums');
             if (started && sessionIdRef.current === session && !leavingRef.current && localStreamRef.current) {
               nativeCallStartedRef.current = true;
               // Audio output routing must not mute remote tracks.
@@ -4813,10 +4805,10 @@ const styles =
 
     participantCardSpeaking: {
       borderColor:
-        '#42A9FF',
+        '#8B4ADB',
 
       shadowColor:
-        '#42A9FF',
+        '#8B4ADB',
 
       shadowOpacity:
         0.35,

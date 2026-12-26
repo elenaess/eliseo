@@ -1,11 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {signOut} from '@react-native-firebase/auth';
 import {ArrowLeft, KeyRound, Mail} from 'lucide-react-native';
@@ -17,13 +13,17 @@ import {
   resetPasswordWithOtp,
   verifyPasswordOtp,
 } from '../services/authOtp';
-import {colors, radii} from '../theme';
+import {colors as baseColors, radii} from '../theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PasswordReset'>;
 type Stage = 'email' | 'code' | 'password' | 'done';
 
 export function PasswordResetScreen({navigation, route}: Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const authenticated = route.params?.authenticated === true;
   const [stage, setStage] = useState<Stage>('email');
   const [email, setEmail] = useState(authenticated ? auth.currentUser?.email ?? '' : '');
@@ -127,7 +127,7 @@ export function PasswordResetScreen({navigation, route}: Props) {
       </Text>
       <Text style={styles.description}>
         {stage === 'done'
-          ? 'Sua senha foi atualizada. Entre novamente no Elíseo.'
+          ? 'Sua senha foi atualizada. Entre novamente no Plums.'
           : stage === 'code'
             ? `Digite o código enviado para ${email}.`
             : stage === 'password'
@@ -226,7 +226,7 @@ export function PasswordResetScreen({navigation, route}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root: {
     flex: 1,
     paddingHorizontal: 28,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.md,
-    backgroundColor: colors.blue,
+    backgroundColor: colors.blue2,
   },
   primaryText: {color: '#fff', fontSize: 14, fontWeight: '800'},
   resend: {width: '100%', maxWidth: 360, height: 42, marginTop: 4},

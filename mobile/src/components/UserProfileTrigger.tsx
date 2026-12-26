@@ -1,35 +1,16 @@
-import React, {ReactNode, useState} from 'react';
-import {Pressable, StyleProp, ViewStyle} from 'react-native';
+import React,{type ReactNode} from 'react';
+import {Pressable,type StyleProp,type ViewStyle} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {RootStackParamList} from '../types/navigation';
 import {auth} from '../services/firebase';
-import {UserProfileSheet} from './UserProfileSheet';
 
-export function canOpenUserProfile(targetUid: string, currentUid: string) {
-  return !!targetUid && targetUid !== currentUid;
+export function canOpenUserProfile(targetUid:string,currentUid:string){
+  return !!targetUid&&targetUid!==currentUid;
 }
-
-export function UserProfileTrigger({
-  uid,
-  children,
-  style,
-}: {
-  uid: string;
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const [open, setOpen] = useState(false);
-  const currentUid = auth.currentUser?.uid ?? '';
-  const enabled = canOpenUserProfile(uid, currentUid);
-
-  return (
-    <>
-      <Pressable
-        disabled={!enabled}
-        onPress={() => setOpen(true)}
-        style={style}
-      >
-        {children}
-      </Pressable>
-      <UserProfileSheet uid={enabled ? uid : null} visible={open && enabled} onClose={() => setOpen(false)} />
-    </>
-  );
+export function UserProfileTrigger({uid,children,style}:{uid:string;children:ReactNode;style?:StyleProp<ViewStyle>}){
+  const nav=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const enabled=canOpenUserProfile(uid,auth.currentUser?.uid||'');
+  return <Pressable accessibilityRole={enabled?'button':undefined} disabled={!enabled}
+    onPress={()=>nav.navigate('PublicProfile',{uid})} style={style}>{children}</Pressable>;
 }

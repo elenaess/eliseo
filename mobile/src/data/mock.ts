@@ -27,7 +27,7 @@ export type MockDm = {
 
 export const servers: MockServer[] = [
   {id: 'rizoma', name: 'Rizoma', members: 124, accent: '#7357FF'},
-  {id: 'quimica', name: 'Química', members: 82, accent: '#42A9FF'},
+  {id: 'quimica', name: 'Química', members: 82, accent: '#8B4ADB'},
   {id: 'jogos', name: 'Jogos', members: 219, accent: '#48CDC9'},
   {id: 'amigos', name: 'Amigos', members: 31, accent: '#EF7A9B'},
 ];
@@ -38,7 +38,7 @@ export const posts: MockPost[] = [
     name: 'Luna',
     handle: '@luna',
     time: 'agora',
-    text: 'Terminei mais uma parte do projeto. O Elíseo está ficando lindo demais.',
+    text: 'Terminei mais uma parte do projeto. O Plums está ficando lindo demais.',
     likes: 128,
     comments: 18,
     accent: '#7357FF',
@@ -51,7 +51,7 @@ export const posts: MockPost[] = [
     text: 'Amo quando a comunidade inteira começa a discutir uma ideia e a conversa vai longe.',
     likes: 76,
     comments: 9,
-    accent: '#42A9FF',
+    accent: '#8B4ADB',
   },
   {
     id: 'p3',
@@ -79,7 +79,7 @@ export const dms: MockDm[] = [
     name: 'Mari',
     preview: 'a call foi boa demais kkkkk',
     time: '19:48',
-    accent: '#42A9FF',
+    accent: '#8B4ADB',
   },
   {
     id: 'gabe',
@@ -91,7 +91,7 @@ export const dms: MockDm[] = [
 ];
 
 export const folders = [
-  {id: 'folder-1', name: 'Pasta 1', items: 12, accent: '#42A9FF'},
+  {id: 'folder-1', name: 'Pasta 1', items: 12, accent: '#8B4ADB'},
   {id: 'folder-2', name: 'Pasta 2', items: 28, accent: '#7357FF'},
   {id: 'folder-3', name: 'Pasta 3', items: 9, accent: '#48CDC9'},
 ];

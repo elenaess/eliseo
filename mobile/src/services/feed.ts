@@ -150,7 +150,7 @@ export function listenToPosts(
       callback(posts);
     },
     error => {
-      console.warn('[Psiu Firestore] listenToPosts', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToPosts', error.code ?? error.message);
       callback([]);
     },
   );
@@ -221,6 +221,8 @@ export async function repostPost(
       text:
         post.text,
 
+      ...(post.imageUrl ? {imageUrl: post.imageUrl} : {}),
+
       repostOf:
         post.repostOf ||
         post.id,
@@ -261,7 +263,7 @@ export function listenToRepostCount(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToRepostCount', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToRepostCount', error.code ?? error.message);
       callback(0);
     },
   );
@@ -341,7 +343,7 @@ export function listenToPostLikes(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToPostLikes', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToPostLikes', error.code ?? error.message);
       callback(0, false);
     },
   );
@@ -436,7 +438,7 @@ export function listenToComments(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToComments', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToComments', error.code ?? error.message);
       callback([]);
     },
   );

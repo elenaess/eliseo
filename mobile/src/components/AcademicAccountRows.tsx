@@ -3,14 +3,8 @@ import React, {
   useState,
 } from 'react';
 
-import {
-  ActivityIndicator,
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Modal, StyleSheet, View} from 'react-native';
+import {Text, TextInput} from './Typography';
 
 import {
   AtSign,
@@ -154,7 +148,7 @@ export function AcademicAccountRows() {
 
     if (!match) {
       setError(
-        'Esse domínio ainda não está na lista institucional do Elíseo.',
+        'Esse domínio ainda não está na lista institucional do Plums.',
       );
       return;
     }
@@ -389,7 +383,7 @@ export function AcademicAccountRows() {
                     },
                   ]}
                 >
-                  Nesta fase, o Elíseo valida apenas o domínio da planilha.
+                  Nesta fase, o Plums valida apenas o domínio da planilha.
                 </Text>
               </View>
 

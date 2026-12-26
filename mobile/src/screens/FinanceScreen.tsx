@@ -1,12 +1,7 @@
+import {usePlums} from '../components/Plums';
 import React, {useState} from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import {ScrollView, StyleSheet, Switch, View} from 'react-native';
+import {Text, TextInput} from '../components/Typography';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {
   ArrowLeft,
@@ -19,12 +14,16 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {NativePressable} from '../components/NativePressable';
 import {ScreenHeader} from '../components/ScreenHeader';
-import {colors, radii, spacing} from '../theme';
+import {colors as baseColors, radii, spacing} from '../theme';
 import type {RootStackParamList} from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Finance'>;
 
 export function FinanceScreen({navigation}: Props) {
+  const skin=usePlums();
+  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
+  const styles=makeStyles(colors);
+
   const insets = useSafeAreaInsets();
   const [enabled, setEnabled] = useState(true);
   const [pixKey, setPixKey] = useState('');
@@ -40,7 +39,7 @@ export function FinanceScreen({navigation}: Props) {
     >
       <ScreenHeader
         title="PIX"
-        subtitle="Pagamentos no Elíseo"
+        subtitle="Pagamentos no Plums"
         left={
           <NativePressable
             haptic
@@ -81,7 +80,7 @@ export function FinanceScreen({navigation}: Props) {
           <View style={styles.settingText}>
             <Text style={styles.settingTitle}>Receber pagamentos</Text>
             <Text style={styles.settingSubtitle}>
-              Permite gerar cobranças dentro do Elíseo.
+              Permite gerar cobranças dentro do Plums.
             </Text>
           </View>
 
@@ -90,7 +89,7 @@ export function FinanceScreen({navigation}: Props) {
             onValueChange={setEnabled}
             trackColor={{
               false: colors.panel3,
-              true: 'rgba(66,169,255,0.5)',
+              true: 'rgba(125,59,205,0.5)',
             }}
             thumbColor={enabled ? colors.blue : colors.muted}
           />
@@ -129,7 +128,7 @@ export function FinanceScreen({navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: 'transparent',
@@ -162,7 +161,7 @@ const styles = StyleSheet.create({
     height: 62,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(66,169,255,0.09)',
+    backgroundColor: 'rgba(125,59,205,0.09)',
     borderRadius: 20,
   },
   heroTitle: {
@@ -207,7 +206,7 @@ const styles = StyleSheet.create({
   settingSubtitle: {
     marginTop: 3,
     color: colors.faint,
-    fontSize: 9,
+    fontSize: 12,
   },
   inputCard: {
     padding: 15,
@@ -259,7 +258,7 @@ const styles = StyleSheet.create({
   infoText: {
     flex: 1,
     color: colors.faint,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 15,
   },
 });

@@ -135,7 +135,7 @@ function normalizeMerchantText(
     .replace(/[^A-Za-z0-9 .\-]/g, '')
     .trim()
     .toUpperCase()
-    .slice(0, maxLength) || 'ELISEO';
+    .slice(0, maxLength) || 'PLUMS';
 }
 
 function normalizeTxid(
@@ -185,7 +185,7 @@ export function buildPixPayload({
   pixKey,
   amountCents,
   txid,
-  merchantName = 'ELISEO',
+  merchantName = 'PLUMS',
   merchantCity = 'RIO DE JANEIRO',
 }: {
   pixKey: string;

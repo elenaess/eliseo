@@ -189,7 +189,7 @@ async function displayRemoteMessage(
       : typeof notification.title === 'string' &&
           notification.title
         ? notification.title
-        : 'Elíseo';
+        : 'Plums';
 
   const body =
     typeof data.body === 'string' &&
@@ -281,7 +281,7 @@ export async function startPushForUser(
       AuthorizationStatus.DENIED
     ) {
       console.warn(
-        '[Elíseo push] notificações bloqueadas no Android',
+        '[Plums push] notificações bloqueadas no Android',
       );
 
       return;
@@ -429,7 +429,7 @@ async function postPushEvent(
           );
 
       console.warn(
-        '[Elíseo push] Worker rejeitou evento',
+        '[Plums push] Worker rejeitou evento',
         response.status,
         responseText.slice(
           0,

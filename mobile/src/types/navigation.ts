@@ -10,6 +10,8 @@ export type RootStackParamList = {
     | undefined;
 
   Main: undefined;
+  PublicProfile: {uid: string};
+  Library: undefined;
 
   Server: {
     serverId: string;
@@ -62,13 +64,13 @@ export type RootStackParamList = {
 };
 
 export type MainTabParamList = {
-  Feed: undefined;
+  Feed: {published?:number} | undefined;
 
   Communities: undefined;
 
   Messages: undefined;
 
-  Drive: undefined;
+  Compose: undefined;
 
   Profile: undefined;
 };

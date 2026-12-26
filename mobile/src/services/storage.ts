@@ -1,4 +1,3 @@
-import {isAllowedDriveUpload} from '../recovered/v36/fileViewer';
 import {auth} from './firebase';
 
 const API_URL =
@@ -21,8 +20,7 @@ export type UploadedFile = {
 type MediaCategory =
   | 'avatar'
   | 'post'
-  | 'gif'
-  | 'drive';
+  | 'gif';
 
 async function uploadAttempt(
   uid: string,
@@ -166,26 +164,6 @@ export function uploadCommunityImage(
     uid,
     file,
     'post',
-  );
-}
-
-function allowedDriveUploadFile(file: EliseoUploadFile) {
-  return isAllowedDriveUpload(file.name || '', file.type);
-}
-
-export async function uploadDriveFile(
-  uid: string,
-  file: EliseoUploadFile,
-) {
-  // ELISEO_PATCH2_DRIVE_CATEGORY: falhas do Worker devem aparecer como falhas do Drive.
-  if (!allowedDriveUploadFile(file)) {
-    throw new Error('Tipo de arquivo não permitido no Drive.');
-  }
-
-  return uploadAttempt(
-    uid,
-    file,
-    'drive',
   );
 }
 

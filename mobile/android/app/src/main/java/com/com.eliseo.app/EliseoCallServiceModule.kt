@@ -23,7 +23,7 @@ class EliseoCallServiceModule(private val context: ReactApplicationContext) :
                 "Permissão de microfone necessária."
             }
             val intent = Intent(context, EliseoCallForegroundService::class.java)
-                .putExtra("title", title ?: "Chamada do Elíseo")
+                .putExtra("title", title ?: "Chamada do Plums")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
             else context.startService(intent)
             promise.resolve(null)

@@ -29,7 +29,7 @@ export type AppPreferences = {
 };
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
-  background: 'default',
+  background: 'white',
 
   notifications: {
     enabled: true,
@@ -51,9 +51,7 @@ function normalizePreferences(
 
   return {
     background:
-      app.background === 'white'
-        ? 'white'
-        : 'default',
+      app.background === 'default' ? 'default' : 'white',
 
     notifications: {
       enabled:
@@ -104,7 +102,7 @@ export function listenToAppPreferences(
       );
     },
     error => {
-      console.warn('[Psiu Firestore] listenToAppPreferences', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToAppPreferences', error.code ?? error.message);
       callback(DEFAULT_APP_PREFERENCES);
     },
   );
