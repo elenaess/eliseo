@@ -36,6 +36,9 @@ jobs:
           test ! -f keystore.properties
           chmod +x gradlew
           ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --stacktrace
+          ./gradlew --stop
+          df -h .
+          free -h
       - name: Install emulator
         run: bash mobile/recovery-tests/android-sdk.sh
       - name: Check tabs, posts and chat on Android
@@ -47,6 +50,6 @@ jobs:
           name: plums-ui-review
           path: |
             smoke-results/*.png
-            smoke-results/app.log
+            smoke-results/*.log
           if-no-files-found: ignore
           retention-days: 7
