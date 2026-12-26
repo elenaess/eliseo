@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - recovery/psiu-v36
+    paths:
+      - 'mobile/**'
+      - '!mobile/recovery-tests/android-sdk.sh'
+      - '!mobile/recovery-tests/android-smoke.sh'
   workflow_dispatch:
 permissions:
   contents: read

@@ -5,16 +5,30 @@ expected_version="${2:?Supply expected version code}"
 test -s "$apk"
 mkdir -p smoke-results
 sha256sum "$apk" | tee smoke-results/apk-sha256.txt
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx psiu_smoke
+adb start-server
 "$ANDROID_HOME/emulator/emulator" -avd psiu_smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -cores 2 > smoke-results/emulator.log 2>&1 &
 EMULATOR_PID=$!
 collect() {
+  result=$?
+  if [ "$result" -ne 0 ]; then tail -n 80 smoke-results/emulator.log || true; fi
   timeout 20 adb logcat -d -s AndroidRuntime ReactNative ReactNativeJS PsiuStartup > smoke-results/app.log 2>&1 || true
   timeout 15 adb exec-out screencap -p > smoke-results/screen.png 2>/dev/null || true
   timeout 10 adb emu kill >/dev/null 2>&1 || true
   kill "$EMULATOR_PID" 2>/dev/null || true
 }
 trap collect EXIT
-timeout 480 adb wait-for-device
+# Fail immediately when the emulator process exits rather than silently waiting
+# for an adb device that will never appear.
+for _ in $(seq 1 120); do
+  if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+    cat smoke-results/emulator.log
+    exit 1
+  fi
+  if [ "$(timeout 5 adb get-state 2>/dev/null || true)" = device ]; then break; fi
+  sleep 3
+done
+test "$(adb get-state)" = device
 for _ in $(seq 1 120); do
   if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then break; fi
   if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then cat smoke-results/emulator.log; exit 1; fi

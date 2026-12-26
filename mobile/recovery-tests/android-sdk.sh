@@ -29,7 +29,16 @@ set +o pipefail
 yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null
 set -o pipefail
 "$manager" --sdk_root="$sdk" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-echo no | "$avd" create avd --force --name psiu_smoke --package "system-images;android-35;google_apis;x86_64"
+# Keep legacy and modern Android tools on one explicit, shared AVD directory.
+export ANDROID_SDK_HOME="$RUNNER_TEMP/psiu-sdk-user"
+export ANDROID_USER_HOME="$ANDROID_SDK_HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+printf '%s\n' "ANDROID_SDK_HOME=$ANDROID_SDK_HOME" "ANDROID_USER_HOME=$ANDROID_USER_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+echo no | "$avd" create avd --force --name psiu_smoke --package "system-images;android-35;google_apis;x86_64" --path "$ANDROID_AVD_HOME/psiu_smoke.avd"
+"$avd" list avd
+test -f "$ANDROID_AVD_HOME/psiu_smoke.ini"
+"$sdk/emulator/emulator" -list-avds | grep -Fx psiu_smoke
 test -c /dev/kvm
 sudo chown "$(id -u):$(id -g)" /dev/kvm
 sudo chmod u+rw /dev/kvm

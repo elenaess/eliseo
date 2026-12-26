@@ -1,0 +1,72 @@
+name: Psiu installed APK retest
+on:
+  push:
+    branches:
+      - recovery/psiu-v36
+    paths:
+      - .github/workflows/psiu-apk-retest.yml
+      - mobile/recovery-tests/android-sdk.sh
+      - mobile/recovery-tests/android-smoke.sh
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/recovery/psiu-v36'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 2
+            run_id: 51860839606
+            filename: psiu-v36-recovery-standalone.apk
+            sha256: b07ddb36a84d101bd8031134caee3cc0d9073c7f10ed509eadc971b7d1e4c62d
+          - version: 37
+            run_id: 51865821048
+            filename: psiu-v36-recovery-37.apk
+            sha256: 13429c6efad8e460e255beb25614fee4125d370a5d94f3ad8659af20b04703a5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run_id }}
+          name: psiu-v36-candidate-unverified
+          path: candidate
+      - name: Match candidate SHA-256
+        env:
+          APK_NAME: ${{ matrix.filename }}
+          APK_SHA256: ${{ matrix.sha256 }}
+        run: printf '%s  candidate/%s\n' "$APK_SHA256" "$APK_NAME" | sha256sum --check
+      - name: Install Android SDK and create verified AVD
+        run: bash mobile/recovery-tests/android-sdk.sh
+      - name: Install exact APK and open login offline
+        env:
+          APK_NAME: ${{ matrix.filename }}
+          APK_VERSION: ${{ matrix.version }}
+        run: bash mobile/recovery-tests/android-smoke.sh "candidate/$APK_NAME" "$APK_VERSION"
+      - name: Save startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: psiu-verified-startup-evidence-${{ matrix.version }}
+          path: smoke-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Save verified build 37 APK
+        if: success() && matrix.version == 37
+        uses: actions/upload-artifact@v4
+        with:
+          name: psiu-v36-recovery-standalone
+          path: candidate/psiu-v36-recovery-37.apk
+          if-no-files-found: error
+          retention-days: 14
