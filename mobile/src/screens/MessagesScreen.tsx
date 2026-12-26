@@ -1,3 +1,4 @@
+import {Orbit} from '../components/Motion';
 import {MessageCircle,SquarePen,Search,X} from 'lucide-react-native';
 import {Header,SearchBox,Empty,Action,IconButton,ui,usePlums} from '../components/Plums';
 import {t,useI18nVersion} from '../i18n';
@@ -180,6 +181,7 @@ export function MessagesScreen({
             false,
           );
         },
+        ()=>{setError('Não foi possível carregar as conversas.');setLoading(false)},
       );
 
     return unsubscribe;
@@ -194,17 +196,19 @@ export function MessagesScreen({
     setSearchOpen(true);
   }
 
+  const lock=React.useRef(false);
   async function openUser(
     user: EliseoUser,
   ) {
     if (
-      !currentUid ||
+      !currentUid || !user.uid || currentUid===user.uid || lock.current ||
       opening
     ) {
       return;
     }
 
     try {
+      lock.current=true;
       setOpening(
         user.uid,
       );
@@ -217,6 +221,7 @@ export function MessagesScreen({
           user.uid,
         );
 
+      if(!navigation.isFocused()||auth.currentUser?.uid!==currentUid)return;
       setSearchOpen(
         false,
       );
@@ -243,7 +248,8 @@ export function MessagesScreen({
           : 'Não foi possível abrir a conversa.',
       );
     } finally {
-      setOpening(null);
+      lock.current=true;
+      lock.current=false;setOpening(null);
     }
   }
 
@@ -290,7 +296,7 @@ export function MessagesScreen({
         value={searchOpen?search:filter} onChange={searchOpen?setSearch:setFilter} autoFocus={searchOpen}/>
     </Header>
     {!!error&&<Text style={[ui.section,{color:p.danger}]}>{error}</Text>}
-    {loading||searching?<ActivityIndicator style={{margin:28}} color={p.accent}/>:searchOpen?
+    {(!searchOpen&&loading)||searching?<View style={[ui.center,{margin:28}]}><Orbit/></View>:searchOpen?
       <FlatList key="people" data={results} keyboardShouldPersistTaps="handled" keyExtractor={x=>x.uid} renderItem={({item})=>row(item)}
         ListEmptyComponent={<Empty icon={Search} title={t(search.trim()?'messages.noUser':'messages.searchUser')} hint={t('messages.noConversationHint')}/>}/>:
       <FlatList key="conversations" data={matches} keyboardShouldPersistTaps="handled" keyExtractor={x=>x.id} renderItem={({item})=>row(item.otherUser,item)}

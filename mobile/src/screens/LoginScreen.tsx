@@ -1,3 +1,6 @@
+import {Welcome} from '../components/Welcome';
+import {Reveal} from '../components/Motion';
+import {BackHandler} from 'react-native';
 import {Action, Aurora, ui, usePlums} from '../components/Plums';
 import {t,useI18nVersion} from '../i18n';
 import React, {
@@ -247,6 +250,7 @@ export function LoginScreen() {
 
       const result =
         await GoogleSignin.signIn();
+      if(result.type==='cancelled')return;
 
       const idToken =
         (result as any)?.data
@@ -323,9 +327,13 @@ export function LoginScreen() {
   const passwordRef=React.useRef<TextInput>(null);
   const [focus,setFocus]=useState('');
   const field=(name:string)=>[ui.field,{backgroundColor:p.panel,borderColor:focus===name?p.accent:p.field}];
-  return (
+  const [form,show]=useState(false);
+  React.useEffect(()=>{if(!form)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{show(false);setError('');return true});return ()=>sub.remove()},[form]);
+  function enter(create:boolean){setError('');setRegister(create);setPassword('');show(true)}
+  if(!form)return <Welcome google={googleLogin} busy={loading} error={error} email={()=>enter(false)} signup={()=>enter(true)}/>;
+  return (<Reveal>
     <KeyboardAvoidingView style={[ui.fill,{backgroundColor:p.bg}]} behavior={Platform.OS==='ios'?'padding':undefined}>
-      <Aurora height={380}/>
+      <Aurora height={380}/><Pressable onPress={()=>{show(false);setError('')}} style={{padding:18,marginTop:insets.top}}><Text style={{color:p.text}}>‹  Voltar</Text></Pressable>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,paddingTop:insets.top+18,
         paddingBottom:insets.bottom+22,justifyContent:'center',alignItems:'center',paddingHorizontal:23}}>
         <View style={{width:'100%',maxWidth:408,gap:13}}>
@@ -376,6 +384,6 @@ export function LoginScreen() {
           </Pressable>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView></Reveal>
   );
 }

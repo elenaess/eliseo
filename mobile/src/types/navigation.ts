@@ -70,6 +70,7 @@ export type MainTabParamList = {
 
   Messages: undefined;
 
+  Nano: undefined;
   Compose: undefined;
 
   Profile: undefined;

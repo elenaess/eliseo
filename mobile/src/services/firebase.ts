@@ -610,7 +610,17 @@ export type ConversationListItem = {
     number;
 };
 
-export async function getOrCreateConversation(
+const pendingDM=new Map<string,Promise<string>>();
+export async function getOrCreateConversation(me:string,peer:string){
+ if(!me||!peer||me===peer)throw new Error('Contato inválido.');
+ const key=JSON.stringify([me,peer]);
+ const active=pendingDM.get(key);
+ if(active)return active;
+ const task=openDM(me,peer).finally(()=>pendingDM.delete(key));
+ pendingDM.set(key,task);
+ return task;
+}
+async function openDM(
   currentUid: string,
   otherUid: string,
 ): Promise<string> {
@@ -646,7 +656,7 @@ export async function getOrCreateConversation(
       [];
 
     if (
-      members.includes(
+      Array.isArray(members)&&members.length===2&&members.includes(
         otherUid,
       )
     ) {
@@ -654,6 +664,7 @@ export async function getOrCreateConversation(
     }
   }
 
+  if(auth.currentUser?.uid!==currentUid)throw new Error('Sessão alterada.');
   const newConversation =
     await addDoc(
       conversationsRef,
@@ -695,7 +706,9 @@ export function listenToUserConversations(
     conversations:
       ConversationListItem[],
   ) => void,
+  failed?:()=>void,
 ) {
+  let revision=0;
   const conversationsQuery =
     query(
       collection(
@@ -714,6 +727,7 @@ export function listenToUserConversations(
     conversationsQuery,
 
     async snapshot => {
+      const token=++revision;
       const result:
         ConversationListItem[] =
         [];
@@ -731,7 +745,7 @@ export function listenToUserConversations(
           [];
 
         const otherUid =
-          members.find(
+          Array.isArray(members)&&members.find(
             uid =>
               uid !==
               currentUid,
@@ -746,7 +760,7 @@ export function listenToUserConversations(
         const otherUser =
           await getUserById(
             otherUid,
-          );
+          ).catch(()=>null);
 
         if (
           !otherUser
@@ -801,10 +815,8 @@ export function listenToUserConversations(
         },
       );
 
-      callback(
-        result,
-      );
-    },
+      if(token===revision)callback(result);
+    },()=>{revision++;failed?.()},
   );
 }
 

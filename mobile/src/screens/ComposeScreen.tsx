@@ -44,7 +44,7 @@ export function ComposeScreen({navigation}:BottomTabScreenProps<MainTabParamList
     finally{lock.current=false;setBusy(false);}
   }
   return <View style={ui.fill}>
-    <Header title={t(preview?'plums.preview':'feed.createTitle')}
+    <Header leading={<IconButton icon={X} label={t('common.close')} disabled={busy} onPress={()=>navigation.goBack()}/>} title={t(preview?'plums.preview':'feed.createTitle')}
       actions={<Action compact label={t('common.publish')} onPress={publish} busy={busy} disabled={!ready}/>}/>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:15,paddingTop:6,gap:14,paddingBottom:44}}>
       <View style={[ui.card,ui.section,{borderColor:p.border,backgroundColor:p.panel}]}>

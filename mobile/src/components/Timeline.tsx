@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState,useRef} from 'react';
-import {ActivityIndicator, FlatList, View, type FlatListProps} from 'react-native';
+import {Orbit} from './Motion';
+import {FlatList, View, type FlatListProps} from 'react-native';
 import {Text} from './Typography';
 import {useIsFocused,useScrollToTop} from '@react-navigation/native';
 import {CloudOff,Feather} from 'lucide-react-native';
@@ -57,9 +58,9 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
   },[posts,authors,mode,query,scores]);
   return <FlatList ref={list} style={ui.fill} data={data} keyExtractor={x=>x.id} ListHeaderComponent={header}
     onViewableItemsChanged={visible} keyboardShouldPersistTaps="handled" initialNumToRender={5} windowSize={5}
-    contentContainerStyle={{paddingBottom:36}} keyboardDismissMode="on-drag"
+    contentContainerStyle={{paddingBottom:100}} keyboardDismissMode="on-drag"
     renderItem={({item})=><PostCard post={item} authors={authors} active={focused&&onScreen.has(item.id)}/>}
-    ListEmptyComponent={loading?<ActivityIndicator style={{margin:40}} color={p.accent}/>:failed?
+    ListEmptyComponent={loading?<View style={[ui.center,{margin:40}]}><Orbit/></View>:failed?
       <Empty icon={CloudOff} title={t('plums.failed')}><Action secondary label={t('common.retry')} onPress={()=>{setLoading(true);setRetry(v=>v+1);}}/></Empty>:
       <Empty icon={Feather} title={t(profile?'profile.emptyActivity':'feed.empty')}>
         {create&&!query&&mode==='latest'&&<Action compact label={t('feed.createTitle')} onPress={create}/>}

@@ -71,9 +71,9 @@ nodes = [n for n in root.iter("node") if n.get("package") == "com.eliseo.app"]
 text = " ".join((n.get("text", "") + " " + n.get("content-desc", "")) for n in nodes).lower()
 if "não foi possível abrir esta tela" in text or "unable to load script" in text:
     raise SystemExit(1)
-if not (("e-mail" in text and "senha" in text) or ("email" in text and "password" in text)) or "plums" not in text:
+if not (("e-mail" in text and "senha" in text and "google" in text) or ("email" in text and "password" in text)) or "plums" not in text:
     raise SystemExit(1)
-print("Login screen rendered with email and password fields.")
+print("Login screen rendered with email/password and Google actions.")
 PY
     then
       ready=true
@@ -92,9 +92,9 @@ for _ in $(seq 1 12); do
   sleep 2
   if timeout 15 adb shell uiautomator dump /sdcard/second.xml >/dev/null 2>&1 &&
      adb pull /sdcard/second.xml smoke-results/second.xml >/dev/null 2>&1 &&
-     grep -Eq 'Senha|Password' smoke-results/second.xml; then break; fi
+     grep -Eq '[Ss]enha|Password' smoke-results/second.xml; then break; fi
 done
-grep -Eq 'Senha|Password' smoke-results/second.xml
+grep -Eq '[Ss]enha|Password' smoke-results/second.xml
 grep -q Plums smoke-results/second.xml
 adb shell pidof com.eliseo.app
 adb logcat -b crash -d > smoke-results/crash.log

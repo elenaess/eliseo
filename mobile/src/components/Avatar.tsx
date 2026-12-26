@@ -21,7 +21,7 @@ export function Avatar({
   uri,
 }: Props) {
   const initial =
-    name
+    (typeof name==='string'?name:'')
       .trim()
       .charAt(0)
       .toUpperCase() || 'P';
