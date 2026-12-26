@@ -292,7 +292,7 @@ export function listenToUserProfile(
       });
     },
     error => {
-      console.warn('[Plums Firestore] listenToUserProfile', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToUserProfile', 'code' in error ? error.code : error.message);
       callback(null);
     },
   );
@@ -1196,7 +1196,7 @@ export function listenToUserServers(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToUserServers', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToUserServers', 'code' in error ? error.code : error.message);
       callback([]);
     },
   );

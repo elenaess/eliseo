@@ -1,4 +1,4 @@
-import {usePlums} from '../components/Plums';
+import {Aurora,usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
 import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
@@ -21,8 +21,8 @@ type Stage = 'email' | 'code' | 'password' | 'done';
 
 export function PasswordResetScreen({navigation, route}: Props) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const authenticated = route.params?.authenticated === true;
   const [stage, setStage] = useState<Stage>('email');
@@ -117,6 +117,7 @@ export function PasswordResetScreen({navigation, route}: Props) {
 
   return (
     <View style={styles.root}>
+      <Aurora height={300}/>
       <NativePressable haptic onPress={() => navigation.goBack()} style={styles.back}>
         <View style={styles.backInner}><ArrowLeft size={20} color={colors.textSoft}/></View>
       </NativePressable>
@@ -289,7 +290,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
     color: colors.text,
     fontSize: 14,
   },
-  error: {marginTop: 12, color: colors.red, fontSize: 11, textAlign: 'center'},
+  error: {marginTop: 12, color: colors.red, fontSize: 12, textAlign: 'center'},
   primary: {width: '100%', maxWidth: 360, height: 52, marginTop: 20},
   primaryInner: {
     flex: 1,
@@ -300,5 +301,5 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   },
   primaryText: {color: '#fff', fontSize: 14, fontWeight: '800'},
   resend: {width: '100%', maxWidth: 360, height: 42, marginTop: 4},
-  resendText: {color: colors.textSoft, fontSize: 11, fontWeight: '700'},
+  resendText: {color: colors.textSoft, fontSize: 12, fontWeight: '700'},
 });

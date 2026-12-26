@@ -150,7 +150,7 @@ export function listenToPosts(
       callback(posts);
     },
     error => {
-      console.warn('[Plums Firestore] listenToPosts', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToPosts', 'code' in error ? error.code : error.message);
       callback([]);
     },
   );
@@ -263,7 +263,7 @@ export function listenToRepostCount(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToRepostCount', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToRepostCount', 'code' in error ? error.code : error.message);
       callback(0);
     },
   );
@@ -343,7 +343,7 @@ export function listenToPostLikes(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToPostLikes', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToPostLikes', 'code' in error ? error.code : error.message);
       callback(0, false);
     },
   );
@@ -438,7 +438,7 @@ export function listenToComments(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToComments', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToComments', 'code' in error ? error.code : error.message);
       callback([]);
     },
   );

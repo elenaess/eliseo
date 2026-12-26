@@ -1,3 +1,4 @@
+import {Header,IconButton} from '../components/Plums';
 import {getSupportedLanguages, t, useI18nVersion} from '../i18n';
 import React, {
   useEffect,
@@ -162,7 +163,9 @@ export function SettingsScreen({
   }
 
   return (
-    <ScrollView
+    <View style={{flex:1}}>
+      <Header title={t('settings.title')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>}/>
+      <ScrollView
       style={[
         styles.root,
         {
@@ -173,8 +176,7 @@ export function SettingsScreen({
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop:
-            insets.top + 10,
+          paddingTop: 0,
           paddingBottom:
             Math.max(
               insets.bottom + 28,
@@ -186,63 +188,6 @@ export function SettingsScreen({
         false
       }
     >
-      <View
-        style={styles.header}
-      >
-        <NativePressable
-          haptic
-          onPress={() =>
-            navigation.goBack()
-          }
-          style={styles.back}
-        >
-          <View
-            style={[
-              styles.backInner,
-              {
-                backgroundColor:
-                  palette.panel2,
-              },
-            ]}
-          >
-            <ArrowLeft
-              size={20}
-              color={
-                palette.textSoft
-              }
-            />
-          </View>
-        </NativePressable>
-
-        <View
-          style={styles.headerText}
-        >
-          <Text
-            style={[
-              styles.title,
-              {
-                color:
-                  palette.text,
-              },
-            ]}
-          >
-            {t('settings.title')}
-          </Text>
-
-          <Text
-            style={[
-              styles.subtitle,
-              {
-                color:
-                  palette.muted,
-              },
-            ]}
-          >
-            {t('settings.subtitle')}
-          </Text>
-        </View>
-      </View>
-
       <SectionLabel
         color={palette.muted}
       >
@@ -397,7 +342,7 @@ export function SettingsScreen({
           {error}
         </Text>
       )}
-    </ScrollView>
+    </ScrollView></View>
   );
 }
 
@@ -734,46 +679,11 @@ const styles =
         spacing.md,
     },
 
-    header: {
-      minHeight: 72,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-
-    back: {
-      width: 42,
-      height: 42,
-    },
-
-    backInner: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 14,
-    },
-
-    headerText: {
-      flex: 1,
-      minWidth: 0,
-    },
-
-    title: {
-      fontSize: 22,
-      fontWeight: '800',
-      letterSpacing: -0.5,
-    },
-
-    subtitle: {
-      marginTop: 3,
-      fontSize: 10,
-    },
-
     section: {
-      marginTop: 22,
+      marginTop: 12,
       marginBottom: 8,
       paddingHorizontal: 4,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       letterSpacing: 0.8,
     },
@@ -815,8 +725,8 @@ const styles =
 
     rowValue: {
       marginTop: 4,
-      fontSize: 9,
-      lineHeight: 13,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     divider: {
@@ -833,23 +743,23 @@ const styles =
     },
 
     savingText: {
-      fontSize: 9,
+      fontSize: 12,
     },
 
     success: {
       marginTop: 12,
       paddingHorizontal: 4,
       color: '#58C997',
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     error: {
       marginTop: 12,
       paddingHorizontal: 4,
       color: '#FF7085',
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 16,
     },
   });
 

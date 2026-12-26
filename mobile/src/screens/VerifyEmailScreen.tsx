@@ -1,4 +1,4 @@
-import {usePlums} from '../components/Plums';
+import {Aurora,usePlums} from '../components/Plums';
 import React, {useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
@@ -16,8 +16,8 @@ import {colors as baseColors, radii} from '../theme';
 
 export function VerifyEmailScreen() {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -95,6 +95,7 @@ export function VerifyEmailScreen() {
 
   return (
     <View style={styles.root}>
+      <Aurora height={300}/>
       <LogoMark size={72}/>
       <View style={styles.icon}>
         <MailCheck size={28} color={colors.blue}/>
@@ -190,8 +191,8 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
     letterSpacing: 8,
     textAlign: 'center',
   },
-  error: {marginTop: 12, color: colors.red, fontSize: 11, textAlign: 'center'},
-  message: {marginTop: 12, color: colors.textSoft, fontSize: 11, textAlign: 'center'},
+  error: {marginTop: 12, color: colors.red, fontSize: 12, textAlign: 'center'},
+  message: {marginTop: 12, color: colors.textSoft, fontSize: 12, textAlign: 'center'},
   primary: {width: '100%', maxWidth: 360, height: 52, marginTop: 20},
   primaryInner: {
     flex: 1,
@@ -203,7 +204,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   primaryText: {color: '#fff', fontSize: 14, fontWeight: '800'},
   secondary: {width: '100%', maxWidth: 360, height: 44, marginTop: 8},
   secondaryInner: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  secondaryText: {color: colors.textSoft, fontSize: 11, fontWeight: '700'},
+  secondaryText: {color: colors.textSoft, fontSize: 12, fontWeight: '700'},
   logout: {width: '100%', maxWidth: 360, height: 42, marginTop: 4},
   logoutText: {color: colors.faint, fontSize: 12},
 });

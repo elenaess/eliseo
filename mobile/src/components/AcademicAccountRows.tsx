@@ -672,7 +672,7 @@ const styles =
     },
 
     description: {
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 15,
     },
 
@@ -709,7 +709,7 @@ const styles =
     },
 
     modalSubtitle: {
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 16,
     },
 
@@ -738,7 +738,7 @@ const styles =
     counter: {
       marginTop: -8,
       textAlign: 'right',
-      fontSize: 10,
+      fontSize: 12,
     },
 
     save: {
@@ -767,7 +767,7 @@ const styles =
     error: {
       color:
         colors.red,
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 15,
     },
   });

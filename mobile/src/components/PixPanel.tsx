@@ -1860,7 +1860,7 @@ const styles =
     modalSubtitle: {
       marginTop: 3,
       color: colors.faint,
-      fontSize: 9,
+      fontSize: 12,
     },
 
     closeButton: {
@@ -1908,8 +1908,8 @@ const styles =
     keyHelp: {
       marginTop: 5,
       color: colors.faint,
-      fontSize: 9,
-      lineHeight: 13,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     keyRow: {
@@ -1923,7 +1923,7 @@ const styles =
       height: 44,
       paddingHorizontal: 11,
       color: colors.text,
-      fontSize: 11,
+      fontSize: 12,
       backgroundColor:
         colors.panel2,
       borderRadius: 12,
@@ -1945,7 +1945,7 @@ const styles =
 
     keySaveText: {
       color: colors.white,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -1954,7 +1954,7 @@ const styles =
       marginBottom: 8,
       paddingHorizontal: 3,
       color: colors.muted,
-      fontSize: 9,
+      fontSize: 12,
       fontWeight: '700',
       letterSpacing: 0.7,
       textTransform:
@@ -1983,7 +1983,7 @@ const styles =
     targetHint: {
       marginTop: 2,
       color: colors.faint,
-      fontSize: 9,
+      fontSize: 12,
     },
 
     memberArea: {
@@ -2027,7 +2027,7 @@ const styles =
     memberName: {
       flexShrink: 1,
       color: colors.muted,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '600',
     },
 
@@ -2037,7 +2037,7 @@ const styles =
 
     emptyText: {
       color: colors.faint,
-      fontSize: 10,
+      fontSize: 12,
     },
 
     actionRow: {
@@ -2068,7 +2068,7 @@ const styles =
 
     actionButtonText: {
       color: colors.muted,
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -2125,8 +2125,8 @@ const styles =
     inlineError: {
       marginTop: 9,
       color: '#FF8798',
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     requestCard: {
@@ -2177,8 +2177,8 @@ const styles =
     cardSubtitle: {
       marginTop: 4,
       color: colors.muted,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     requestActions: {
@@ -2213,7 +2213,7 @@ const styles =
 
     primaryButtonText: {
       color: colors.white,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -2236,7 +2236,7 @@ const styles =
     secondaryButtonText: {
       color:
         colors.textSoft,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -2256,7 +2256,7 @@ const styles =
 
     denyButtonText: {
       color: colors.red,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -2283,8 +2283,8 @@ const styles =
       marginTop: 10,
       padding: 9,
       color: colors.faint,
-      fontSize: 8,
-      lineHeight: 11,
+      fontSize: 12,
+      lineHeight: 16,
       backgroundColor:
         colors.panel2,
       borderRadius: 10,
@@ -2297,8 +2297,8 @@ const styles =
 
     footerNoteText: {
       color: colors.faint,
-      fontSize: 8,
-      lineHeight: 12,
+      fontSize: 12,
+      lineHeight: 16,
       textAlign: 'center',
     },
   });

@@ -21,8 +21,8 @@ const OPTIONS: Array<{value: EliseoStatus; label: string}> = [
 
 export function ProfileStatusRow() {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const uid = auth.currentUser?.uid ?? '';
   const [open, setOpen] = useState(false);
@@ -148,7 +148,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   },
   sheetHeader: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5},
   title: {color: colors.text, fontSize: 18, fontWeight: '800'},
-  subtitle: {marginTop: 3, color: colors.muted, fontSize: 11},
+  subtitle: {marginTop: 3, color: colors.muted, fontSize: 12},
   close: {width: 36, height: 36},
   closeInner: {flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.panel2},
   option: {minHeight: 52},

@@ -8,7 +8,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 export function MainTabs() {
   const p=usePlums();
   return <Tab.Navigator initialRouteName="Feed" backBehavior="history" tabBar={props=><AnimatedTabBar {...props}/>}
-    screenOptions={{headerShown:false,lazy:true,sceneStyle:{backgroundColor:p.bg}}}>
+    screenOptions={{headerShown:false,lazy:true,animation:"fade",sceneStyle:{backgroundColor:p.bg}}}>
     <Tab.Screen name="Feed" getComponent={()=>require('../screens/FeedScreen').FeedScreen}/>
     <Tab.Screen name="Communities" getComponent={()=>require('../screens/CommunitiesScreen').CommunitiesScreen}/>
     <Tab.Screen name="Compose" getComponent={()=>require('../screens/ComposeScreen').ComposeScreen}/>

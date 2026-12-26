@@ -9,9 +9,9 @@ import {t} from '../i18n';
 
 export function usePlums() {
   const {palette, isWhite} = useAppAppearance();
-  return {...palette, light:isWhite, accent:isWhite?'#6C32BF':'#CBA6FF',
+  return React.useMemo(()=>({...palette, light:isWhite, accent:isWhite?'#6C32BF':'#CBA6FF',
     wash:isWhite?'#F1E9FF':'#37264C', danger:isWhite?'#BB224D':'#FF8FA9',
-    field:isWhite?'#E5D7F7':'#433356'};
+    field:isWhite?'#E5D7F7':'#433356'}),[palette,isWhite]);
 }
 export const ui = StyleSheet.create({
   fill:{flex:1}, row:{flexDirection:'row', alignItems:'center',gap:10},

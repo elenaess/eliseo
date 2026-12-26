@@ -138,7 +138,7 @@ export function listenToMediaPosts(
                 data?.repostAuthorId ??
                 null,
               imageUrl:
-                data?.imageUrl ??
+                data?.imageUrl ?? data?.mediaUrl ??
                 '',
               imageKey:
                 data?.imageKey ??
@@ -149,7 +149,7 @@ export function listenToMediaPosts(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToMediaPosts', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToMediaPosts', 'code' in error ? error.code : error.message);
       if(onFailure)onFailure(); else callback([]);
     },
   );
@@ -262,7 +262,7 @@ export function listenToMediaMessages(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToMediaMessages', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToMediaMessages', 'code' in error ? error.code : error.message);
       callback([]);
     },
   );
@@ -327,7 +327,7 @@ export function listenToMediaChannelMessages(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToMediaChannelMessages', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToMediaChannelMessages', 'code' in error ? error.code : error.message);
       callback([]);
     },
   );

@@ -31,7 +31,7 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
           const e=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});
           if(!active&&!e.defaultPrevented)navigation.navigate(route.name);
         }} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})}
-        style={({pressed})=>[ui.center,{flex:route.name==='Communities'?1.25:1,minHeight:56,gap:4,opacity:pressed?0.65:1}]}>
+        style={({pressed})=>[ui.center,{flex:route.name==='Communities'?1.25:1,minHeight:56,gap:4,opacity:pressed?0.7:1,transform:[{scale:pressed?0.94:1}]}]}>
         {route.name==='Compose'?<LinearGradient start={{x:0,y:0}} end={{x:1,y:1}} colors={active?['#53259B','#7139D1']:purple}
           style={[ui.center,{height:45,width:51,borderRadius:18}]}><Plus size={26} strokeWidth={2.5} color="white"/></LinearGradient>
           :<><Icon size={22} color={color} strokeWidth={active?2.5:1.9} fill={active?p.wash:'transparent'}/>

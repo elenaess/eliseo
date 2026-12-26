@@ -15,8 +15,8 @@ function time(ms: number) {
 
 export function MusicActivityCard({activity}: {activity?: MusicActivity | null}) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   if (!isRecentMusicActivity(activity) || !activity) return null;
   const progress = activity.durationMs > 0 ? Math.min(100, Math.max(0, activity.positionMs / activity.durationMs * 100)) : 0;

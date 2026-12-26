@@ -102,7 +102,7 @@ export function listenToAppPreferences(
       );
     },
     error => {
-      console.warn('[Plums Firestore] listenToAppPreferences', error.code ?? error.message);
+      console.warn('[Plums Firestore] listenToAppPreferences', 'code' in error ? error.code : error.message);
       callback(DEFAULT_APP_PREFERENCES);
     },
   );

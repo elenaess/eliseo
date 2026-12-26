@@ -3,8 +3,8 @@ on:
   push:
     branches: [feature/plums]
     paths:
-      - '.github/plums-ui/**'
-      - '.github/workflows/plums-ui.yml'
+      - '.github/plums-ui/fixtures.cjs'
+      - '.github/plums-ui/tour.py'
 permissions:
   contents: read
 jobs:

@@ -41,7 +41,15 @@ adb shell svc wifi disable
 adb shell svc data disable || true
 test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
 adb reverse --remove-all
-adb install "$apk"
+if [ -n "${PREVIOUS_APK:-}" ]; then
+  adb install "$PREVIOUS_APK"
+  adb shell dumpsys package com.eliseo.app > smoke-results/previous-package.txt
+  grep -Eq "versionCode=37([[:space:]]|$)" smoke-results/previous-package.txt
+  adb install -r "$apk" | tee smoke-results/upgrade.txt
+  grep -q 'Success' smoke-results/upgrade.txt
+else
+  adb install "$apk"
+fi
 adb shell dumpsys package com.eliseo.app > smoke-results/package.txt
 grep -Eq "versionCode=${expected_version}([[:space:]]|$)" smoke-results/package.txt
 installed_path="$(adb shell pm path com.eliseo.app | head -n 1 | cut -d: -f2- | tr -d '\r')"
@@ -75,6 +83,19 @@ PY
   sleep 3
 done
 test "$ready" = true
+# Also exercise a second cold start with Android network access disabled.
+adb exec-out screencap -p > smoke-results/first-start.png
+adb shell am force-stop com.eliseo.app
+adb shell am start -W -n com.eliseo.app/.MainActivity | tee smoke-results/second-start.txt
+grep -q 'Status: ok' smoke-results/second-start.txt
+for _ in $(seq 1 12); do
+  sleep 2
+  if timeout 15 adb shell uiautomator dump /sdcard/second.xml >/dev/null 2>&1 &&
+     adb pull /sdcard/second.xml smoke-results/second.xml >/dev/null 2>&1 &&
+     grep -Eq 'Senha|Password' smoke-results/second.xml; then break; fi
+done
+grep -Eq 'Senha|Password' smoke-results/second.xml
+grep -q Plums smoke-results/second.xml
 adb shell pidof com.eliseo.app
 adb logcat -b crash -d > smoke-results/crash.log
 if grep -q 'Process: com.eliseo.app,' smoke-results/crash.log; then

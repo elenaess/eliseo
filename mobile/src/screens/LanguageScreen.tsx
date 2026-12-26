@@ -1,3 +1,4 @@
+import {Header,IconButton} from '../components/Plums';
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../components/Typography';
@@ -14,13 +15,10 @@ export function LanguageScreen({navigation}: NativeStackScreenProps<RootStackPar
   const {palette} = useAppAppearance();
   const current = useI18nVersion();
   const [error, setError] = useState(false);
-  return <ScrollView style={{flex: 1, backgroundColor: palette.bg}}
-    contentContainerStyle={[styles.content, {paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24}]}>
-    <NativePressable onPress={() => navigation.goBack()} style={styles.back}>
-      <ArrowLeft size={24} color={palette.text} />
-      <Text style={{color: palette.text}}>{t('common.back')}</Text>
-    </NativePressable>
-    <Text style={[styles.title, {color: palette.text}]}>{t('language.title')}</Text>
+  return <View style={{flex:1}}>
+      <Header title={t('language.title')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>}/>
+      <ScrollView style={{flex: 1, backgroundColor: palette.bg}}
+    contentContainerStyle={[styles.content, {paddingTop: 4, paddingBottom: insets.bottom + 24}]}>
     <Text style={[styles.subtitle, {color: palette.muted}]}>{t('language.subtitle')}</Text>
     <View style={[styles.group, {backgroundColor: palette.panel}]}>
       {LANGUAGE_OPTIONS.map(({code, label}, index) =>
@@ -33,7 +31,7 @@ export function LanguageScreen({navigation}: NativeStackScreenProps<RootStackPar
     </View>
     <Text style={[styles.subtitle, {color: palette.muted}]}>{t('language.systemHint')}</Text>
     {error && <Text accessibilityRole="alert" style={{color: palette.text}}>{t('settings.saveError')}</Text>}
-  </ScrollView>;
+  </ScrollView></View>;
 }
 const styles = StyleSheet.create({
   content: {paddingHorizontal: 18, gap: 14},

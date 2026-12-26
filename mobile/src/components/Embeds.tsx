@@ -1,3 +1,4 @@
+import {useAppAppearance} from '../context/AppAppearanceContext';
 import React,{useState,useEffect,useMemo} from 'react';
 import {Alert, Image, Linking, Pressable, View, StyleSheet} from 'react-native';
 import {Text} from './Typography';
@@ -11,13 +12,15 @@ import {t} from '../i18n';
 function Embed({item,active}:{item:PostLink;active:boolean}) {
   const p=usePlums(),focused=useIsFocused();
   const [info,setInfo]=useState<Metadata>({}),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false);
+  const {dataSaver}=useAppAppearance();
   const {kind,id,url}=item, video=kind==='youtube';
   useEffect(()=>{
     if(!focused||!active){setPlaying(false);return;}
+    if(dataSaver)return;
     let alive=true;
     const timer=setTimeout(()=>{void linkMetadata({kind,id,url}).then(data=>{if(alive)setInfo(data);});},450);
     return ()=>{clearTimeout(timer);alive=false;};
-  },[kind,id,url,active,focused]);
+  },[kind,id,url,active,focused,dataSaver]);
   const external=()=>Linking.openURL(url).catch(()=>Alert.alert(t('plums.linkError')));
   const src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&autoplay=1';
   return <View style={[ui.card,{borderColor:p.border,backgroundColor:p.bg}]}>
@@ -31,7 +34,7 @@ function Embed({item,active}:{item:PostLink;active:boolean}) {
       </View>:
       <Pressable accessibilityRole="button" accessibilityLabel={t('plums.play')} onPress={()=>failed?external():setPlaying(true)}
         style={[ui.center,{aspectRatio:16/9,width:'100%',backgroundColor:'#271B3C'}]}>
-        {focused&&active&&<Image source={{uri:'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'}} resizeMode="cover" style={StyleSheet.absoluteFill}/>}
+        {!dataSaver&&focused&&active&&<Image source={{uri:'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg'}} resizeMode="cover" style={StyleSheet.absoluteFill}/>}
         <View style={[ui.center,{borderRadius:15,width:58,height:40,backgroundColor:'#E81B32'}]}>
           <Play size={20} fill="white" color="white"/>
         </View>

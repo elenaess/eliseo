@@ -32,7 +32,7 @@ export function ComposeScreen({navigation}:BottomTabScreenProps<MainTabParamList
     }catch{setError(t('plums.pickError'));}
   }
   async function publish(){
-    if(!uid||lock.current||!ready)return;
+    if(!uid||lock.current||!ready||text.length>500)return;
     lock.current=true;setBusy(true);setError('');Keyboard.dismiss();
     try{
       if(file&&!uploaded.current)uploaded.current=await uploadPostImage(uid,file);

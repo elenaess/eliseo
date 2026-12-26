@@ -10,7 +10,7 @@ export function normalizeEliseoStatus(value: unknown): EliseoStatus {
 }
 
 export function statusColor(status: EliseoStatus) {
-  if (status === 'online') return '#4A9FFF';
+  if (status === 'online') return '#24AB86';
   if (status === 'busy') return '#F2B94B';
   return '#7E8796';
 }

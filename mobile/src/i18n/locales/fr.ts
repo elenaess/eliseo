@@ -542,7 +542,7 @@ export default {
     "openOther": "Ouvrir avec une autre application"
   },
   "login": {
-    "brand": "psiu!",
+    "brand": "Plums",
     "tagline": "Intégrez-vous à l’espace.",
     "powered": "Powered by Elena"
   },

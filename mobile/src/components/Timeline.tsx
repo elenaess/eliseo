@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useMemo,useState,useRef} from 'react';
-import {ActivityIndicator, FlatList, View, type ViewToken} from 'react-native';
+import {ActivityIndicator, FlatList, View, type FlatListProps} from 'react-native';
 import {Text} from './Typography';
 import {useIsFocused,useScrollToTop} from '@react-navigation/native';
 import {CloudOff,Feather} from 'lucide-react-native';
@@ -21,8 +21,8 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
   const list=useRef<FlatList<EliseoMediaPost>>(null);
   useScrollToTop(list);
   const [onScreen,setOnScreen]=useState<Set<string>>(new Set());
-  const visible=useCallback(({viewableItems}:{viewableItems:ViewToken[]})=>{
-    setOnScreen(new Set(viewableItems.map(v=>v.item.id)));
+  const visible=useCallback<NonNullable<FlatListProps<EliseoMediaPost>["onViewableItemsChanged"]>>(({viewableItems})=>{
+    setOnScreen(new Set(viewableItems.map(v=>v.key)));
   },[]);
   useEffect(()=>{
     if(focused)list.current?.scrollToOffset({offset:0,animated:false});
@@ -31,7 +31,7 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
     if(!focused)return;
     setFailed(false);
     return listenToMediaPosts(data=>{
-      setPosts(data.sort((a,b)=>(b.createdAt?.toMillis?.()??Infinity)-(a.createdAt?.toMillis?.()??Infinity)));
+      setPosts([...data].sort((a,b)=>(b.createdAt?.toMillis?.()??Infinity)-(a.createdAt?.toMillis?.()??Infinity)));
       setLoading(false);
     },profile?.uid,()=>{setLoading(false);setFailed(true);});
   },[profile?.uid,focused,retry]);
@@ -64,5 +64,5 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
       <Empty icon={Feather} title={t(profile?'profile.emptyActivity':'feed.empty')}>
         {create&&!query&&mode==='latest'&&<Action compact label={t('feed.createTitle')} onPress={create}/>}
       </Empty>}
-    ListFooterComponent={failed&&data.length?<View style={ui.section}><Text style={{color:p.muted}}>{t('plums.failed')}</Text></View>:null}/>
+    ListFooterComponent={failed&&data.length?<View style={ui.section}><Text style={{color:p.muted}}>{t('plums.failed')}</Text></View>:undefined}/>
 }

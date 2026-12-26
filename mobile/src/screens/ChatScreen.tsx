@@ -775,7 +775,7 @@ export function ChatScreen({
 
   useI18nVersion();
   const p=usePlums();
-  const styles=makeStyles(p);
+  const styles=React.useMemo(()=>makeStyles(p),[p]);
   const name=isChannel?route.params.name:otherUser?.username||route.params.name;
   const subtitle=callPresence?.active?t('plums.inCall')+' · '+callPresence.participants.length:
     isChannel?t('plums.channel'):t('plums.dm');
@@ -1301,7 +1301,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
       color:
         p.muted,
 
-      fontSize: 11,
+      fontSize: 12,
     },
 
     empty: {
@@ -1336,7 +1336,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
       color:
         p.muted,
 
-      fontSize: 11,
+      fontSize: 12,
 
       textAlign:
         'center',
@@ -1404,8 +1404,8 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
 
       color: p.danger,
 
-      fontSize: 9,
-      lineHeight: 12,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     composer: {

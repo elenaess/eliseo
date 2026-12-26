@@ -48,8 +48,8 @@ export function ServerSettingsEditor({
   server: EliseoServer;
 }) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const insets = useSafeAreaInsets();
   const uid = auth.currentUser?.uid ?? '';

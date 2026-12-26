@@ -38,15 +38,9 @@ jobs:
         run: |
           node recovery-tests/v36.test.cjs
           node --experimental-strip-types recovery-tests/post-links.test.mjs
-      - name: Collect project type diagnostics
+      - name: Check all app types
         working-directory: mobile
-        run: |
-          npx --no-install tsc --noEmit --pretty false > /tmp/types.txt || cat /tmp/types.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: plums-types
-          path: /tmp/types.txt
-          retention-days: 3
+        run: npx --no-install tsc --noEmit --pretty false
       - name: Build standalone release variant (QA signing, no production key)
         working-directory: mobile/android
         run: |
@@ -73,7 +67,7 @@ jobs:
               with archive.open(entry) as bundle:
                   if len(bundle.read(1024)) != 1024:
                       raise SystemExit("Unreadable React Native JS bundle")
-              for abi in ("arm64-v8a", "x86_64"):
+              for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64"):
                   if not any(n.startswith("lib/" + abi + "/") and n.endswith(".so") for n in archive.namelist()):
                       raise SystemExit("Missing native libraries for " + abi)
               print("Bundled JS:", entry.file_size, "bytes")
@@ -83,7 +77,7 @@ jobs:
           "$signer" verify --print-certs "$apk"
           aapt="$(dirname "$signer")/aapt"
           "$aapt" dump badging "$apk" > /tmp/plums-apk-badging.txt
-          cat /tmp/plums-apk-badging.txt
+          head -n 4 /tmp/plums-apk-badging.txt
           grep -q "package: name='com.eliseo.app' versionCode='38'" /tmp/plums-apk-badging.txt
           grep -q "application-label:'Plums'" /tmp/plums-apk-badging.txt
           if grep -q '^application-debuggable' /tmp/plums-apk-badging.txt; then
@@ -103,6 +97,9 @@ jobs:
 
   smoke:
     needs: check
+    permissions:
+      actions: read
+      contents: read
     if: github.ref == 'refs/heads/feature/plums'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -118,10 +115,24 @@ jobs:
         with:
           name: plums-candidate-unverified
           path: candidate
+      - name: Fetch the verified previous release for the upgrade test while it is retained
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: psiu-v36-recovery-standalone
+          github-token: ${{ github.token }}
+          run-id: 51868950439
+          path: previous
       - name: Install Android SDK and emulator
         run: bash mobile/recovery-tests/android-sdk.sh
       - name: Verify installed version and APK hash, open login offline
-        run: bash mobile/recovery-tests/android-smoke.sh candidate/Plums-38.apk 38
+        run: |
+          prior=previous/psiu-v36-recovery-37.apk
+          if [ -s "$prior" ]; then
+            echo "13429c6efad8e460e255beb25614fee4125d370a5d94f3ad8659af20b04703a5  $prior" | sha256sum -c -
+            export PREVIOUS_APK="$prior"
+          fi
+          bash mobile/recovery-tests/android-smoke.sh candidate/Plums-38.apk 38
       - name: Save startup smoke-test evidence
         if: always()
         uses: actions/upload-artifact@v4

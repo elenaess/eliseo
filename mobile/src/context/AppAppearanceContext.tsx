@@ -41,6 +41,7 @@ type AppAppearanceContextValue = {
   backgroundColor: string;
   isWhite: boolean;
   loading: boolean;
+  dataSaver: boolean;
   palette: AppPalette;
   setBackground: (
     background: AppBackground,
@@ -89,6 +90,7 @@ export function AppAppearanceProvider({
       'white',
     );
 
+  const [dataSaver,setDataSaver] = useState(false);
   const [loading, setLoading] =
     useState(true);
 
@@ -114,6 +116,7 @@ export function AppAppearanceProvider({
       setBackgroundState(
         'white',
       );
+      setDataSaver(false);
       setLoading(false);
       return;
     }
@@ -123,6 +126,7 @@ export function AppAppearanceProvider({
     return listenToAppPreferences(
       uid,
       preferences => {
+        setDataSaver(preferences.settings.dataSaver);
         setBackgroundState(
           preferences.background,
         );
@@ -175,6 +179,7 @@ export function AppAppearanceProvider({
         backgroundColor:
           palette.bg,
         isWhite,
+        dataSaver,
         loading,
         palette,
         setBackground,
@@ -182,6 +187,7 @@ export function AppAppearanceProvider({
       [
         background,
         isWhite,
+        dataSaver,
         loading,
         palette,
       ],

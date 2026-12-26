@@ -339,7 +339,7 @@ export function ProfileScreen({
   const exit=()=>Alert.alert(t('auth.logout'),undefined,[{text:t('common.cancel')},{text:t('profile.logout'),style:'destructive',
     onPress:()=>void logout().catch(()=>Alert.alert(t('plums.failed')))}]);
   if(loading)return <View style={[ui.fill,ui.center]}><ActivityIndicator color={p.accent}/></View>;
-  const user=profile||{uid:auth.currentUser?.uid||'',username:auth.currentUser?.displayName||t('plums.member'),email:''};
+  const user:EliseoUser=profile||{uid:auth.currentUser?.uid||'',username:auth.currentUser?.displayName||t('plums.member'),email:''};
   if(editing)return <ScrollView keyboardShouldPersistTaps="handled" style={{backgroundColor:p.panel}} contentContainerStyle={{paddingBottom:34}}>
     <ProfileCover user={{...user,avatar:selectedAvatar?.uri||profile?.avatar,banner:selectedBanner?.uri||profile?.banner}}
       back={()=>{if(!saving)cancelEditing();}} chooseAvatar={chooseAvatar} chooseBanner={chooseBanner}/>

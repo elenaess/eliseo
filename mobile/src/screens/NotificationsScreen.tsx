@@ -1,3 +1,5 @@
+import {Header,IconButton} from '../components/Plums';
+import {t,useI18nVersion} from '../i18n';
 import React, {
   useEffect,
   useMemo,
@@ -105,6 +107,7 @@ function formatNotificationTime(
 export function NotificationsScreen({
   navigation,
 }: Props) {
+  useI18nVersion();
   const insets =
     useSafeAreaInsets();
 
@@ -356,7 +359,9 @@ export function NotificationsScreen({
     preferences.notifications.enabled;
 
   return (
-    <ScrollView
+    <View style={{flex:1}}>
+      <Header title={t('plums.notifications')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>} actions={notificationsEnabled&&totalUnread>0?<View style={styles.badge}><Text style={styles.badgeText}>{totalUnread>99?"99+":totalUnread}</Text></View>:undefined}/>
+      <ScrollView
       style={[
         styles.root,
         {
@@ -367,8 +372,7 @@ export function NotificationsScreen({
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop:
-            insets.top + 10,
+          paddingTop: 0,
           paddingBottom:
             Math.max(
               insets.bottom + 26,
@@ -380,78 +384,6 @@ export function NotificationsScreen({
         false
       }
     >
-      <View
-        style={styles.header}
-      >
-        <NativePressable
-          haptic
-          onPress={() =>
-            navigation.goBack()
-          }
-          style={styles.back}
-        >
-          <View
-            style={[
-              styles.backInner,
-              {
-                backgroundColor:
-                  palette.panel2,
-              },
-            ]}
-          >
-            <ArrowLeft
-              size={20}
-              color={
-                palette.textSoft
-              }
-            />
-          </View>
-        </NativePressable>
-
-        <View
-          style={styles.headerText}
-        >
-          <Text
-            style={[
-              styles.title,
-              {
-                color:
-                  palette.text,
-              },
-            ]}
-          >
-            Notificações
-          </Text>
-
-          <Text
-            style={[
-              styles.subtitle,
-              {
-                color:
-                  palette.muted,
-              },
-            ]}
-          >
-            DMs e mensagens novas dos seus servidores.
-          </Text>
-        </View>
-
-        {notificationsEnabled &&
-          totalUnread > 0 && (
-          <View
-            style={styles.badge}
-          >
-            <Text
-              style={styles.badgeText}
-            >
-              {totalUnread > 99
-                ? '99+'
-                : totalUnread}
-            </Text>
-          </View>
-        )}
-      </View>
-
       <Text
         style={[
           styles.section,
@@ -749,7 +681,7 @@ export function NotificationsScreen({
           )}
         </View>
       )}
-    </ScrollView>
+    </ScrollView></View>
   );
 }
 
@@ -941,41 +873,6 @@ const styles =
         spacing.md,
     },
 
-    header: {
-      minHeight: 72,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-
-    back: {
-      width: 42,
-      height: 42,
-    },
-
-    backInner: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 14,
-    },
-
-    headerText: {
-      flex: 1,
-      minWidth: 0,
-    },
-
-    title: {
-      fontSize: 22,
-      fontWeight: '800',
-      letterSpacing: -0.5,
-    },
-
-    subtitle: {
-      marginTop: 3,
-      fontSize: 10,
-    },
-
     badge: {
       minWidth: 28,
       height: 28,
@@ -989,15 +886,15 @@ const styles =
 
     badgeText: {
       color: colors.white,
-      fontSize: 9,
+      fontSize: 12,
       fontWeight: '800',
     },
 
     section: {
-      marginTop: 20,
+      marginTop: 12,
       marginBottom: 8,
       paddingHorizontal: 4,
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: '700',
       letterSpacing: 0.8,
     },
@@ -1038,8 +935,8 @@ const styles =
 
     settingDescription: {
       marginTop: 4,
-      fontSize: 9,
-      lineHeight: 13,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     divider: {
@@ -1051,7 +948,7 @@ const styles =
       marginTop: 9,
       paddingHorizontal: 4,
       color: '#FF7085',
-      fontSize: 10,
+      fontSize: 12,
     },
 
     notificationsHeading: {
@@ -1078,7 +975,7 @@ const styles =
 
     markAllText: {
       color: colors.blue,
-      fontSize: 9,
+      fontSize: 12,
       fontWeight: '700',
     },
 
@@ -1131,20 +1028,20 @@ const styles =
     },
 
     notificationTime: {
-      fontSize: 8,
+      fontSize: 12,
     },
 
     channelName: {
       marginTop: 2,
       color: colors.blue,
-      fontSize: 8,
+      fontSize: 12,
       fontWeight: '700',
     },
 
     notificationBody: {
       marginTop: 3,
-      fontSize: 10,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 16,
     },
 
     countBubble: {
@@ -1161,7 +1058,7 @@ const styles =
 
     countText: {
       color: colors.white,
-      fontSize: 8,
+      fontSize: 12,
       fontWeight: '800',
     },
 
@@ -1189,7 +1086,7 @@ const styles =
     emptyText: {
       maxWidth: 280,
       marginTop: 5,
-      fontSize: 10,
+      fontSize: 12,
       lineHeight: 15,
       textAlign: 'center',
     },

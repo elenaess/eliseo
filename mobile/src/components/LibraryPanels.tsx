@@ -20,8 +20,8 @@ import {colors as baseColors, radii} from '../theme';
 
 function BookCard({book, favorite, onFavorite, onOpen}: {book: LibraryBook; favorite: boolean; onFavorite: () => void; onOpen: () => void}) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const cover = openLibraryCoverUrl(book.coverId);
   return (
@@ -49,8 +49,8 @@ function BookCard({book, favorite, onFavorite, onOpen}: {book: LibraryBook; favo
 
 export function LibraryPanel() {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const navigation = useNavigation<any>();
   const uid = auth.currentUser?.uid ?? '';

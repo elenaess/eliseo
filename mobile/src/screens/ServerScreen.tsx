@@ -85,11 +85,11 @@ function getAccent(
   serverId: string,
 ) {
   const accents = [
-    '#536DFE',
-    '#7C5CFC',
-    '#3F8CFF',
-    '#8B5CF6',
-    '#5B7FFF',
+    '#6F4AC9',
+    '#9F49B7',
+    '#595BC3',
+    '#8D42B4',
+    '#6858BB',
   ];
 
   let total = 0;
@@ -123,8 +123,8 @@ function ChannelRow({
   index: number;
 }) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const [
     presence,
@@ -345,8 +345,8 @@ export function ServerScreen({
   route,
 }: Props) {
   const skin=usePlums();
-  const colors={...baseColors,...skin,blue:skin.accent,red:skin.danger};
-  const styles=makeStyles(colors);
+  const colors=React.useMemo(()=>({...baseColors,...skin,blue:skin.accent,red:skin.danger}),[skin]);
+  const styles=React.useMemo(()=>makeStyles(colors),[colors]);
 
   const insets =
     useSafeAreaInsets();
@@ -667,7 +667,7 @@ export function ServerScreen({
         <LinearGradient
           colors={[
             accent,
-            '#111B2B',
+            '#251733',
           ]}
           start={{
             x: 0,
@@ -1062,7 +1062,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
       color:
         colors.muted,
 
-      fontSize: 11,
+      fontSize: 12,
 
       fontWeight:
         '700',
@@ -1362,7 +1362,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
       color:
         colors.textSoft,
 
-      fontSize: 11,
+      fontSize: 12,
 
       fontWeight:
         '600',
@@ -1392,7 +1392,7 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
       color:
         '#FF8798',
 
-      fontSize: 11,
+      fontSize: 12,
     },
 
     submit: {
