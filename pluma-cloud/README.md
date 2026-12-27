@@ -1,6 +1,6 @@
 # Pluma 44
 
-No Debian do Termux, execute `bash debian.sh` nesta pasta com a pasta irmã `mobile/src/services` disponível. O instalador inicializa Node 24 no diretório pessoal e executa os testes antes de publicar. Use `--rules-only` para o Firebase ou `--cloud-only` para o Worker. O login do Firebase deve administrar o projeto `eliseeo`. A conta Cloudflare precisa controlar `eliseeo.workers.dev` e permitir edição de Workers. A publicação atualiza o Worker `pluma-plums`.
+No Debian do Termux, execute `bash debian.sh` nesta pasta com a pasta irmã `mobile/src/services` disponível. O instalador reaproveita Node e npm compatíveis ou baixa o Node 24 com npm no diretório pessoal, verifica o SHA-256 e executa os testes antes de publicar. Use `--rules-only` para o Firebase ou `--cloud-only` para o Worker. O login do Firebase deve administrar o projeto `eliseeo`. A conta Cloudflare precisa controlar `eliseeo.workers.dev` e permitir edição de Workers. A publicação atualiza o Worker `pluma-plums`.
 
 O script lê as regras do Firestore padrão, guarda uma cópia privada em `~/.plums-backups`, insere ou atualiza apenas o bloco PLUMS44 e solicita a validação do Firebase. Se a versão mudou, interrompe a publicação. Regras já existentes continuam valendo por união. Revise permissões amplas preexistentes no console. Para reverter, publique a cópia salva no editor de regras após conferir se houve alterações posteriores. O script usa módulos internos do firebase-tools 15. Caso o CLI mude, confira os módulos antes de atualizar a dependência.
 
