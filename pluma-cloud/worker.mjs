@@ -26,4 +26,12 @@ async function authenticate(token) {
     throw Error('session');
   return payload.sub;
 }
-export default {fetch: handler(authenticate, consult)};
+const chat = handler(authenticate, consult);
+export default {
+  fetch(request, env) {
+    if (request.method === 'GET' && new URL(request.url).pathname === '/.well-known/pluma-deploy' && env.PLUMA_DEPLOY_ID) {
+      return new Response(env.PLUMA_DEPLOY_ID, {headers: {'Cache-Control': 'no-store'}});
+    }
+    return chat(request, env);
+  },
+};

@@ -19,12 +19,9 @@ read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
 read -rsp 'Token Cloudflare (oculto, cole uma vez e pressione Enter): ' CLOUDFLARE_API_TOKEN; echo
 echo "Token recebido (${#CLOUDFLARE_API_TOKEN} caracteres)."
 export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-node --input-type=module <<'JS'
-import {checkCloud} from './check-cloud.mjs';
-try { console.log(await checkCloud(process.env.CLOUDFLARE_ACCOUNT_ID,process.env.CLOUDFLARE_API_TOKEN)); }
-catch(error) { console.error(error.message);process.exitCode=1; }
-JS
-wrangler deploy
+read -rp "Subdomínio da conta em Workers & Pages (ex. eliseeo.workers.dev): " PLUMA_CONFIRMED_HOST
+export PLUMA_CONFIRMED_HOST
+node deploy.mjs
 read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible
 for name in GROQ_API_KEY GEMINI_API_KEY MISTRAL_API_KEY; do
  if [[ "$visible" == [sS] ]]; then read -rp "$name: " key; else read -rsp "$name: " key; echo; fi

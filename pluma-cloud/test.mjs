@@ -52,6 +52,7 @@ test('Cloudflare preflight distinguishes wrong domain, scope and invalid token w
   });
   assert.match(await check([200,{subdomain:'eliseeo'}]),/confirmada/);
   await assert.rejects(check([200,{subdomain:'different'}]),/different.workers.dev/);
-  await assert.rejects(check([403],[200,{status:'active'}]),/ativo/);
+  await assert.rejects(check([403],[403],[200,{status:'active'}]),/ativo/);
+  assert.equal(await check([403],[200,[]]),'scripts-only');
   await assert.rejects(check([401],[401]),e=>e.message.includes('falhou')&&!e.message.includes('private-test-value'));
 });

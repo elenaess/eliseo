@@ -16,6 +16,12 @@ export async function checkCloud(id, token, send=fetch) {
   }
   const account=await call('accounts/'+id+'/workers/subdomain');
   if (!account.result) {
+    if (account.status===403) {
+      const scripts=await call('accounts/'+id+'/workers/scripts');
+      if(Array.isArray(scripts.result)){
+        return 'scripts-only';
+      }
+    }
     if ([400,401,403,404].includes(account.status)) {
       const user=await call('user/tokens/verify');
       if (user.result?.status==='active') {
