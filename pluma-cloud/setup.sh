@@ -16,11 +16,13 @@ fi
 if [[ ${1:-} == --rules-only ]]; then exit 0; fi
 read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
 [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
-read -rsp 'Token Cloudflare para editar Workers: ' CLOUDFLARE_API_TOKEN; echo
+read -rsp 'Token Cloudflare (oculto, cole uma vez e pressione Enter): ' CLOUDFLARE_API_TOKEN; echo
+echo "Token recebido (${#CLOUDFLARE_API_TOKEN} caracteres)."
 export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
 node --input-type=module <<'JS'
-const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/subdomain',{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}});
-if(!res.ok||(await res.json()).result?.subdomain!=='eliseeo')throw Error('Conta ou token inválido. Confira o subdomínio eliseeo e as permissões de Workers.');
+import {checkCloud} from './check-cloud.mjs';
+try { console.log(await checkCloud(process.env.CLOUDFLARE_ACCOUNT_ID,process.env.CLOUDFLARE_API_TOKEN)); }
+catch(error) { console.error(error.message);process.exitCode=1; }
 JS
 wrangler deploy
 read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible

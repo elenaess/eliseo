@@ -43,3 +43,15 @@ test('Rules preserve other matches and work with a renamed database variable', (
   assert.ok(merged.includes('$(db)') && merged.includes('match /posts/'));
   assert.throws(() => merge('unknown', file));
 });
+
+import {checkCloud} from './check-cloud.mjs';
+test('Cloudflare preflight distinguishes wrong domain, scope and invalid token without printing secrets', async()=>{
+  const check=(...responses)=>checkCloud('a'.repeat(32),'private-test-value',async()=>{
+    const [status,result]=responses.shift();
+    return Response.json({success:status===200,result,errors:[{code:10000,message:'private-test-value'}]},{status});
+  });
+  assert.match(await check([200,{subdomain:'eliseeo'}]),/confirmada/);
+  await assert.rejects(check([200,{subdomain:'different'}]),/different.workers.dev/);
+  await assert.rejects(check([403],[200,{status:'active'}]),/ativo/);
+  await assert.rejects(check([401],[401]),e=>e.message.includes('falhou')&&!e.message.includes('private-test-value'));
+});
