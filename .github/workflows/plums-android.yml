@@ -46,7 +46,7 @@ jobs:
         run: |
           test ! -f keystore.properties
           chmod +x gradlew
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -PrnllamaVariants=rnllama_v8,rnllama_v8_2_dotprod_i8mm,rnllama_x86_64 --stacktrace
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --stacktrace
       - name: Verify bundled JS, supported ABIs, signature and non-debuggable manifest
         working-directory: mobile/android
         shell: bash
@@ -70,7 +70,8 @@ jobs:
               for abi in ("arm64-v8a", "x86_64"):
                   if not any(n.startswith("lib/" + abi + "/") and n.endswith(".so") for n in archive.namelist()):
                       raise SystemExit("Missing native libraries for " + abi)
-              assert any(n.startswith("lib/arm64-v8a/") and "llama" in n for n in archive.namelist())
+              if any(n.startswith("lib/") and "llama" in n.lower() and n.endswith(".so") for n in archive.namelist()):
+                  raise SystemExit("Unexpected local inference library in online-only Pluma release")
               print("Bundled JS:", entry.file_size, "bytes")
           PY
           signer="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
