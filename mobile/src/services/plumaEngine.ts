@@ -21,7 +21,7 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
   const controller = new AbortController(),
     stop = () => controller.abort();
   signal.addEventListener('abort', stop);
-  const timeout = setTimeout(stop, 25000);
+  const timeout = setTimeout(stop, name === 'Mistral' ? 30000 : 25000);
   try {
     const gemini = name === 'Gemini';
     const body = gemini
@@ -36,7 +36,7 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
       : {
           model: models[name],
           messages: [{role: 'system', content: system}, ...messages],
-          ...(name === 'Groq' ? {max_completion_tokens: 2200} : {max_tokens: 2200}),
+          ...(name === 'Groq' ? {max_completion_tokens: 2200} : {max_tokens: 2200, reasoning_effort: 'low'}),
         };
     const response = await fetch(endpoints[name], {
       method: 'POST',
@@ -62,15 +62,23 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
             : 'Serviço indisponível.')
       );
     const json = await response.json();
-    const answer = gemini
+    const content = gemini
       ? json.candidates?.[0]?.content?.parts
           ?.filter((p: any) => !p.thought)
           .map((p: any) => p.text)
           .join('')
       : json.choices?.[0]?.message?.content;
+    // Large 4 can return typed blocks. Only final text belongs in the chat and history.
+    const answer = name === 'Mistral' && Array.isArray(content)
+      ? content.filter(part => part?.type === 'text' && typeof part.text === 'string')
+          .map(part => part.text).join('')
+      : content;
     if (typeof answer !== 'string' || !answer.trim())
       throw Error(name + ' · Resposta vazia. Reformule a pergunta.');
     return answer.trim();
+  } catch (error) {
+    if (controller.signal.aborted && !signal.aborted) throw Error(name + ' · Tempo esgotado.');
+    throw error;
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener('abort', stop);

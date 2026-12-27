@@ -26,7 +26,7 @@ export function KeyboardSheet({
   React.useEffect(() => {
     if (!visible || still) return;
     y.setValue(32);
-    const animation = Animated.timing(y, {toValue: 0, duration: 235, useNativeDriver: true});
+    const animation = Animated.timing(y, {toValue: 0, duration: 185, useNativeDriver: true});
     animation.start();
     return () => animation.stop();
   }, [visible, still, y]);

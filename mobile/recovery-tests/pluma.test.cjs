@@ -63,3 +63,21 @@ test('Abort before sending and total failure', async () => {
   await assert.rejects(ask('Fusão'));
   assert.equal(calls.length, 3);
 });
+test('Mistral Large 4 accepts text chunks without disclosing thinking or citations',async()=>{
+ const {ask,calls}=setup([[
+  {type:'thinking',thinking:[{type:'text',text:'privado'}]},
+  {type:'text',text:'**Pluma** '},{type:'citation',text:'interno'},
+  {type:'text',text:'responde.'}
+ ],'Resposta simples',[{type:'thinking',thinking:[]}]]);
+ assert.deepEqual(await ask('Mistral'),{answer:'**Pluma** responde.',source:'Mistral'});
+ assert.equal(JSON.parse(calls[0].body).reasoning_effort,'low');
+ assert.equal((await ask('Mistral')).answer,'Resposta simples');
+ await assert.rejects(ask('Mistral'),/Resposta vazia/);
+});
+test('Fusion sends only final Mistral text to the judge',async()=>{
+ const {ask,calls}=setup(['a','b',[{type:'thinking',text:'private'},{type:'text',text:'public'}],'done']);
+ const result=await ask('Fusão');
+ assert.match(result.source,/Mistral/);
+ assert.match(calls[3].body,/public/);
+ assert.doesNotMatch(calls[3].body,/private/);
+});

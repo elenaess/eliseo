@@ -1,5 +1,5 @@
 import {Drawer} from '../components/Drawer';
-import {View, Easing, useWindowDimensions} from 'react-native';
+import {Easing, useWindowDimensions} from 'react-native';
 import {useStill} from '../components/Motion';
 import React from 'react';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
@@ -51,33 +51,24 @@ export function MainTabs() {
       initialRouteName="Feed"
       backBehavior="history"
       tabBar={(props) => <AnimatedTabBar {...props} />}
-      screenOptions={({route}) => ({
+      screenOptions={() => ({
         headerShown: false,
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: {backgroundColor: p.bg, overflow: 'hidden'},
         transitionSpec: {
           animation: 'timing',
-          config: {duration: still ? 0 : 265, easing: Easing.bezier(0.22, 0.64, 0.25, 1)},
+          config: {duration: still ? 0 : 195, easing: Easing.out(Easing.quad)},
         },
-        sceneStyleInterpolator: ({current}) => {
-          const curve = (left: number, mid: number, right: number) =>
-            current.progress.interpolate({
+        sceneStyleInterpolator: ({current}) => ({
+          sceneStyle: {
+            transform: [{translateX: current.progress.interpolate({
               inputRange: [-1, 0, 1],
-              outputRange: [left, mid, right],
+              outputRange: [-width, 0, width],
               extrapolate: 'clamp',
-            });
-          return {
-            sceneStyle: {
-              opacity: curve(0.2, 1, 0.3),
-              transform: [
-                {translateX: route.name === 'Compose' ? 0 : curve(-width * 0.28, 0, width * 0.48)},
-                {translateY: route.name === 'Compose' ? curve(85, 0, 85) : 0},
-                {scale: curve(0.98, 1, 0.994)},
-              ],
-            },
-          };
-        },
+            })}],
+          },
+        }),
       })}
     >
       <Tab.Screen name="Feed" getComponent={() => require('../screens/FeedScreen').FeedScreen} />

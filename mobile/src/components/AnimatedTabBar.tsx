@@ -44,7 +44,7 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
       else
         Animated.timing(x, {
           toValue: target,
-          duration: 255,
+          duration: 185,
           useNativeDriver: true,
           isInteraction: false,
         }).start();

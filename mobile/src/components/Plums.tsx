@@ -88,7 +88,7 @@ export function Sections({items,index,onChange}:{items:string[];index:number;onC
   const p=usePlums();
   const still=useStill();
   const [width,measure]=React.useState(0),x=React.useRef(new Animated.Value(index)).current;
-  React.useEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:255,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
+  React.useEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:185,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
   const slot=Math.max(width-8,0)/items.length;
   return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',marginHorizontal:16,marginVertical:7,padding:4,borderRadius:26,backgroundColor:p.panel}}>
     {items.map((label,i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:index===i}}

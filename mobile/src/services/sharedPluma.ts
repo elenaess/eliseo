@@ -23,6 +23,14 @@ export async function sharedPluma(
     }),
     signal,
   });
+  if (result.status === 502 && mode === 'Mistral') {
+    const {code} = await result.json().catch(()=>({}));
+    if (code === 'provider_access') throw Error('A Mistral recusou a chave ou o acesso ao modelo.');
+    if (code === 'provider_model') throw Error('A Mistral recusou o modelo ou os parâmetros.');
+    if (code === 'provider_timeout') throw Error('A Mistral demorou para responder. Tente novamente.');
+    if (code === 'provider_empty') throw Error('A Mistral não enviou texto final. Tente uma pergunta mais curta.');
+    throw Error('Mistral indisponível. Tente novamente ou selecione outro modelo.');
+  }
   if (!result.ok)
     throw Error(
       result.status === 429

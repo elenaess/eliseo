@@ -166,11 +166,11 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
     const tabs = ['latest', 'popular', 'media'];
     const direction = Math.sign(tabs.indexOf(mode) - tabs.indexOf(previous.current));
     previous.current = mode;
-    offset.setValue(still ? 0 : direction * 52);
+    offset.setValue(still ? 0 : direction * 36);
     if (still || !direction) return;
     const move = Animated.timing(offset, {
       toValue: 0,
-      duration: 255,
+      duration: 185,
       easing: Easing.bezier(0.22, 0.64, 0.25, 1),
       useNativeDriver: true,
       isInteraction: false,
@@ -180,7 +180,7 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
   }, [mode, offset, still]);
   const slide = {
     transform: [{translateX: offset}],
-    opacity: offset.interpolate({inputRange: [-52, 0, 52], outputRange: [0.35, 1, 0.35]}),
+
   };
   return (
     <FlatList

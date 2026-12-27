@@ -3,7 +3,7 @@ import {Animated,BackHandler,Keyboard,PanResponder,Pressable,ScrollView,StyleShe
 import {House,UsersRound,MessageCircle,UserRound,Settings,Bell,SquarePen,X,Sparkles} from 'lucide-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MenuContext,IconButton,ui,usePlums} from './Plums';
-import {LogoMark} from './LogoMark';
+import {Wordmark} from './LogoMark';
 import {Text} from './Typography';
 import {useStill} from './Motion';
 import {t,useI18nVersion} from '../i18n';
@@ -45,7 +45,9 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
    pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:14,paddingTop:safe.top+10,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
-   <View style={[ui.row,{marginBottom:22}]}><LogoMark size={49} style={{tintColor:p.text}}/><Text style={[ui.heading,ui.fill,{color:p.text,fontSize:22}]}>Plums</Text>
+   <View style={[ui.row,{marginBottom:22}]}><View style={[ui.fill,{paddingLeft:9,minHeight:49,justifyContent:'center'}]}>
+     <Wordmark width={Math.min(width-95,132)} tintColor={p.light?'#000000':'#FFFFFF'}/>
+    </View>
     <IconButton plain icon={X} label={t('common.close')} onPress={()=>show(false)}/></View>
    <ScrollView style={ui.fill}>{rows.map(([key,Icon,label])=>
     <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}

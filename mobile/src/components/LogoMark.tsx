@@ -28,7 +28,7 @@ export function LogoMark({
     />
   );
 }
-export function Wordmark({width = 122}: {width?: number}) {
+export function Wordmark({width = 122, tintColor}: {width?: number; tintColor?: string}) {
   return <Image accessible accessibilityLabel="Plums" source={require('../assets/plums.png')}
-    resizeMode="contain" style={{width,height:width*230/891}}/>;
+    resizeMode="contain" style={{width,height:width*230/891,tintColor}}/>;
 }

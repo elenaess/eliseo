@@ -9,18 +9,38 @@ fi
 npm install --no-fund --no-audit
 export PATH="$PWD/node_modules/.bin:$PATH"
 node --test test.mjs
-if [[ ${1:-} != --cloud-only && ${1:-} != --device ]]; then
+if [[ ${1:-} != --cloud-only && ${1:-} != --device && ${1:-} != --refresh ]]; then
  firebase login --no-localhost
  node publish.cjs
 fi
 if [[ ${1:-} == --rules-only ]]; then exit 0; fi
-read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
+if [[ ${1:-} == --refresh && -n ${CLOUDFLARE_ACCOUNT_ID:-} ]]; then
+ echo "Atualizando somente o Worker da Pluma."
+else
+ read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
+fi
 [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
 export CLOUDFLARE_ACCOUNT_ID
-if [[ ${1:-} == --device ]]; then
+if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
   unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
-  wrangler login --device --browser=false
+  if [[ ${1:-} == --refresh ]]; then
+    if ! wrangler secret list > /dev/null 2>&1; then
+      wrangler login --device --browser=false
+    fi
+    secrets=$(wrangler secret list)
+    if ! grep -qw MISTRAL_API_KEY <<< "$secrets"; then
+      echo 'MISTRAL_API_KEY ausente. Cadastre a chave apenas no prompt protegido do Wrangler.'
+      wrangler secret put MISTRAL_API_KEY
+    fi
+    unset secrets
+  else
+    wrangler login --device --browser=false
+  fi
   node deploy.mjs --device
+  if [[ ${1:-} == --refresh ]]; then
+    echo 'Agora teste o Mistral Large 4 no Plums.'
+    exit 0
+  fi
 else
 read -rsp 'Token Cloudflare (oculto, cole uma vez e pressione Enter): ' CLOUDFLARE_API_TOKEN; echo
 echo "Token recebido (${#CLOUDFLARE_API_TOKEN} caracteres)."
