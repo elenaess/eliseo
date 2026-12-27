@@ -1,5 +1,5 @@
 import React from 'react';
-import {ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
+import {Animated,ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from './Typography';
 import LinearGradient from 'react-native-linear-gradient';
 import {Search, X, type LucideIcon} from 'lucide-react-native';
@@ -9,9 +9,9 @@ import {t} from '../i18n';
 
 export function usePlums() {
   const {palette, isWhite} = useAppAppearance();
-  return React.useMemo(()=>({...palette, light:isWhite, accent:isWhite?'#6C32BF':'#CBA6FF',
-    wash:isWhite?'#F1E9FF':'#37264C', danger:isWhite?'#BB224D':'#FF8FA9',
-    field:isWhite?'#E5D7F7':'#433356'}),[palette,isWhite]);
+  return React.useMemo(()=>({...palette, light:isWhite, accent:isWhite?'#066961':'#83E0CE',
+    wash:isWhite?'#DEF3EB':'#1C403F', danger:isWhite?'#BB224D':'#FF8FA9',
+    field:isWhite?'#D4E4DF':'#37504E'}),[palette,isWhite]);
 }
 export const ui = StyleSheet.create({
   fill:{flex:1}, row:{flexDirection:'row', alignItems:'center',gap:10},
@@ -26,12 +26,12 @@ export const ui = StyleSheet.create({
   button:{minHeight:44,borderRadius:24,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,paddingHorizontal:18,paddingVertical:10},
   card:{borderRadius:20,borderWidth:1,overflow:'hidden'},
 });
-export const purple = ['#7331D4','#9242D9'];
+export const purple = ['#075D59','#0C8074'];
 export function Aurora({height=244}:{height?:number}) {
   const p=usePlums();
   return <View pointerEvents="none" style={{position:'absolute',left:0,top:0,right:0,height}}>
     <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:0.15}} end={{x:1,y:0}}
-      colors={p.light?['#96EEEA','#C7DFFA','#D5BCFF','#DAA7FF']:['#12434D','#282749','#4E2773','#622A75']}/>
+      colors={p.light?['#BBEBDD','#E2EFE7','#F8EBCF','#FFE2C5']:['#144C4A','#233E42','#39403F','#594638']}/>
     <LinearGradient style={StyleSheet.absoluteFill} colors={[p.bg+'00',p.bg+'94',p.bg]} locations={[0,0.54,1]}/>
   </View>;
 }
@@ -49,7 +49,7 @@ export function Header({title,children,actions,leading}:{title:string;children?:
 export function IconButton({label,icon:Icon,onPress,active,plain,disabled}:{label:string;icon:LucideIcon;onPress:()=>void;active?:boolean;plain?:boolean;disabled?:boolean}) {
   const p=usePlums();
   return <Pressable accessibilityLabel={label} accessibilityRole="button" hitSlop={2} onPress={onPress} disabled={disabled}
-    style={({pressed})=>[ui.icon,{opacity:disabled?0.45:pressed?0.65:1,backgroundColor:active?'#7737CD':plain?'transparent':p.panel+'C9'}]}>
+    style={({pressed})=>[ui.icon,{opacity:disabled?0.45:pressed?0.65:1,backgroundColor:active?'#096E68':plain?'transparent':p.panel+'C9'}]}>
     <Icon size={21} color={active?'white':p.text} strokeWidth={2}/>
   </Pressable>;
 }
@@ -75,12 +75,15 @@ export function SearchBox({value,onChange,placeholder,autoFocus}:{value:string;o
 }
 export function Sections({items,index,onChange}:{items:string[];index:number;onChange:(i:number)=>void}){
   const p=usePlums();
-  return <View style={{flexDirection:'row',borderBottomWidth:1,borderColor:p.border,paddingHorizontal:10}}>
+  const [width,measure]=React.useState(0),x=React.useRef(new Animated.Value(index)).current;
+  React.useEffect(()=>{const a=Animated.spring(x,{toValue:index,damping:25,stiffness:360,mass:.68,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x]);
+  const slot=Math.max(width-20,0)/items.length;
+  return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',borderBottomWidth:1,borderColor:p.border,paddingHorizontal:10}}>
     {items.map((label,i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:index===i}}
       onPress={()=>onChange(i)} key={label} style={[ui.fill,ui.center,{minHeight:47,paddingHorizontal:4}]}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:14,fontWeight:'700',color:index===i?p.accent:p.muted}}>{label}</Text>
-      {index===i&&<View style={{position:'absolute',height:3,borderRadius:3,bottom:0,backgroundColor:p.accent,width:36}}/>}
     </Pressable>)}
+    {width>0&&<Animated.View pointerEvents="none" style={{position:'absolute',left:10+slot/2-18,bottom:0,width:36,height:3,borderRadius:3,backgroundColor:p.accent,transform:[{translateX:Animated.multiply(x,slot)}]}}/>}
   </View>;
 }
 export function Empty({icon:Icon,title,hint,children}:{icon:LucideIcon;title:string;hint?:string;children?:React.ReactNode}) {

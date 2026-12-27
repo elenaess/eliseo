@@ -1,6 +1,6 @@
 import React from 'react';
-import {Keyboard, Pressable, View} from 'react-native';
-import {Orbit} from './Motion';
+import {Animated,Keyboard, Pressable, View} from 'react-native';
+import {Orbit,useStill} from './Motion';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {House,UsersRound,Plus,MessageCircle,UserRound} from 'lucide-react-native';
@@ -20,9 +20,22 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
     const hide=Keyboard.addListener('keyboardDidHide',()=>setTyping(false));
     return ()=>{show.remove();hide.remove();};
   },[]);
+  const slot=state.routes.slice(0,state.index).filter(r=>r.name!=='Compose').length;
+  const [width,measure]=React.useState(0),[moving,showDots]=React.useState(false),still=useStill();
+  const x=React.useRef(new Animated.Value(slot)).current,prev=React.useRef(state.index);
+  React.useEffect(()=>{
+    const a=Animated.spring(x,{toValue:slot,stiffness:360,damping:25,mass:.7,useNativeDriver:true});a.start();
+    const changed=prev.current!==state.index;prev.current=state.index;
+    showDots(changed&&!still);
+    const timer=setTimeout(()=>showDots(false),520);
+    return ()=>{a.stop();clearTimeout(timer)};
+  },[slot,state.index,x,still]);
+  const w=Math.max(0,width-20)/5;
   if(typing||state.routes[state.index]?.name==='Compose')return null;
-  return <View style={{flexDirection:'row',paddingTop:1,paddingHorizontal:10,paddingBottom:Math.max(insets.bottom,4),
+  return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',paddingTop:1,paddingHorizontal:10,paddingBottom:Math.max(insets.bottom,4),
     borderTopWidth:0.5,borderColor:p.border,backgroundColor:p.panel}}>
+    {w>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:48,left:10+w/2-11,height:3,width:22,borderRadius:3,backgroundColor:p.accent,transform:[{translateX:Animated.multiply(x,w)}]}}/>}
+    {moving&&<View pointerEvents="none" style={[ui.center,{position:'absolute',top:-64,left:'50%',marginLeft:-19,width:38,height:38,borderRadius:19,elevation:3,backgroundColor:p.panel}]}><Orbit size={28}/></View>}
     {state.routes.map((route,i)=>{
       if(route.name==='Compose')return null;
       const active=i===state.index, [Icon,key]=items[route.name as keyof typeof items];

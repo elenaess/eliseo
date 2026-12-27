@@ -350,10 +350,10 @@ function getAccent(
   uid: string,
 ) {
   const accents = [
-    '#793DD1',
-    '#7357FF',
-    '#8B4ADB',
-    '#8B5CF6',
+    '#096E68',
+    '#096E68',
+    '#096E68',
+    '#096E68',
     '#667EEA',
     '#536DFE',
   ];
@@ -4805,10 +4805,10 @@ const styles =
 
     participantCardSpeaking: {
       borderColor:
-        '#8B4ADB',
+        '#096E68',
 
       shadowColor:
-        '#8B4ADB',
+        '#096E68',
 
       shadowOpacity:
         0.35,

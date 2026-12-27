@@ -537,7 +537,7 @@ export function listenToCallParticipants(
           );
 
         emit();
-      },
+      },()=>{latest=[];emit()},
     );
 
   /*
@@ -608,7 +608,7 @@ export function listenToCallPresence(
             true;
 
         emit();
-      },
+      },()=>{roomActive=false;emit()},
     );
 
   const stopParticipants =

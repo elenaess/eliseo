@@ -51,13 +51,13 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
     const key=query.toLowerCase().trim().replace(/^@/,'');
     const filtered=posts.filter(x=>{
       if(mode==='media'&&!x.imageUrl&&!x.richPost&&!postLinks(x.text).length)return false;
-      return !key||[x.text,authors[x.authorId]?.username,authors[x.repostAuthorId||'']?.username].join(' ').toLowerCase().includes(key);
+      return !key||[x.text,authors[x.authorId]?.socialName,authors[x.authorId]?.username,authors[x.repostAuthorId||'']?.username].join(' ').toLowerCase().includes(key);
     });
     if(mode==='popular')filtered.sort((a,b)=>(scores[b.id]||0)-(scores[a.id]||0));
     return filtered;
   },[posts,authors,mode,query,scores]);
   return <FlatList ref={list} style={ui.fill} data={data} keyExtractor={x=>x.id} ListHeaderComponent={header}
-    onViewableItemsChanged={visible} keyboardShouldPersistTaps="handled" initialNumToRender={5} windowSize={5}
+    onViewableItemsChanged={visible} keyboardShouldPersistTaps="handled" initialNumToRender={4} maxToRenderPerBatch={4} windowSize={5}
     contentContainerStyle={{paddingBottom:100}} keyboardDismissMode="on-drag"
     renderItem={({item})=><PostCard post={item} authors={authors} active={focused&&onScreen.has(item.id)}/>}
     ListEmptyComponent={loading?<View style={[ui.center,{margin:40}]}><Orbit/></View>:failed?

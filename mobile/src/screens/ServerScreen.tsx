@@ -85,11 +85,11 @@ function getAccent(
   serverId: string,
 ) {
   const accents = [
-    '#6F4AC9',
-    '#9F49B7',
-    '#595BC3',
-    '#8D42B4',
-    '#6858BB',
+    '#15776E',
+    '#A85A3E',
+    '#285678',
+    '#977041',
+    '#456E5A',
   ];
 
   let total = 0;
@@ -667,7 +667,7 @@ export function ServerScreen({
         <LinearGradient
           colors={[
             accent,
-            '#251733',
+            '#152A2F',
           ]}
           start={{
             x: 0,

@@ -18,7 +18,7 @@ export function ProfileCover({user,back,account,chooseAvatar,chooseBanner,action
   const p=usePlums(),safe=useSafeAreaInsets();
   return <>
     <View style={{height:148+safe.top,overflow:'hidden'}}>
-      <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:1}} end={{x:1,y:0}} colors={['#60DED2','#A8C9F8','#B594FC','#8A44DA']}/>
+      <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:1}} end={{x:1,y:0}} colors={['#60DED2','#A8C9F8','#82D8C7','#096E68']}/>
       {user.banner?<Image style={StyleSheet.absoluteFill} resizeMode="cover" source={{uri:user.banner}}/>:
         <LogoMark size={236} style={{position:'absolute',opacity:0.26,top:safe.top-37,right:24,transform:[{rotate:'-14deg'}]}}/>}
       <LinearGradient style={StyleSheet.absoluteFill} colors={['#1D093639','#160D3300','#170E3618']}/>
@@ -32,7 +32,7 @@ export function ProfileCover({user,back,account,chooseAvatar,chooseBanner,action
       <Pressable accessibilityLabel={t('servers.photo')} disabled={!chooseAvatar} onPress={chooseAvatar}
         style={{borderRadius:50,padding:4,backgroundColor:p.panel}}>
         <Avatar size={87} name={user.username} uri={user.avatar}/>
-        {chooseAvatar&&<View style={[ui.center,{position:'absolute',bottom:3,right:0,borderRadius:18,width:32,height:32,backgroundColor:'#7036C9'}]}>
+        {chooseAvatar&&<View style={[ui.center,{position:'absolute',bottom:3,right:0,borderRadius:18,width:32,height:32,backgroundColor:'#096E68'}]}>
           <Camera color="white" size={17}/>
         </View>}
       </Pressable>
@@ -48,7 +48,8 @@ export function SocialProfile({user,back,account,actions,create}:{user:EliseoUse
   return <Timeline profile={user} mode={index?'media':'latest'} create={create} header={<View style={{backgroundColor:p.panel}}>
     <ProfileCover user={user} back={back} account={account} actions={actions}/>
     <View style={[ui.section,{gap:7,paddingVertical:12}]}>
-      <Text selectable style={[ui.title,{color:p.text,fontSize:23}]}>@{user.username}</Text>
+      {!!user.socialName&&<Text selectable style={[ui.title,{color:p.text,fontSize:24}]}>{user.socialName}</Text>}
+      <Text selectable style={[ui.title,{color:user.socialName?p.muted:p.text,fontSize:user.socialName?15:23}]}>@{user.username}</Text>
       {!!user.bio&&<Text selectable style={[ui.body,{color:p.textSoft}]}>{user.bio}</Text>}
       {!!affiliation&&<View style={ui.row}>
         <GraduationCap size={18} color={p.accent}/>

@@ -61,15 +61,15 @@ const darkPalette: AppPalette = {
 };
 
 const whitePalette: AppPalette = {
-  bg: '#F9F8FD',
+  bg: '#F8FAF8',
   panel: '#FFFFFF',
-  panel2: '#F2EFFA',
-  panel3: '#EBE6F8',
-  text: '#1D1929',
-  textSoft: '#41394F',
-  muted: '#6C657B',
-  faint: '#827993',
-  border: '#E7E1F1',
+  panel2: '#EEF4F1',
+  panel3: '#E4EFEA',
+  text: '#172A2B',
+  textSoft: '#334D4C',
+  muted: '#526C6B',
+  faint: '#647C7D',
+  border: '#DDE8E4',
 };
 
 const AppAppearanceContext =

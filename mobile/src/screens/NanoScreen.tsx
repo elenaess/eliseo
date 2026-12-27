@@ -10,14 +10,18 @@ import {Orbit} from '../components/Motion';
 import type {LlamaContext} from 'llama.rn';
 
 const file=FS.DocumentDirectoryPath+'/plums-nano-01.gguf';
-const hashes=['a5c18a6fd4cc41476c6002b0026798968af749e7873028d0354de4704c9a4eea','daf2265e832f25cd1a401e8951648644e3640f591ed5e6fec384079fef60be4c'];
+const hashes=['c747c10596727cc2e684da8a91b23f0fcefd62eb6f2826a1b978939ca1276e46','a5c18a6fd4cc41476c6002b0026798968af749e7873028d0354de4704c9a4eea','daf2265e832f25cd1a401e8951648644e3640f591ed5e6fec384079fef60be4c'];
 type Turn={question:string;answer:string};
 export function NanoScreen(){
  const p=usePlums(),focused=useIsFocused(),list=useRef<React.ComponentRef<typeof ScrollView>>(null);
  const [ready,setReady]=useState(false),[draft,setDraft]=useState(''),[turns,update]=useState<Turn[]>([]),[busy,setBusy]=useState(''),[error,warn]=useState('');
  const running=useRef(false),context=useRef<LlamaContext|null>(null),active=useRef(true);
  useEffect(()=>{FS.exists(file).then(setReady).catch(()=>warn('Não foi possível acessar o armazenamento.'))},[]);
- useEffect(()=>{active.current=focused;return ()=>{active.current=false;context.current?.stopCompletion().catch(()=>{})}},[focused]);
+ useEffect(()=>{active.current=focused;return ()=>{active.current=false;if(running.current)context.current?.stopCompletion().catch(()=>{});else void release()}},[focused]);
+ async function release(){
+   const ctx=context.current;context.current=null;
+   await ctx?.release().catch(()=>{});
+ }
  async function install(){
   if(running.current)return;
   running.current=true;warn('');setBusy('Abrindo arquivos…');
@@ -30,7 +34,7 @@ export function NanoScreen(){
    if(!hashes.includes(await FS.hash(tmp,'sha256')))throw Error('wrong');
    await FS.moveFile(tmp,file);setReady(true);
   }catch(e){
-   if(!isErrorWithCode(e)||e.code!==errorCodes.OPERATION_CANCELED)warn(e instanceof Error&&e.message==='wrong'?'Selecione o GGUF original do Plums Nano 0.1 (Q4 ou Q3).':'Falha na importação. Confira o espaço livre e tente novamente.');
+   if(!isErrorWithCode(e)||e.code!==errorCodes.OPERATION_CANCELED)warn(e instanceof Error&&e.message==='wrong'?'Selecione o GGUF original do Plums Nano 0.2 (Q4) ou 0.1 (Q4 ou Q3).':'Falha na importação. Confira o espaço livre e tente novamente.');
   }finally{await FS.unlink(tmp).catch(()=>{});setBusy('');running.current=false}
  }
  async function send(){
@@ -41,7 +45,7 @@ export function NanoScreen(){
   update([...turns,{question,answer:''}]);
   try{
    const {initLlama}=require('llama.rn') as typeof import('llama.rn');
-   const ctx=await initLlama({model:file,n_ctx:2048,n_threads:4,n_gpu_layers:0,n_batch:128});
+   const ctx=context.current??await initLlama({model:file,n_ctx:2048,n_threads:4,n_gpu_layers:0,n_batch:128});
    context.current=ctx;
    if(!active.current){update(turns);setDraft(question);return}
    const msg=(role:string,s:string)=>'<|im_start|>'+role+'\n'+s.replace(/<\|/g,'')+'<|im_end|>\n';
@@ -49,20 +53,20 @@ export function NanoScreen(){
    const prompt=system+past.map(x=>msg('user',x.question.slice(0,220))+msg('assistant',x.answer.slice(0,300))).join('')+msg('user',question)+'<|im_start|>assistant\n<think>\n\n</think>\n\n';
    if((await ctx.tokenize(prompt)).tokens.length>1740)throw Error('length');
    setBusy('Respondendo…');
-   let text='';
-   const res=await ctx.completion({prompt,n_predict:256,temperature:.3,stop:['<|im_end|>','<|im_start|>']},({token})=>{text+=token;update([...turns,{question,answer:text}])});
+   let text='',last=0;
+   const res=await ctx.completion({prompt,n_predict:256,temperature:.3,stop:['<|im_end|>','<|im_start|>']},({token})=>{text+=token;if(Date.now()-last<65)return;last=Date.now();update([...turns,{question,answer:text}])});
    const answer=(res.text||text).trim();
    if(!answer)throw Error('empty');
    update([...turns,{question,answer}]);
   }catch(e){update(turns);setDraft(question);warn(e instanceof Error&&e.message==='length'?'Encurte a pergunta ou comece uma conversa nova.':'Não foi possível concluir a resposta. Confira a memória disponível e tente novamente.')}
-  finally{await context.current?.release().catch(()=>{});context.current=null;running.current=false;setBusy('')}
+  finally{if(!active.current)await release();running.current=false;setBusy('')}
  }
  return <View style={{flex:1,backgroundColor:p.bg}}>
- <Header title="Plums AI" actions={<><IconButton label="Modelo local" icon={FolderOpen} disabled={!!busy} onPress={()=>ready?Alert.alert('Plums Nano 0.1','O modelo está salvo neste aparelho.',[{text:'Fechar'},{text:'Remover modelo',onPress:()=>FS.unlink(file).then(()=>setReady(false)).catch(()=>warn('Não foi possível remover o modelo.'))}]):install()}/><IconButton icon={SquarePen} label="Nova conversa" disabled={!!busy} onPress={()=>{update([]);setDraft('');warn('')}}/></>}/>
+ <Header title="Plums AI" actions={<><IconButton label="Modelo local" icon={FolderOpen} disabled={!!busy} onPress={()=>ready?Alert.alert('Plums Nano','O modelo está salvo neste aparelho.',[{text:'Fechar'},{text:'Remover modelo',onPress:()=>release().then(()=>FS.unlink(file)).then(()=>setReady(false)).catch(()=>warn('Não foi possível remover o modelo.'))}]):install()}/><IconButton icon={SquarePen} label="Nova conversa" disabled={!!busy} onPress={()=>{update([]);setDraft('');warn('')}}/></>}/>
  <ScrollView ref={list} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>list.current?.scrollToEnd({animated:false})} contentContainerStyle={{flexGrow:1,padding:21,gap:20}}>
  {!turns.length&&<View style={[ui.center,ui.fill,{gap:18}]}>
  <Orbit orb size={88}/><Text style={[ui.title,{color:p.text,textAlign:'center'}]}>{ready?'O que vamos estudar?':'Plums Nano'}</Text>
- <Text style={[ui.body,{color:p.muted,textAlign:'center',maxWidth:300}]}>{ready?'Rodando neste aparelho. Confira cálculos e referências.':'Importe o arquivo GGUF uma vez para conversar sem internet. Escolha Q4 (397 MB) ou Q3 (347 MB).'}</Text>
+ <Text style={[ui.body,{color:p.muted,textAlign:'center',maxWidth:300}]}>{ready?'Rodando neste aparelho. Confira cálculos e referências.':'Importe o arquivo GGUF uma vez para conversar sem internet. Use o Nano 0.2 Q4 (397 MB).'}</Text>
  {!ready?<Action label="Importar modelo" onPress={install} disabled={!!busy}/>:['Resuma este trecho','Revise meu texto','Me ajude a estudar'].map(x=><Pressable key={x} onPress={()=>setDraft(x+': ')} style={[ui.button,{backgroundColor:p.wash}]}><Text style={{color:p.text}}>{x}</Text></Pressable>)}
  </View>}
  {turns.map((turn,i)=><View key={i} style={{gap:16}}><Text selectable style={[ui.body,{color:p.text,backgroundColor:p.wash,borderRadius:21,padding:14,alignSelf:'flex-end',maxWidth:'88%'}]}>{turn.question}</Text>

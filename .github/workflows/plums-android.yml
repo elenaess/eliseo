@@ -46,7 +46,7 @@ jobs:
         run: |
           test ! -f keystore.properties
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -PrnllamaVariants=rnllama_v8,rnllama_v8_2_dotprod_i8mm,rnllama_x86_64 --stacktrace
       - name: Verify bundled JS, supported ABIs, signature and non-debuggable manifest
         working-directory: mobile/android
         shell: bash
@@ -67,7 +67,7 @@ jobs:
               with archive.open(entry) as bundle:
                   if len(bundle.read(1024)) != 1024:
                       raise SystemExit("Unreadable React Native JS bundle")
-              for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64"):
+              for abi in ("arm64-v8a", "x86_64"):
                   if not any(n.startswith("lib/" + abi + "/") and n.endswith(".so") for n in archive.namelist()):
                       raise SystemExit("Missing native libraries for " + abi)
               assert any(n.startswith("lib/arm64-v8a/") and "llama" in n for n in archive.namelist())
@@ -79,20 +79,20 @@ jobs:
           aapt="$(dirname "$signer")/aapt"
           "$aapt" dump badging "$apk" > /tmp/plums-apk-badging.txt
           head -n 4 /tmp/plums-apk-badging.txt
-          grep -q "package: name='com.eliseo.app' versionCode='39'" /tmp/plums-apk-badging.txt
+          grep -q "package: name='com.eliseo.app' versionCode='40'" /tmp/plums-apk-badging.txt
           grep -q "application-label:'Plums'" /tmp/plums-apk-badging.txt
           if grep -q '^application-debuggable' /tmp/plums-apk-badging.txt; then
             echo "APK must not be debuggable"
             exit 1
           fi
           mkdir -p /tmp/plums-candidate
-          cp "$apk" /tmp/plums-candidate/Plums-39.apk
+          cp "$apk" /tmp/plums-candidate/Plums-40.apk
           sha256sum /tmp/plums-candidate/*.apk
       - name: Save candidate for automated smoke test (not yet approved for sharing)
         uses: actions/upload-artifact@v4
         with:
           name: plums-candidate-unverified
-          path: /tmp/plums-candidate/Plums-39.apk
+          path: /tmp/plums-candidate/Plums-40.apk
           if-no-files-found: error
           retention-days: 2
 
@@ -133,7 +133,7 @@ jobs:
             echo "13429c6efad8e460e255beb25614fee4125d370a5d94f3ad8659af20b04703a5  $prior" | sha256sum -c -
             export PREVIOUS_APK="$prior"
           fi
-          bash mobile/recovery-tests/android-smoke.sh candidate/Plums-39.apk 39
+          bash mobile/recovery-tests/android-smoke.sh candidate/Plums-40.apk 40
       - name: Save startup smoke-test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -145,7 +145,7 @@ jobs:
       - name: Save verified standalone test APK
         uses: actions/upload-artifact@v4
         with:
-          name: Plums-39-Android
-          path: candidate/Plums-39.apk
+          name: Plums-40-Android
+          path: candidate/Plums-40.apk
           if-no-files-found: error
           retention-days: 30

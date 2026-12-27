@@ -7,7 +7,7 @@ import React, {
   useState,
 } from 'react';
 
-import {Pressable, ActivityIndicator, FlatList, View} from 'react-native';
+import {Keyboard,Pressable, ActivityIndicator, FlatList, View} from 'react-native';
 import {Text} from '../components/Typography';
 
 import type {
@@ -208,7 +208,7 @@ export function MessagesScreen({
     }
 
     try {
-      lock.current=true;
+      Keyboard.dismiss();lock.current=true;
       setOpening(
         user.uid,
       );
@@ -222,9 +222,7 @@ export function MessagesScreen({
         );
 
       if(!navigation.isFocused()||auth.currentUser?.uid!==currentUid)return;
-      setSearchOpen(
-        false,
-      );
+
 
       navigation.navigate(
         'Chat',
@@ -233,7 +231,7 @@ export function MessagesScreen({
           conversationId,
 
           name:
-            user.username,
+            user.socialName||user.username,
 
           otherUid:
             user.uid,
@@ -248,7 +246,6 @@ export function MessagesScreen({
           : 'Não foi possível abrir a conversa.',
       );
     } finally {
-      lock.current=true;
       lock.current=false;setOpening(null);
     }
   }
@@ -268,21 +265,21 @@ export function MessagesScreen({
     },250);
     return ()=>{alive=false;clearTimeout(timer);};
   },[searchOpen,search,currentUid]);
-  const matches=conversations.filter(c=>(c.otherUser.username+' '+c.lastMessage).toLowerCase().includes(filter.trim().replace(/^@/,'').toLowerCase()));
-  const close=()=>{setSearchOpen(false);setSearch('');setError('');};
+  const matches=conversations.filter(c=>(c.otherUser.username+' '+(c.otherUser.socialName||'')+' '+c.lastMessage).toLowerCase().includes(filter.trim().replace(/^@/,'').toLowerCase()));
+  const close=()=>{Keyboard.dismiss();setSearchOpen(false);setSearch('');setError('');};
   const row=(user:EliseoUser,c?:ConversationListItem)=><Pressable accessibilityRole="button" disabled={!!opening}
-    onPress={()=>c?navigation.navigate('Chat',{conversationId:c.id,otherUid:user.uid,name:user.username}):void openUser(user)}
+    onPress={()=>{Keyboard.dismiss();return c?navigation.navigate('Chat',{conversationId:c.id,otherUid:user.uid,name:user.socialName||user.username}):void openUser(user)}}
     style={({pressed})=>[ui.row,{gap:13,paddingHorizontal:17,paddingVertical:13,backgroundColor:pressed?p.wash:p.panel}]}>
     <Avatar size={51} uri={user.avatar} name={user.username}/>
     <View style={{flex:1,gap:5}}>
-      <View style={ui.row}><Text numberOfLines={1} style={[ui.heading,ui.fill,{color:p.text,fontSize:16}]}>{user.username}</Text>
+      <View style={ui.row}><Text numberOfLines={1} style={[ui.heading,ui.fill,{color:p.text,fontSize:16}]}>{user.socialName||user.username}</Text>
         {c&&<Text style={{fontSize:12,color:c.unread?p.accent:p.muted}}>{formatTime(c.lastMessageAt)}</Text>}
       </View>
       <View style={ui.row}>
         <Text numberOfLines={1} style={[ui.fill,{color:c?.unread?p.text:p.muted,fontWeight:c?.unread?'700':'400',fontSize:14}]}>
-          {c?c.lastMessage||t('messages.newConversation'):user.bio||user.institutionTag||t('messages.send')}
+          {c?c.lastMessage||t('messages.newConversation'):'@'+user.username}
         </Text>
-        {!!c?.unread&&<View style={[ui.center,{backgroundColor:'#7538CE',minWidth:21,height:21,borderRadius:11,paddingHorizontal:6}]}>
+        {!!c?.unread&&<View style={[ui.center,{backgroundColor:'#096E68',minWidth:21,height:21,borderRadius:11,paddingHorizontal:6}]}>
           <Text style={{fontSize:12,color:'white',fontWeight:'700'}}>{c.unread>99?'99+':c.unread}</Text>
         </View>}
       </View>
@@ -292,8 +289,8 @@ export function MessagesScreen({
   return <View style={[ui.fill,{backgroundColor:p.bg}]}>
     <Header title={t(searchOpen?'messages.newConversation':'messages.title')} actions={
       <IconButton icon={searchOpen?X:SquarePen} active={!searchOpen} label={t(searchOpen?'common.close':'messages.new')} onPress={searchOpen?close:openSearch}/>}>
-      <SearchBox key={searchOpen?'new':'list'} placeholder={t(searchOpen?'messages.searchUser':'messages.searchConversations')}
-        value={searchOpen?search:filter} onChange={searchOpen?setSearch:setFilter} autoFocus={searchOpen}/>
+      <SearchBox placeholder={t(searchOpen?'messages.searchUser':'messages.searchConversations')}
+        value={searchOpen?search:filter} onChange={searchOpen?setSearch:setFilter}/>
     </Header>
     {!!error&&<Text style={[ui.section,{color:p.danger}]}>{error}</Text>}
     {(!searchOpen&&loading)||searching?<View style={[ui.center,{margin:28}]}><Orbit/></View>:searchOpen?

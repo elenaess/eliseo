@@ -35,6 +35,7 @@ export type EliseoUser = {
   email: string;
   username: string;
   avatar?: string;
+  socialName?: string;
   bio?: string;
   banner?: string;
   course?: string;
@@ -119,17 +120,12 @@ export async function getUserById(
       data?.email ??
       '',
 
-    username:
-      data?.username ??
-      '',
+    username: typeof data?.username==='string'?data.username:'',
 
-    avatar:
-      data?.avatar ??
-      '',
+    avatar: typeof data?.avatar==='string'?data.avatar:'',
 
-    bio:
-      data?.bio ??
-      '',
+    socialName: typeof data?.socialName==='string'?data.socialName:'',
+    bio: typeof data?.bio==='string'?data.bio:'',
 
     status:
       data?.status === 'online' || data?.status === 'busy' || data?.status === 'offline'
@@ -181,11 +177,7 @@ export async function getUserById(
       '',
 
 
-    institutionTag:
-
-      data?.institutionTag ??
-
-      '',
+    institutionTag: typeof data?.institutionTag==='string'?data.institutionTag:'',
   };
 }
 
@@ -222,17 +214,12 @@ export function listenToUserProfile(
           data?.email ??
           '',
 
-        username:
-          data?.username ??
-          '',
+        username: typeof data?.username==='string'?data.username:'',
 
-        avatar:
-          data?.avatar ??
-          '',
+        avatar: typeof data?.avatar==='string'?data.avatar:'',
 
-        bio:
-          data?.bio ??
-          '',
+        socialName: typeof data?.socialName==='string'?data.socialName:'',
+        bio: typeof data?.bio==='string'?data.bio:'',
 
     status:
       data?.status === 'online' || data?.status === 'busy' || data?.status === 'offline'
@@ -284,11 +271,7 @@ export function listenToUserProfile(
           '',
 
 
-        institutionTag:
-
-          data?.institutionTag ??
-
-          '',
+        institutionTag: typeof data?.institutionTag==='string'?data.institutionTag:'',
       });
     },
     error => {
@@ -361,17 +344,12 @@ export async function searchUsers(
             data?.email ??
             '',
 
-          username:
-            data?.username ??
-            '',
+          username: typeof data?.username==='string'?data.username:'',
 
-          avatar:
-            data?.avatar ??
-            '',
+          avatar: typeof data?.avatar==='string'?data.avatar:'',
 
-          bio:
-            data?.bio ??
-            '',
+          socialName: typeof data?.socialName==='string'?data.socialName:'',
+          bio: typeof data?.bio==='string'?data.bio:'',
 
     status:
       data?.status === 'online' || data?.status === 'busy' || data?.status === 'offline'
@@ -423,11 +401,7 @@ export async function searchUsers(
             '',
 
 
-          institutionTag:
-
-            data?.institutionTag ??
-
-            '',
+          institutionTag: typeof data?.institutionTag==='string'?data.institutionTag:'',
         };
       },
     );
@@ -436,7 +410,7 @@ export async function searchUsers(
 export async function updateUserProfile(
   uid: string,
   username: string,
-  bio: string,
+  bio: string, socialName?:string,
 ) {
   const normalizedUsername =
     username
@@ -503,8 +477,8 @@ export async function updateUserProfile(
       username:
         normalizedUsername,
 
-      bio:
-        bio.trim(),
+      ...(socialName!==undefined?{socialName:socialName.trim().slice(0,60)}:{}),
+      bio: bio.trim(),
 
       updatedAt:
         serverTimestamp(),
@@ -612,7 +586,7 @@ export type ConversationListItem = {
 
 const pendingDM=new Map<string,Promise<string>>();
 export async function getOrCreateConversation(me:string,peer:string){
- if(!me||!peer||me===peer)throw new Error('Contato inválido.');
+ if(!me||!peer||me===peer||peer.includes('/'))throw new Error('Contato inválido.');
  const key=JSON.stringify([me,peer]);
  const active=pendingDM.get(key);
  if(active)return active;
@@ -732,67 +706,19 @@ export function listenToUserConversations(
         ConversationListItem[] =
         [];
 
-      for (
-        const conversationDoc
-        of snapshot.docs
-      ) {
-        const data =
-          conversationDoc.data();
-
-        const members:
-          string[] =
-          data?.members ??
-          [];
-
-        const otherUid =
-          Array.isArray(members)&&members.find(
-            uid =>
-              uid !==
-              currentUid,
-          );
-
-        if (
-          !otherUid
-        ) {
-          continue;
-        }
-
-        const otherUser =
-          await getUserById(
-            otherUid,
-          ).catch(()=>null);
-
-        if (
-          !otherUser
-        ) {
-          continue;
-        }
-
-        const unreadCounts =
-          data?.unreadCounts ??
-          {};
-
-        result.push({
-          id:
-            conversationDoc.id,
-
-          otherUser,
-
-          lastMessage:
-            data?.lastMessage ??
-            '',
-
-          lastMessageAt:
-            data?.lastMessageAt ??
-            null,
-
-          unread:
-            unreadCounts[
-              currentUid
-            ] ?? 0,
-        });
-      }
-
+      const profiles=new Map<string,Promise<EliseoUser|null>>();
+      await Promise.all(snapshot.docs.map(async item=>{
+        const data=item.data();
+        const peer=Array.isArray(data.members)&&data.members.find((v:unknown)=>typeof v==='string'&&v!==currentUid&&v&&!v.includes('/'));
+        if(!peer)return;
+        if(!profiles.has(peer))profiles.set(peer,getUserById(peer).catch(()=>null));
+        const otherUser=await profiles.get(peer);
+        if(!otherUser)return;
+        const count=data.unreadCounts?.[currentUid];
+        result.push({id:item.id,otherUser,lastMessage:typeof data.lastMessage==='string'?data.lastMessage:'',
+          lastMessageAt:typeof data.lastMessageAt?.toDate==='function'?data.lastMessageAt:null,
+          unread:typeof count==='number'?count:0});
+      }));
       result.sort(
         (
           a,

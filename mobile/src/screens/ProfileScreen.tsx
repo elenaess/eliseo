@@ -88,6 +88,7 @@ type Props =
 export function ProfileScreen({
   navigation,
 }: Props) {
+  const [socialName,setSocialName]=useState('');
   const insets =
     useSafeAreaInsets();
 
@@ -246,7 +247,7 @@ export function ProfileScreen({
       await updateUserProfile(
         user.uid,
         username,
-        bio,
+        bio, socialName,
       );
 
       if (selectedAvatar) {
@@ -291,6 +292,7 @@ export function ProfileScreen({
   }
 
   function cancelEditing() {
+    setSocialName(profile?.socialName||'');
     setUsername(
       profile?.username ??
         '',
@@ -345,6 +347,11 @@ export function ProfileScreen({
       back={()=>{if(!saving)cancelEditing();}} chooseAvatar={chooseAvatar} chooseBanner={chooseBanner}/>
     <View style={[ui.section,{gap:13}]}>
       <Text style={[ui.heading,{color:p.text}]}>{t('profile.edit')}</Text>
+      <Text style={{color:p.textSoft,fontWeight:'700'}}>Nome social</Text>
+      <View style={[ui.field,{backgroundColor:p.bg,borderColor:p.field}]}>
+        <TextInput style={[ui.input,{color:p.text}]} editable={!saving} autoCapitalize="words" maxLength={60}
+          accessibilityLabel="Nome social" value={socialName} onChangeText={setSocialName} placeholder="Como você quer aparecer (opcional)" placeholderTextColor={p.muted}/>
+      </View>
       <Text style={{color:p.textSoft,fontWeight:'700'}}>{t('profile.username')}</Text>
       <View style={[ui.field,{backgroundColor:p.bg,borderColor:p.field}]}>
         <Text style={{color:p.accent,fontWeight:'700',fontSize:17}}>@</Text>

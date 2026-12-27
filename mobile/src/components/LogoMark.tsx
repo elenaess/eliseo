@@ -21,7 +21,7 @@ export function LogoMark({
       style={[
         {
           width: size,
-          height: size,
+          height: size, transform:[{translateX:size*.105},{translateY:-size*.045}],
         },
         style,
       ]}

@@ -17,6 +17,7 @@ export type RootStackParamList = {
     serverId: string;
   };
 
+  Thread: {postId:string;comments?:boolean};
   Chat: {
     conversationId: string;
     name: string;

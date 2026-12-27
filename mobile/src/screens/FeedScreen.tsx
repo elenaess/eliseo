@@ -32,6 +32,6 @@ export function FeedScreen({navigation,route}:Props){
     </View>
     <Timeline mode={index===0?'latest':index===1?'popular':'media'} query={query} reset={reset}/>
     {!search&&<Pressable accessibilityRole="button" accessibilityLabel={t('feed.createTitle')} onPress={()=>navigation.navigate('Compose')}
-      style={({pressed})=>[ui.center,{position:'absolute',right:19,bottom:20,width:57,height:57,borderRadius:29,backgroundColor:'#7940D6',elevation:6,transform:[{scale:pressed?.91:1}]}]}><Plus color="#FFF" size={29}/></Pressable>}
+      style={({pressed})=>[ui.center,{position:'absolute',right:19,bottom:20,width:57,height:57,borderRadius:29,backgroundColor:'#096E68',elevation:6,transform:[{scale:pressed?.91:1}]}]}><Plus color="#FFF" size={29}/></Pressable>}
   </View>;
 }

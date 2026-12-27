@@ -96,12 +96,12 @@ export function usePeople(ids:string[]) {
   return people;
 }
 export function PostIdentity({person,stamp}:{person?:EliseoUser|null;stamp?:any}){
-  const p=usePlums(),name=person?.username||t('plums.member');
+  const p=usePlums(),name=person?.socialName||person?.username||t('plums.member');
   return <View style={ui.row}>
     <Avatar name={name} uri={person?.avatar} size={42}/>
     <View style={{flex:1,gap:2}}>
       <Text numberOfLines={1} style={{color:p.text,fontWeight:'700',fontSize:16}}>{name}</Text>
-      <Text numberOfLines={1} style={[ui.hint,{color:p.muted}]}>{[person?.institutionTag,postTime(stamp)].filter(Boolean).join(' · ')}</Text>
+      <Text numberOfLines={1} style={[ui.hint,{color:p.muted}]}>{[person?.socialName?'@'+person.username:'',person?.institutionTag,postTime(stamp)].filter(Boolean).join(' · ')}</Text>
     </View>
   </View>;
 }
@@ -124,7 +124,7 @@ export function PostBody({post,preview,active}:{post:EliseoMediaPost;preview?:bo
     <Embeds text={post.text} active={active}/>
   </>;
 }
-function Comments({post,items}:{post:EliseoMediaPost;items:EliseoComment[]}){
+export function Comments({post,items}:{post:EliseoMediaPost;items:EliseoComment[]}){
   const uid=auth.currentUser?.uid||'',p=usePlums();
   const [draft,setDraft]=useState(''),[busy,setBusy]=useState(false);
   const people=usePeople(items.map(x=>x.authorId));
@@ -138,7 +138,7 @@ function Comments({post,items}:{post:EliseoMediaPost;items:EliseoComment[]}){
     {items.map(item=><View key={item.id} style={[ui.row,{alignItems:'flex-start'}]}>
       <UserProfileTrigger uid={item.authorId}><Avatar size={31} name={people[item.authorId]?.username||'P'} uri={people[item.authorId]?.avatar}/></UserProfileTrigger>
       <View style={ui.fill}>
-        <Text style={{fontWeight:'700',color:p.text}}>{people[item.authorId]?.username||t('plums.member')}</Text>
+        <Text style={{fontWeight:'700',color:p.text}}>{people[item.authorId]?.socialName||people[item.authorId]?.username||t('plums.member')}</Text>
         <Text style={[ui.body,{color:p.textSoft}]}>{item.text}</Text>
       </View>
       {uid===item.authorId&&<IconButton plain label={t('common.delete')} icon={Trash2} onPress={()=>
@@ -152,10 +152,12 @@ function Comments({post,items}:{post:EliseoMediaPost;items:EliseoComment[]}){
     </View>
   </View>;
 }
-export function PostCard({post,authors,active}:{post:EliseoMediaPost;authors:Record<string,EliseoUser>;active:boolean}) {
+export function PostCard({post,authors,active,detail,onComments}:{detail?:boolean;onComments?:()=>void;post:EliseoMediaPost;authors:Record<string,EliseoUser>;active:boolean}) {
   const p=usePlums(),uid=auth.currentUser?.uid||'',owner=post.repostAuthorId||post.authorId;
   const [likes,setLikes]=useState(0),[liked,setLiked]=useState(false),[shares,setShares]=useState(0);
-  const [comments,setComments]=useState<EliseoComment[]>([]),[open,setOpen]=useState(false);
+  const [comments,setComments]=useState<EliseoComment[]>([]);
+  const nav=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const openPost=(comments=false)=>nav.navigate('Thread',{postId:post.id,comments});
   const [waiting,setWaiting]=useState(false);
   useEffect(()=>{
     if(!uid||!active)return;
@@ -179,14 +181,14 @@ export function PostCard({post,authors,active}:{post:EliseoMediaPost;authors:Rec
           text:t('common.delete'),style:'destructive',onPress:()=>void run(()=>deletePost(post.id,uid))}])}>
         <Trash2 size={17} color={p.muted}/></Pressable>}
     </View>
-    <PostBody post={post} active={active}/>
+    {detail?<PostBody post={post} active={active}/>:<Pressable accessible={false} onPress={()=>openPost()}><PostBody post={post} active={active}/></Pressable>}
     <View style={[ui.row,{justifyContent:'space-between',paddingHorizontal:4,minHeight:37}]}>
       <Pressable hitSlop={9} style={ui.row} disabled={waiting} accessibilityRole="button" accessibilityState={{selected:liked}}
         accessibilityLabel={t('plums.like')} onPress={()=>run(()=>togglePostLike(post.id,uid))}>
         <Heart color={heart} fill={liked?heart:'transparent'} size={20}/><Text style={{color:heart}}>{likes}</Text>
       </Pressable>
-      <Pressable hitSlop={9} style={ui.row} accessibilityLabel={t('plums.comments')} onPress={()=>setOpen(v=>!v)}>
-        <MessageCircle color={open?p.accent:p.muted} size={20}/><Text style={{color:p.muted}}>{comments.length}</Text>
+      <Pressable hitSlop={9} style={ui.row} accessibilityLabel={t('plums.comments')} onPress={()=>onComments?onComments():openPost(true)}>
+        <MessageCircle color={p.muted} size={20}/><Text style={{color:p.muted}}>{comments.length}</Text>
       </Pressable>
       {!post.richPost&&<Pressable hitSlop={9} style={ui.row} accessibilityLabel={t('plums.repost')} disabled={waiting}
         onPress={()=>Alert.alert(t('plums.repostQuestion'),undefined,[{text:t('common.cancel')},{text:t('plums.repost'),
@@ -198,6 +200,6 @@ export function PostCard({post,authors,active}:{post:EliseoMediaPost;authors:Rec
         <Share2 size={19} color={p.muted}/>
       </Pressable>
     </View>
-    {open&&<Comments post={post} items={comments}/>}
+
   </View>;
 }

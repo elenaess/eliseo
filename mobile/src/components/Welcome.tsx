@@ -1,5 +1,5 @@
 import React from 'react';
-import {Animated,View,Pressable,Image,ScrollView,StyleSheet,Text as Title} from 'react-native';
+import {Animated,View,Pressable,Image,ScrollView,StyleSheet} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Text} from './Typography';
@@ -12,19 +12,25 @@ export function Welcome({google,email,signup,busy,error}:{google:()=>void;email:
  const safe=useSafeAreaInsets(),still=useStill(),v=React.useRef(new Animated.Value(0)).current,[page,set]=React.useState(0);
  React.useEffect(()=>{if(still)return;const id=setInterval(()=>set(x=>(x+1)%3),6200);return ()=>clearInterval(id)},[still]);
  React.useEffect(()=>{v.setValue(0);const a=Animated.timing(v,{toValue:1,duration:still?0:1100,useNativeDriver:true});a.start();return ()=>a.stop()},[page,still,v]);
- return <View style={{flex:1,backgroundColor:'#100F16'}}>
- <Image source={slides[(page+2)%3]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} resizeMode="cover" accessible={false}/>
- <Animated.Image source={slides[page]} accessible={false} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:v,transform:[{scale:v.interpolate({inputRange:[0,1],outputRange:[1.045,1]})}]}]}/>
- <LinearGradient colors={['#1511234D','#1A102934','#100F16E0','#100F16']} locations={[0,.35,.68,.96]} style={StyleSheet.absoluteFill}/>
+ return <View style={{flex:1,backgroundColor:'#0B1518'}}>
+ <Image source={slides[(page+2)%3]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} resizeMethod="resize" resizeMode="cover" accessible={false}/>
+ <Animated.Image source={slides[page]} accessible={false} resizeMethod="resize" resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:v,transform:[{scale:v.interpolate({inputRange:[0,1],outputRange:[1.045,1]})}]}]}/>
+ <LinearGradient colors={['#0D191C4D','#11222634','#0B1518E0','#0B1518']} locations={[0,.35,.68,.96]} style={StyleSheet.absoluteFill}/>
  <ScrollView contentContainerStyle={{flexGrow:1,alignItems:'center',paddingTop:safe.top+32,paddingBottom:safe.bottom+20,paddingHorizontal:24}}>
- <View accessible accessibilityLabel="Plums" style={[ui.center,{flex:1,minHeight:170}]}><LogoMark size={112} style={{tintColor:'white'}}/></View>
+ <View accessible accessibilityLabel="Plums" style={[ui.center,{flex:1,minHeight:170,width:"100%"}]}><LogoMark size={112} style={{tintColor:'white'}}/></View>
  <View style={{width:'100%',maxWidth:420,gap:12}}>
- <Title style={{fontFamily:'serif',textAlign:'center',fontSize:33,lineHeight:39,color:'#FFFBFA',letterSpacing:-.8}}>Sua vida acadêmica,{'\n'}em boa companhia.</Title>
- <View style={[ui.row,ui.center,{gap:5,marginBottom:18,marginTop:6}]}>{slides.map((_,i)=><View key={i} style={{width:i===page?19:5,height:5,borderRadius:4,backgroundColor:i===page?'#fff':'#FFFFFF66'}}/>)}</View>
+ <Text style={{fontWeight:'700',textAlign:'center',fontSize:29,lineHeight:34,color:'#FFFBFA',letterSpacing:-.8}}>Sua vida acadêmica,{'\n'}em boa companhia.</Text>
+ <View style={[ui.row,ui.center,{gap:5,marginBottom:18,marginTop:6}]}>{slides.map((_,i)=><SlideBar key={i} active={page===i} still={still}/>)}</View>
  {!!error&&<Text accessibilityLiveRegion="polite" style={{color:'#FFBBCC',textAlign:'center'}}>{error}</Text>}
- <Pressable accessibilityRole="button" disabled={busy} onPress={google} style={({pressed})=>[ui.button,{backgroundColor:pressed?'#DCD6EF':'white',minHeight:54}]}>
+ <Pressable accessibilityRole="button" disabled={busy} onPress={google} style={({pressed})=>[ui.button,{backgroundColor:pressed?'#CEE6DF':'white',minHeight:54}]}>
  {busy?<Orbit/>:<Image source={require('../assets/google-g.png')} style={{width:20,height:20}}/>}<Text style={{fontWeight:'700',fontSize:16,color:'#15121D'}}>{t('auth.continueGoogle')}</Text></Pressable>
  <Pressable accessibilityRole="button" disabled={busy} onPress={email} style={[ui.button,{borderWidth:1,borderColor:'#FFFFFF66',minHeight:54}]}><Text style={{color:'white',fontWeight:'700',fontSize:16}}>Entrar com e-mail e senha</Text></Pressable>
- <Pressable accessibilityRole="button" disabled={busy} onPress={signup} style={ui.button}><Text style={{color:'#E0C9FF',fontWeight:'700',fontSize:15}}>{t('auth.createAccount')}</Text></Pressable>
+ <Pressable accessibilityRole="button" disabled={busy} onPress={signup} style={ui.button}><Text style={{color:'#B6F0E3',fontWeight:'700',fontSize:15}}>{t('auth.createAccount')}</Text></Pressable>
  </View></ScrollView></View>
+}
+
+function SlideBar({active,still}:{active:boolean;still:boolean}){
+ const v=React.useRef(new Animated.Value(active?1:0)).current;
+ React.useEffect(()=>{const a=Animated.timing(v,{toValue:active?1:0,duration:still?0:280,useNativeDriver:false});a.start();return ()=>a.stop()},[v,active,still]);
+ return <Animated.View style={{height:4,borderRadius:3,backgroundColor:'white',opacity:v.interpolate({inputRange:[0,1],outputRange:[.4,1]}),width:v.interpolate({inputRange:[0,1],outputRange:[6,26]})}}/>
 }

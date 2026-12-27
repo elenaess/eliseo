@@ -8,7 +8,7 @@ import React, {
 
 import {useRef} from 'react';
 
-import {FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View} from 'react-native';
+import {Pressable,FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -25,9 +25,7 @@ import {
   X,
 } from 'lucide-react-native';
 
-import Animated, {
-  FadeInUp,
-} from 'react-native-reanimated';
+
 
 import {
   useSafeAreaInsets,
@@ -49,9 +47,7 @@ import {
   UserProfileTrigger,
 } from '../components/UserProfileTrigger';
 
-import {
-  NativePressable,
-} from '../components/NativePressable';
+
 
 
 import {
@@ -146,7 +142,25 @@ function formatTime(
   );
 }
 
-export function ChatScreen({
+class ChatBoundary extends React.Component<React.PropsWithChildren<{back:()=>void}>>{
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ componentDidCatch(error:Error){console.warn('[Plums chat]',error.name,error.stack?.split('\n').slice(1,4))}
+ render(){return this.state.failed?<View style={[ui.fill,ui.center,{backgroundColor:colors.bg,gap:18}]}>
+  <Text style={{color:colors.text}}>Não foi possível abrir a conversa.</Text>
+  <Pressable onPress={this.props.back} style={ui.button}><Text style={{color:colors.blue}}>Voltar às conversas</Text></Pressable>
+ </View>:this.props.children}
+}
+export function ChatScreen(props:Props){
+ const {conversationId,channelId,serverId}=props.route.params;
+ const valid=(v?:string)=>typeof v==='string'&&v.length>0&&!v.includes('/');
+ const ok=serverId||channelId?valid(serverId)&&valid(channelId):valid(conversationId);
+ const back=()=>props.navigation.goBack();
+ return <ChatBoundary key={channelId||conversationId} back={back}>
+  {ok?<Conversation {...props}/>:<Pressable style={[ui.fill,ui.center]} onPress={back}><Text style={{color:colors.blue}}>Conversa indisponível. Voltar</Text></Pressable>}
+ </ChatBoundary>
+}
+function Conversation({
   navigation,
   route,
 }: Props) {
@@ -345,9 +359,7 @@ export function ChatScreen({
             incoming,
           );
 
-          if (
-            currentUid
-          ) {
+          if (currentUid && incoming.length && incoming[incoming.length-1].senderId!==currentUid) {
             markConversationRead(
               conversationId,
               currentUid,
@@ -421,9 +433,7 @@ export function ChatScreen({
               ids.map(
                 async uid => [
                   uid,
-                  await getUserById(
-                    uid,
-                  ),
+                  await getUserById(uid).catch(()=>null),
                 ] as const,
               ),
             );
@@ -776,17 +786,17 @@ export function ChatScreen({
   useI18nVersion();
   const p=usePlums();
   const styles=React.useMemo(()=>makeStyles(p),[p]);
-  const name=isChannel?route.params.name:otherUser?.username||route.params.name;
+  const name=isChannel?route.params.name:otherUser?.socialName||otherUser?.username||route.params.name;
   const subtitle=callPresence?.active?t('plums.inCall')+' · '+callPresence.participants.length:
     isChannel?t('plums.channel'):t('plums.dm');
   return (<KeyboardAvoidingView style={{flex:1,backgroundColor:p.bg}} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <Aurora height={insets.top+156}/>
+    {isChannel?<View style={{position:'absolute',top:0,left:0,right:0,height:insets.top+73,backgroundColor:p.panel,borderBottomColor:p.border,borderBottomWidth:1}}/>:<Aurora height={insets.top+148}/>}
     <View style={[ui.row,{paddingTop:insets.top+9,paddingHorizontal:10,paddingBottom:16,gap:5}]}>
       <IconButton plain label={t('common.back')} icon={ArrowLeft} onPress={()=>navigation.goBack()}/>
       <UserProfileTrigger style={[ui.row,{flex:1,gap:9}]} uid={isChannel?'':otherUid||''}>
-        <Avatar name={isChannel?'#':name} uri={otherUser?.avatar} size={39}/>
+        {isChannel?<View style={[ui.center,{width:40,height:40,borderRadius:13,backgroundColor:p.light?'#F9EACE':'#493A29'}]}><Text style={{fontWeight:'700',fontSize:24,color:p.light?'#81531A':'#FFCF89'}}>#</Text></View>:<Avatar name={name} uri={otherUser?.avatar} size={40}/>}
         <View style={{flex:1,gap:3}}>
-          <Text numberOfLines={1} style={[ui.heading,{color:p.text}]}>{name}</Text>
+          <Text numberOfLines={1} style={[ui.heading,{color:p.text}]}>{isChannel?name.replace(/^#\s*/,''):name}</Text>
           <Text numberOfLines={1} style={{fontSize:12,color:p.textSoft}}>{subtitle}</Text>
         </View>
       </UserProfileTrigger>
@@ -794,6 +804,7 @@ export function ChatScreen({
       <IconButton icon={Video} label={t('plums.videoCall')} onPress={()=>openCall(true)}/>
     </View>
       <FlatList
+        initialNumToRender={12} maxToRenderPerBatch={8} windowSize={7}
         ref={
           messageListRef
         }
@@ -877,26 +888,18 @@ export function ChatScreen({
           const authorName =
             mine
               ? 'Você'
-              : author
-                  ?.username ||
+              : author?.socialName || author?.username ||
                 route.params
                   .name;
 
           return (
-            <Animated.View
-              entering={
-                FadeInUp.duration(
-                  180,
-                )
-              }
-              style={[
+            <View style={[
                 styles.messageRow,
 
-                mine &&
-                  styles.messageRowMine,
+                isChannel?{maxWidth:'100%',alignItems:'flex-start',paddingVertical:8,gap:12}:mine&&styles.messageRowMine,
               ]}
             >
-              {!mine && (
+              {(isChannel||!mine) && (
                 <UserProfileTrigger uid={item.senderId}>
                   {/* ELISEO_CHAT_PROFILE_TRIGGER */}
                   <Avatar
@@ -921,12 +924,12 @@ export function ChatScreen({
                 style={[
                   styles.bubble,
 
-                  mine
+                  isChannel?{flex:1,paddingTop:0,paddingHorizontal:0,borderRadius:0}:mine
                     ? styles.bubbleMine
                     : styles.bubbleOther,
                 ]}
               >
-                {!mine && (
+                {(isChannel||!mine) && (
                   <Text
                     style={
                       styles.author
@@ -939,7 +942,7 @@ export function ChatScreen({
                 {!!item.text && (
                   <Text
                     style={
-                      [styles.messageText,mine&&{color:'#FFFFFF'}]
+                      [styles.messageText,!isChannel&&mine&&{color:'#FFFFFF'}]
                     }
                   >
                     {item.text}
@@ -960,7 +963,7 @@ export function ChatScreen({
 
                 <Text
                   style={
-                    [styles.messageTime,mine&&{color:'#E8DAFF'}]
+                    [styles.messageTime,!isChannel&&mine&&{color:'#C7F4EF'}]
                   }
                 >
                   {formatTime(
@@ -968,7 +971,7 @@ export function ChatScreen({
                   )}
                 </Text>
               </View>
-            </Animated.View>
+            </View>
           );
         }}
       />
@@ -1002,8 +1005,8 @@ export function ChatScreen({
               }
             />
 
-            <NativePressable
-              haptic
+            <Pressable
+
               disabled={
                 sending
               }
@@ -1028,7 +1031,7 @@ export function ChatScreen({
                   }
                 />
               </View>
-            </NativePressable>
+            </Pressable>
           </View>
         )}
 
@@ -1048,8 +1051,8 @@ export function ChatScreen({
             styles.composer
           }
         >
-          <NativePressable
-            haptic
+          <Pressable
+
             disabled={
               sending
             }
@@ -1072,10 +1075,10 @@ export function ChatScreen({
                 }
               />
             </View>
-          </NativePressable>
+          </Pressable>
 
-          <NativePressable
-            haptic
+          <Pressable
+
             disabled={
               sending ||
               !pixContext
@@ -1103,7 +1106,7 @@ export function ChatScreen({
                 }
               />
             </View>
-          </NativePressable>
+          </Pressable>
 
           <TextInput
             onFocus={() => {
@@ -1134,8 +1137,8 @@ export function ChatScreen({
             }
           />
 
-          <NativePressable
-            haptic
+          <Pressable
+
             disabled={
               sending ||
               (!text.trim() &&
@@ -1160,11 +1163,11 @@ export function ChatScreen({
                 }
               />
             </View>
-          </NativePressable>
+          </Pressable>
         </View>
       </View>
 
-      {pixContext && (
+      {pixOpen && pixContext && (
         <PixPanel
           visible={
             pixOpen
@@ -1235,7 +1238,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
         7,
 
       borderRadius:
-        17,
+        21,
     },
 
     bubbleMine: {

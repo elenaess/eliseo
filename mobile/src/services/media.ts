@@ -118,32 +118,7 @@ export function listenToMediaPosts(
             const data =
               postDoc.data();
 
-            return {
-              richPost: readRecoveredRichPost(data),
-              id:
-                postDoc.id,
-              authorId:
-                data?.authorId ??
-                '',
-              text:
-                data?.text ??
-                '',
-              createdAt:
-                data?.createdAt ??
-                null,
-              repostOf:
-                data?.repostOf ??
-                null,
-              repostAuthorId:
-                data?.repostAuthorId ??
-                null,
-              imageUrl:
-                data?.imageUrl ?? data?.mediaUrl ??
-                '',
-              imageKey:
-                data?.imageKey ??
-                '',
-            };
+            return readPost(postDoc.id,data);
           },
         ),
       );
@@ -238,18 +213,12 @@ export function listenToMediaMessages(
             return {
               id:
                 messageDoc.id,
-              senderId:
-                data?.senderId ??
-                '',
-              text:
-                data?.text ??
-                '',
+              senderId: typeof data?.senderId==='string'?data.senderId:'',
+              text: typeof data?.text==='string'?data.text:'',
               createdAt:
                 data?.createdAt ??
                 null,
-              mediaUrl:
-                data?.mediaUrl ??
-                '',
+              mediaUrl: typeof data?.mediaUrl==='string'?data.mediaUrl:'',
               mediaType:
                 data?.mediaType ??
                 undefined,
@@ -303,18 +272,12 @@ export function listenToMediaChannelMessages(
             return {
               id:
                 messageDoc.id,
-              senderId:
-                data?.senderId ??
-                '',
-              text:
-                data?.text ??
-                '',
+              senderId: typeof data?.senderId==='string'?data.senderId:'',
+              text: typeof data?.text==='string'?data.text:'',
               createdAt:
                 data?.createdAt ??
                 null,
-              mediaUrl:
-                data?.mediaUrl ??
-                '',
+              mediaUrl: typeof data?.mediaUrl==='string'?data.mediaUrl:'',
               mediaType:
                 data?.mediaType ??
                 undefined,
@@ -486,4 +449,34 @@ export async function updateProfileAvatar(
         serverTimestamp(),
     },
   );
+}
+
+function readPost(id:string,data:Record<string,any>):EliseoMediaPost{
+            return {
+              richPost: readRecoveredRichPost(data),
+              id:
+                id,
+              authorId:
+                data?.authorId ??
+                '',
+              text: typeof data?.text==='string'?data.text:'',
+              createdAt:
+                data?.createdAt ??
+                null,
+              repostOf:
+                data?.repostOf ??
+                null,
+              repostAuthorId:
+                data?.repostAuthorId ??
+                null,
+              imageUrl:
+                data?.imageUrl ?? data?.mediaUrl ??
+                '',
+              imageKey:
+                data?.imageKey ??
+                '',
+            };
+}
+export function listenToPost(id:string, callback:(post:EliseoMediaPost|null)=>void){
+ return onSnapshot(doc(db,'posts',id),snap=>callback(snap.exists()?readPost(id,snap.data()):null),()=>callback(null));
 }
