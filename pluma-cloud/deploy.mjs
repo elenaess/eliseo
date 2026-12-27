@@ -10,7 +10,7 @@ const nonce = randomUUID();
 const origin = 'https://pluma-plums.eliseeo.workers.dev';
 
 async function deploy(){
-  const mode = await checkCloud(id,token);
+  const mode = process.argv[2] === '--device' ? 'Login pelo navegador' : await checkCloud(id,token);
   const fallback = mode === 'scripts-only';
   if(fallback) {
     console.log('Scripts acessíveis. Consulta geral bloqueada. Verifique o endereço em Workers & Pages.');

@@ -9,19 +9,26 @@ fi
 npm install --no-fund --no-audit
 export PATH="$PWD/node_modules/.bin:$PATH"
 node --test test.mjs
-if [[ ${1:-} != --cloud-only ]]; then
+if [[ ${1:-} != --cloud-only && ${1:-} != --device ]]; then
  firebase login --no-localhost
  node publish.cjs
 fi
 if [[ ${1:-} == --rules-only ]]; then exit 0; fi
 read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
 [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
+export CLOUDFLARE_ACCOUNT_ID
+if [[ ${1:-} == --device ]]; then
+  unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
+  wrangler login --device --browser=false
+  node deploy.mjs --device
+else
 read -rsp 'Token Cloudflare (oculto, cole uma vez e pressione Enter): ' CLOUDFLARE_API_TOKEN; echo
 echo "Token recebido (${#CLOUDFLARE_API_TOKEN} caracteres)."
-export CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+export CLOUDFLARE_API_TOKEN
 read -rp "Subdomínio da conta em Workers & Pages (ex. eliseeo.workers.dev): " PLUMA_CONFIRMED_HOST
 export PLUMA_CONFIRMED_HOST
 node deploy.mjs
+fi
 read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible
 for name in GROQ_API_KEY GEMINI_API_KEY MISTRAL_API_KEY; do
  if [[ "$visible" == [sS] ]]; then read -rp "$name: " key; else read -rsp "$name: " key; echo; fi
