@@ -25,7 +25,7 @@ export function PlumaSettings({
     [busy, wait] = useState(false);
   const valid =
     !providers.some((n) => keys[n]) ||
-    (mode === 'Fusão' ? providers.filter((n) => keys[n]).length >= 2 : !!keys[mode]);
+    !!keys[mode];
   async function load() {
     wait(true);
     warn('');
@@ -73,12 +73,10 @@ export function PlumaSettings({
         contentContainerStyle={[ui.section, {paddingBottom: 52}]}
       >
         <Text style={[ui.body, {color: p.muted}]}>
-          O modo online envia a pergunta e até duas trocas anteriores ao serviço escolhido. Na Fusão,
-          todos os serviços com chave recebem esse contexto e um deles compara as respostas. Até quatro
-          chamadas por pergunta, sujeitas a cotas e cobranças.
+          O modo online envia a pergunta e até duas trocas anteriores ao serviço escolhido.
         </Text>
         <View style={[ui.row, {flexWrap: 'wrap'}]}>
-          {([...providers, 'Fusão'] as const).map((n) => (
+          {providers.map((n) => (
             <Pressable
               key={n}
               accessibilityRole="radio"
@@ -127,9 +125,7 @@ export function PlumaSettings({
         ))}
         {!valid && (
           <Text style={{color: p.muted}}>
-            {mode === 'Fusão'
-              ? 'Adicione pelo menos duas chaves.'
-              : 'Adicione a chave do serviço escolhido.'}
+            Adicione a chave do serviço escolhido.
           </Text>
         )}
         {!!error && <Text style={{color: p.danger}}>{error}</Text>}

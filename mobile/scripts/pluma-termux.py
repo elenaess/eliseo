@@ -17,7 +17,7 @@ if visible:
 read_key = input if visible else getpass.getpass
 path = Path.home() / 'pluma.json'
 keys = {}
-for name in ('Groq','Gemini','Mistral'):
+for name in ('Groq','Gemini'):
     key = read_key(name+' (Enter para pular): ').strip()
     if key:
         if not re.fullmatch(r'[-A-Za-z0-9_.]{12,512}',key):

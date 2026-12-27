@@ -28,17 +28,16 @@ if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
       wrangler login --device --browser=false
     fi
     secrets=$(wrangler secret list)
-    if ! grep -qw MISTRAL_API_KEY <<< "$secrets"; then
-      echo 'MISTRAL_API_KEY ausente. Cadastre a chave apenas no prompt protegido do Wrangler.'
-      wrangler secret put MISTRAL_API_KEY
-    fi
+    for name in GROQ_API_KEY GEMINI_API_KEY; do
+      if ! grep -qw "$name" <<< "$secrets"; then wrangler secret put "$name"; fi
+    done
     unset secrets
   else
     wrangler login --device --browser=false
   fi
   node deploy.mjs --device
   if [[ ${1:-} == --refresh ]]; then
-    echo 'Agora teste o Mistral Large 4 no Plums.'
+    echo 'Agora teste GPT e Gemini no Plums.'
     exit 0
   fi
 else
@@ -50,14 +49,14 @@ export PLUMA_CONFIRMED_HOST
 node deploy.mjs
 fi
 read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible
-for name in GROQ_API_KEY GEMINI_API_KEY MISTRAL_API_KEY; do
+for name in GROQ_API_KEY GEMINI_API_KEY; do
  if [[ "$visible" == [sS] ]]; then read -rp "$name: " key; else read -rsp "$name: " key; echo; fi
  [[ "$key" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida';exit 1; }
  printf -v "$name" '%s' "$key"
 done
 unset key
-printf '%s\n' "$GROQ_API_KEY" "$GEMINI_API_KEY" "$MISTRAL_API_KEY" | node -e 'const [GROQ_API_KEY,GEMINI_API_KEY,MISTRAL_API_KEY]=require("fs").readFileSync(0,"utf8").split("\n");process.stdout.write(JSON.stringify({GROQ_API_KEY,GEMINI_API_KEY,MISTRAL_API_KEY}))' | wrangler secret bulk
-unset GROQ_API_KEY GEMINI_API_KEY MISTRAL_API_KEY CLOUDFLARE_API_TOKEN
+printf '%s\n' "$GROQ_API_KEY" "$GEMINI_API_KEY" | node -e 'const [GROQ_API_KEY,GEMINI_API_KEY]=require("fs").readFileSync(0,"utf8").split("\n");process.stdout.write(JSON.stringify({GROQ_API_KEY,GEMINI_API_KEY}))' | wrangler secret bulk
+unset GROQ_API_KEY GEMINI_API_KEY CLOUDFLARE_API_TOKEN
 node --input-type=module <<'JS'
 for(let i=0;i<8;i++){
  const r=await fetch('https://pluma-plums.eliseeo.workers.dev/chat',{method:'POST'}).catch(()=>null);

@@ -32,12 +32,10 @@ import {Header, IconButton, ui, usePlums, Action} from '../components/Plums';
 import {Text, TextInput} from '../components/Typography';
 import {Orbit} from '../components/Motion';
 type Saved = {id: string; turns: Turn[]; mode: Mode};
-const modes: Mode[] = [...providers, 'Fusão'];
+const modes: Mode[] = [...providers];
 const labels: Record<Mode, string> = {
   Groq: 'GPT-OSS 120B',
   Gemini: 'Gemini Flash',
-  Mistral: 'Mistral Large 4',
-  Fusão: 'Fusão',
 };
 export function NanoScreen() {
   const [uid, set] = useState(auth.currentUser?.uid);
@@ -193,7 +191,7 @@ function Chat({uid}: {uid: string}) {
             ))}
             <Text style={[ui.hint, {color: p.muted, marginTop: 10}]}>
               Conversas salvas na sua conta. A pergunta e o contexto recente são enviados{' '}
-              {mode === 'Fusão' ? 'aos três provedores' : mode === 'Gemini' ? 'ao Google' : 'à ' + mode}.
+              {mode === 'Gemini' ? 'ao Google' : 'à ' + mode}.
             </Text>
           </View>
         )}
@@ -221,7 +219,7 @@ function Chat({uid}: {uid: string}) {
               <>
                 <PlumaAnswer text={t.answer} />
                 <View style={[ui.row, {marginTop: -6}]}>
-                  <Text style={[ui.hint, {color: p.muted}]}>{t.source}</Text>
+                  <Text style={[ui.hint, {color: p.muted}]}>{t.source==='Groq'?labels.Groq:t.source}</Text>
                   <IconButton
                     icon={Share2}
                     plain
@@ -323,7 +321,7 @@ function Chat({uid}: {uid: string}) {
                 <View style={ui.fill}>
                   <Text style={[ui.heading, {color: p.text}]}>{labels[m]}</Text>
                   <Text style={[ui.hint, {color: p.muted}]}>
-                    {m === 'Fusão' ? 'Compara Groq, Gemini e Mistral' : m + ' · ' + models[m]}
+                    {m + ' · ' + models[m]}
                   </Text>
                 </View>
                 {mode === m && <Check color={p.accent} />}

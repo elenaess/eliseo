@@ -35,15 +35,15 @@ export function handler(authenticate, consult) {
     }
     const {mode, question, past = []} = data || {};
     if (
-      !['Groq', 'Gemini', 'Mistral', 'Fusão'].includes(mode) ||
+      !['Groq', 'Gemini'].includes(mode) ||
       !valid(question, 1500) ||
       !Array.isArray(past) ||
       past.length > 2 ||
       past.some((t) => !valid(t?.question, 1500) || !valid(t?.answer, 3200))
     )
       return fail(400);
-    const keys = {Groq: env.GROQ_API_KEY, Mistral: env.MISTRAL_API_KEY, Gemini: env.GEMINI_API_KEY};
-    if (mode === 'Fusão' ? Object.values(keys).filter(Boolean).length < 2 : !keys[mode])
+    const keys = {Groq: env.GROQ_API_KEY, Gemini: env.GEMINI_API_KEY};
+    if (!keys[mode])
       return fail(503);
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
@@ -52,15 +52,6 @@ export function handler(authenticate, consult) {
     } catch (error) {
       const message = String(error?.message || '');
       if (message.includes(' · 429 · ')) return fail(429);
-      if (mode === 'Mistral') {
-        const reason = message.split(' · ')[1] || '';
-        const code = ['401','403'].includes(reason) ? 'provider_access'
-          : ['400','404','422'].includes(reason) ? 'provider_model'
-          : reason.startsWith('Tempo esgotado') ? 'provider_timeout'
-          : reason.startsWith('Resposta vazia') ? 'provider_empty'
-          : 'provider_unavailable';
-        return Response.json({code}, {status:502,headers:{'Cache-Control':'no-store'}});
-      }
       return fail(502);
     }
   };

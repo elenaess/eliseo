@@ -7,9 +7,10 @@ export async function readConfig(uid: string): Promise<Config> {
   const value = await Keychain.getGenericPassword(service(uid));
   if (!value) return {mode: 'Groq', keys: {}};
   const data = JSON.parse(value.password);
-  const keys = data.keys || {};
+  const keys: Config["keys"] = {};
+  for(const name of providers) if(data.keys?.[name]) keys[name]=data.keys[name];
   const mode =
-    providers.includes(data.mode) || data.mode === 'Fusão'
+    providers.includes(data.mode)
       ? data.mode
       : providers.find((n) => keys[n]) || 'Groq';
   return {mode, keys};

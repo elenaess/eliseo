@@ -90,8 +90,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Rebuild the same Android release after the cancelled build.
-        versionCode 44
-        versionName "0.2.0-alpha-plums.44"
+        versionCode 45
+        versionName "0.2.0-alpha-plums.45"
     }
     signingConfigs {
         debug {

@@ -31,7 +31,8 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
   assert.equal((await req({mode: 'toString'})).status, 400);
   assert.equal((await req({question: 'a'.repeat(55000)})).status, 413);
   assert.equal((await req({past: [{question: 'a', answer: 'a'.repeat(3201)}]})).status, 400);
-  assert.equal((await req({mode: 'Fusão'})).status, 503);
+  assert.equal((await req({mode: 'Fusão'})).status, 400);
+  assert.equal((await req({mode:'Mistral'})).status,400);
   assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
 });
 test('Rules preserve other matches and work with a renamed database variable', () => {
@@ -55,13 +56,4 @@ test('Cloudflare preflight distinguishes wrong domain, scope and invalid token w
   await assert.rejects(check([403],[403],[200,{status:'active'}]),/ativo/);
   assert.equal(await check([403],[200,[]]),'scripts-only');
   await assert.rejects(check([401],[401]),e=>e.message.includes('falhou')&&!e.message.includes('private-test-value'));
-});
-
-test('Mistral diagnostics never include provider error details or API credentials',async()=>{
-  for (const [reason,status,code] of [['401',502,'provider_access'],['403',502,'provider_access'],['422',502,'provider_model'],['Tempo esgotado.',502,'provider_timeout'],['Resposta vazia.',502,'provider_empty'],['429',429,null]]){
-    const send=handler(async()=> 'uid',async()=>{throw Error('Mistral · '+reason+' · secret')});
-    const res=await send(new Request('https://test/chat',{method:'POST',headers:{Authorization:'Bearer good','Content-Type':'application/json'},body:JSON.stringify({mode:'Mistral',question:'Oi'})}),{...env,MISTRAL_API_KEY:'mock'});
-    assert.equal(res.status,status);
-    assert.equal(await res.text(),code?JSON.stringify({code}):'');
-  }
 });
