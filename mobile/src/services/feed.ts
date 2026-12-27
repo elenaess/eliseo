@@ -313,7 +313,7 @@ export async function togglePostLike(
   );
 }
 
-export function listenToPostLikes(
+function watchLikes(
   postId: string,
   currentUid: string,
   callback: (
@@ -385,7 +385,7 @@ export async function createComment(
   );
 }
 
-export function listenToComments(
+function watchComments(
   postId: string,
   callback: (
     comments:
@@ -482,4 +482,39 @@ export async function deleteComment(
   await deleteDoc(
     commentRef,
   );
+}
+
+// Share the same Firestore listener between ranking, cards and open threads.
+function share<T extends unknown[]>(){
+  type Notify=(...values:T)=>void;
+  type Entry={listeners:Set<Notify>;latest?:T;stop:()=>void};
+  const entries=new Map<string,Entry>();
+  return (key:string,subscribe:(notify:Notify)=>()=>void,callback:Notify)=>{
+    let current=entries.get(key);
+    if(!current){
+      const entry:Entry={listeners:new Set(),stop:()=>{}};
+      entry.stop=subscribe((...values)=>{
+        entry.latest=values;
+        entry.listeners.forEach(listener=>listener(...values));
+      });
+      entries.set(key,entry);
+      current=entry;
+    }
+    const active=current;
+    const listener:Notify=(...values)=>callback(...values);
+    active.listeners.add(listener);
+    if(active.latest)listener(...active.latest);
+    return ()=>{
+      if(active.listeners.delete(listener)&&!active.listeners.size){
+        entries.delete(key);active.stop();
+      }
+    };
+  }
+}
+const likes=share<[number,boolean]>(),comments=share<[EliseoComment[]]>();
+export function listenToPostLikes(postId:string,uid:string,callback:(n:number,mine:boolean)=>void){
+  return likes(JSON.stringify([uid,postId]),notify=>watchLikes(postId,uid,notify),callback);
+}
+export function listenToComments(postId:string,callback:(items:EliseoComment[])=>void){
+  return comments(postId,notify=>watchComments(postId,notify),callback);
 }

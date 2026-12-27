@@ -1251,6 +1251,7 @@ export async function updateServerSettings(
    ========================================================= */
 
 export type EliseoChannel = {
+  type?: 'text'|'voice';
   id: string;
   name: string;
   createdBy: string;
@@ -1289,6 +1290,7 @@ export function listenToServerChannels(
             return {
               id:
                 channel.id,
+              type: data?.type==='voice'?'voice' as const:'text' as const,
 
               name:
                 data?.name ??
@@ -1316,6 +1318,7 @@ export async function createServerChannel(
   serverId: string,
   uid: string,
   name: string,
+  type:'text'|'voice'='text',
 ) {
   const cleanName =
     name.trim();
@@ -1377,7 +1380,7 @@ export async function createServerChannel(
       {
         name:
           cleanName,
-
+        ...(type==='voice'?{type}:{}),
         createdBy:
           uid,
 

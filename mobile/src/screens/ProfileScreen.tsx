@@ -378,13 +378,22 @@ export function ProfileScreen({
     return <View style={ui.fill}>
       <Header title={t('profile.account')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={()=>setAccount(false)}/>}/>
       <ScrollView contentContainerStyle={[ui.section,{paddingTop:4,paddingBottom:insets.bottom+24}]}>
+        <Pressable onPress={startEdit} style={[ui.row,{padding:17,borderRadius:24,backgroundColor:p.panel}]}>
+          <View style={ui.fill}>
+            <Text style={[ui.heading,{color:p.text}]}>{user.socialName||user.username}</Text>
+            <Text style={[ui.hint,{color:p.muted}]}>@{user.username}</Text>
+          </View>
+          <Pencil size={20} color={p.textSoft}/>
+        </Pressable>
         <ProfileStatusRow/>
-        <View style={[ui.card,{backgroundColor:p.panel,borderColor:p.border}]}>
-          {menu.map(([Icon,label,route],i)=><Pressable key={route} onPress={()=>navigation.navigate(route)}
-            style={({pressed})=>[ui.row,{paddingHorizontal:16,gap:14,minHeight:56,borderColor:p.border,borderTopWidth:i?1:0,backgroundColor:pressed?p.wash:p.panel}]}>
-            <Icon size={20} color={p.accent}/><Text style={[ui.fill,ui.body,{color:p.text}]}>{t(label)}</Text>
+        <View style={{gap:14}}>
+          {[menu.slice(0,3),menu.slice(3)].map((group,index)=><View key={index} style={{borderRadius:24,overflow:'hidden',backgroundColor:p.panel}}>
+          {group.map(([Icon,label,route],i)=><Pressable key={route} onPress={()=>navigation.navigate(route)}
+            style={({pressed})=>[ui.row,{paddingHorizontal:16,gap:14,minHeight:60,backgroundColor:pressed?p.wash:p.panel}]}>
+            <Icon size={20} color={p.textSoft}/><Text style={[ui.fill,ui.body,{color:p.text,fontSize:16,fontWeight:"700"}]}>{t(label)}</Text>
             <ChevronRight color={p.faint} size={18}/>
           </Pressable>)}
+        </View>)}
         </View>
         <Pressable onPress={exit} style={[ui.row,{justifyContent:'center',minHeight:54}]}>
           <LogOut size={18} color={p.danger}/><Text style={{fontWeight:'700',color:p.danger,fontSize:15}}>{t('profile.logout')}</Text>

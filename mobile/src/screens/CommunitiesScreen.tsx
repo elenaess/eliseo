@@ -2,12 +2,13 @@ import {ChevronRight,Plus,UsersRound,LogIn,X} from 'lucide-react-native';
 import {Header,SearchBox,Empty,Action,IconButton,ui,usePlums} from '../components/Plums';
 import {Avatar} from '../components/Avatar';
 import {t,useI18nVersion} from '../i18n';
+import {KeyboardSheet as Modal} from '../components/KeyboardSheet';
 import React, {
   useEffect,
   useState,
 } from 'react';
 
-import {Pressable, ActivityIndicator, FlatList, Modal, View} from 'react-native';
+import {Alert,Pressable, ActivityIndicator, FlatList,  View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -231,9 +232,8 @@ export function CommunitiesScreen({
   const p=usePlums(),[query,setQuery]=useState('');
   const data=servers.filter(s=>s.name.toLowerCase().includes(query.toLowerCase().trim()));
   return <View style={[ui.fill,{backgroundColor:p.bg}]}>
-    <Header title={t('navigation.communities')} actions={<>
-      <IconButton icon={LogIn} label={t('servers.joinServer')} onPress={openJoin}/>
-      <IconButton icon={Plus} label={t('servers.createServer')} active onPress={openCreate}/></>}>
+    <Header title={t('navigation.communities')} actions={<IconButton icon={Plus} label={t('navigation.communities')} active onPress={()=>Alert.alert(t('navigation.communities'),undefined,[
+        {text:t('servers.createServer'),onPress:openCreate},{text:t('servers.joinServer'),onPress:openJoin},{text:t('common.cancel'),style:'cancel'}])}/>}>
       <SearchBox value={query} onChange={setQuery} placeholder={t('plums.findCommunity')}/>
     </Header>
     {loading?<ActivityIndicator style={{margin:30}} color={p.accent}/>:

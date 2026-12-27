@@ -1,6 +1,6 @@
 import {usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
-import {Modal, StyleSheet, View} from 'react-native';
+import {Alert,Modal, StyleSheet, View} from 'react-native';
 import {Text} from './Typography';
 import {ChevronRight, CircleDot, X} from 'lucide-react-native';
 
@@ -43,7 +43,7 @@ export function ProfileStatusRow() {
       await updateUserStatus(uid, next);
       setStatus(next);
       setOpen(false);
-    } finally {
+    } catch {Alert.alert('Não foi possível alterar o status.')} finally {
       setSaving(false);
     }
   }
@@ -111,14 +111,14 @@ export function ProfileStatusRow() {
 }
 
 const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
-  row: {minHeight: 58, marginBottom: 9},
+  row: {minHeight: 70, marginBottom: 9},
   rowInner: {
-    minHeight: 58,
+    minHeight: 70,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
     gap: 12,
-    borderRadius: radii.lg,
+    borderRadius: 24,
     backgroundColor: colors.panel,
   },
   rowIcon: {
@@ -130,9 +130,9 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
     backgroundColor: colors.panel2,
   },
   labelWrap: {flex: 1, gap: 3},
-  rowLabel: {color: colors.text, fontSize: 13, fontWeight: '700'},
+  rowLabel: {color: colors.text, fontSize: 16, fontWeight: '700'},
   valueRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
-  value: {color: colors.muted, fontSize: 12},
+  value: {color: colors.muted, fontSize: 13},
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -148,11 +148,11 @@ const makeStyles = (colors:typeof baseColors) => StyleSheet.create({
   },
   sheetHeader: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5},
   title: {color: colors.text, fontSize: 18, fontWeight: '800'},
-  subtitle: {marginTop: 3, color: colors.muted, fontSize: 12},
+  subtitle: {marginTop: 3, color: colors.muted, fontSize: 13},
   close: {width: 36, height: 36},
   closeInner: {flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.panel2},
   option: {minHeight: 52},
   optionInner: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.panel2},
-  optionText: {flex: 1, color: colors.textSoft, fontSize: 13, fontWeight: '700'},
-  active: {color: colors.blue, fontSize: 12, fontWeight: '800'},
+  optionText: {flex: 1, color: colors.textSoft, fontSize: 16, fontWeight: '700'},
+  active: {color: colors.blue, fontSize: 13, fontWeight: '800'},
 });

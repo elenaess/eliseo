@@ -38,7 +38,7 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  }),[open,width,show,active,x]);
  const rows=[
   ['Feed',House,t('navigation.home')],['Communities',UsersRound,t('navigation.communities')],
-  ['Nano',Sparkles,'Plums AI'],['Messages',MessageCircle,t('navigation.messages')],
+  ['Nano',Sparkles,'Pluma'],['Messages',MessageCircle,t('navigation.messages')],
   ['Notifications',Bell,t('plums.notifications')],['Profile',UserRound,t('navigation.profile')]
  ] as const;
  function visit(route:Route){show(false);if(route!==active)go(route)}

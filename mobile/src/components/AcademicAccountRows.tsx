@@ -3,7 +3,7 @@ import React, {
   useState,
 } from 'react';
 
-import {ActivityIndicator, Modal, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from './Typography';
 
 import {
@@ -13,10 +13,6 @@ import {
   School,
   X,
 } from 'lucide-react-native';
-
-import {
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
 
 import {
   useAppAppearance,
@@ -39,7 +35,7 @@ import {
 import {
   colors,
   radii,
-  spacing,
+
 } from '../theme';
 
 export function AcademicAccountRows() {
@@ -47,8 +43,7 @@ export function AcademicAccountRows() {
     palette,
   } = useAppAppearance();
 
-  const insets =
-    useSafeAreaInsets();
+
 
   const uid =
     auth.currentUser?.uid ??
@@ -194,21 +189,11 @@ export function AcademicAccountRows() {
 
   return (
     <>
-      <View
-        style={[
-          styles.divider,
-          {
-            backgroundColor:
-              palette.border,
-          },
-        ]}
-      />
-
       <NativePressable
         haptic
         onPress={() => {
           setError('');
-          setInstitutionOpen(true);
+          setCourseOpen(false);setInstitutionOpen(true);
         }}
         style={styles.row}
       >
@@ -224,7 +209,7 @@ export function AcademicAccountRows() {
           >
             <School
               size={19}
-              color={colors.blue}
+              color={palette.textSoft}
             />
           </View>
 
@@ -242,7 +227,7 @@ export function AcademicAccountRows() {
             </Text>
 
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
                 styles.description,
                 {
@@ -277,7 +262,7 @@ export function AcademicAccountRows() {
         haptic
         onPress={() => {
           setError('');
-          setCourseOpen(true);
+          setInstitutionOpen(false);setCourseOpen(true);
         }}
         style={styles.row}
       >
@@ -293,7 +278,7 @@ export function AcademicAccountRows() {
           >
             <GraduationCap
               size={19}
-              color={colors.blue}
+              color={palette.textSoft}
             />
           </View>
 
@@ -311,7 +296,7 @@ export function AcademicAccountRows() {
             </Text>
 
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
                 styles.description,
                 {
@@ -327,28 +312,7 @@ export function AcademicAccountRows() {
         </View>
       </NativePressable>
 
-      <Modal
-        transparent
-        animationType="fade"
-        visible={institutionOpen}
-        onRequestClose={() =>
-          setInstitutionOpen(false)
-        }
-      >
-        <View
-          style={[
-            styles.modalBackdrop,
-            {
-              paddingTop:
-                insets.top + 20,
-              paddingBottom:
-                Math.max(
-                  insets.bottom + 20,
-                  28,
-                ),
-            },
-          ]}
-        >
+      {institutionOpen&&(
           <View
             style={[
               styles.modalCard,
@@ -411,7 +375,7 @@ export function AcademicAccountRows() {
               </NativePressable>
             </View>
 
-            <TextInput
+            <TextInput autoFocus
               value={institutionEmail}
               onChangeText={setInstitutionEmail}
               editable={!saving}
@@ -467,31 +431,9 @@ export function AcademicAccountRows() {
               </View>
             </NativePressable>
           </View>
-        </View>
-      </Modal>
+      )}
 
-      <Modal
-        transparent
-        animationType="fade"
-        visible={courseOpen}
-        onRequestClose={() =>
-          setCourseOpen(false)
-        }
-      >
-        <View
-          style={[
-            styles.modalBackdrop,
-            {
-              paddingTop:
-                insets.top + 20,
-              paddingBottom:
-                Math.max(
-                  insets.bottom + 20,
-                  28,
-                ),
-            },
-          ]}
-        >
+      {courseOpen&&(
           <View
             style={[
               styles.modalCard,
@@ -554,7 +496,7 @@ export function AcademicAccountRows() {
               </NativePressable>
             </View>
 
-            <TextInput
+            <TextInput autoFocus
               value={course}
               onChangeText={value =>
                 setCourse(
@@ -624,8 +566,7 @@ export function AcademicAccountRows() {
               </View>
             </NativePressable>
           </View>
-        </View>
-      </Modal>
+      )}
     </>
   );
 }
@@ -643,11 +584,10 @@ const styles =
     },
 
     rowInner: {
-      minHeight: 68,
+      minHeight: 72,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal:
-        spacing.md,
+      paddingHorizontal:16,
       paddingVertical: 10,
       gap: 12,
     },
@@ -655,7 +595,7 @@ const styles =
     icon: {
       width: 36,
       height: 36,
-      borderRadius: 12,
+      borderRadius: 18,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -667,21 +607,13 @@ const styles =
     },
 
     title: {
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '700',
     },
 
     description: {
-      fontSize: 12,
-      lineHeight: 15,
-    },
-
-    modalBackdrop: {
-      flex: 1,
-      justifyContent: 'center',
-      paddingHorizontal: 18,
-      backgroundColor:
-        'rgba(0,0,0,0.66)',
+      fontSize: 13,
+      lineHeight: 19,
     },
 
     modalCard: {
@@ -709,7 +641,7 @@ const styles =
     },
 
     modalSubtitle: {
-      fontSize: 12,
+      fontSize: 13,
       lineHeight: 16,
     },
 
@@ -720,7 +652,7 @@ const styles =
 
     closeInner: {
       flex: 1,
-      borderRadius: 12,
+      borderRadius: 18,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -732,13 +664,13 @@ const styles =
       borderRadius:
         radii.md,
       paddingHorizontal: 14,
-      fontSize: 13,
+      fontSize: 16,
     },
 
     counter: {
       marginTop: -8,
       textAlign: 'right',
-      fontSize: 12,
+      fontSize: 13,
     },
 
     save: {
@@ -760,14 +692,14 @@ const styles =
     saveText: {
       color:
         colors.white,
-      fontSize: 13,
+      fontSize: 16,
       fontWeight: '800',
     },
 
     error: {
       color:
         colors.red,
-      fontSize: 12,
-      lineHeight: 15,
+      fontSize: 13,
+      lineHeight: 19,
     },
   });

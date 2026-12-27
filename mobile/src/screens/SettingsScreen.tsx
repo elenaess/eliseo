@@ -1,17 +1,8 @@
-import {Header,IconButton} from '../components/Plums';
-import {getSupportedLanguages, t, useI18nVersion} from '../i18n';
-import React, {
-  useEffect,
-  useState,
-} from 'react';
-
-import {ActivityIndicator, ScrollView, StyleSheet, Switch, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {ScrollView, Switch, View, Pressable} from 'react-native';
 import {Text} from '../components/Typography';
-
-import type {
-  NativeStackScreenProps,
-} from '@react-navigation/native-stack';
-
+import {Header, IconButton, ui, usePlums} from '../components/Plums';
+import {getSupportedLanguages, t, useI18nVersion} from '../i18n';
 import {
   ArrowLeft,
   AtSign,
@@ -20,99 +11,117 @@ import {
   Globe2,
   KeyRound,
   Radio,
+  type LucideIcon,
 } from 'lucide-react-native';
-
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {AcademicAccountRows} from '../components/AcademicAccountRows';
+import {auth} from '../services/firebase';
 import {
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-import {
-  AcademicAccountRows,
-} from '../components/AcademicAccountRows';
-
-import {
-  NativePressable,
-} from '../components/NativePressable';
-
-import {
-  useAppAppearance,
-} from '../context/AppAppearanceContext';
-
-import {
-  auth,
-} from '../services/firebase';
-
-import {
-  AppPreferences,
+  type AppPreferences,
   DEFAULT_APP_PREFERENCES,
   listenToAppPreferences,
   setDataSaver,
   setShowOnlineStatus,
 } from '../services/preferences';
+import type {RootStackParamList} from '../types/navigation';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-import {
-  colors,
-  radii,
-  spacing,
-} from '../theme';
+function Group({label, children}: React.PropsWithChildren<{label: string}>) {
+  const p = usePlums();
+  return (
+    <View style={{gap: 9}}>
+      <Text style={{color: p.muted, fontSize: 14, fontWeight: '700', paddingLeft: 12}}>{label}</Text>
+      <View style={{backgroundColor: p.panel, borderRadius: 26, overflow: 'hidden'}}>{children}</View>
+    </View>
+  );
+}
+function Row({
+  icon: Icon,
+  title,
+  hint,
+  tap,
+  value,
+  change,
+  disabled,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+  tap?: () => void;
+  value?: boolean;
+  change?: (next: boolean) => void;
+  disabled?: boolean;
+}) {
+  const p = usePlums();
+  return (
+    <Pressable
+      disabled={!tap || disabled}
+      accessibilityRole={tap ? 'button' : undefined}
+      onPress={tap}
+      style={({pressed}) => [
+        ui.row,
+        {
+          minHeight: 72,
+          gap: 12,
+          paddingVertical: 13,
+          paddingHorizontal: 16,
+          backgroundColor: pressed ? p.wash : p.panel,
+        },
+      ]}
+    >
+      <View style={[ui.center, {width: 36, height: 36, borderRadius: 18, backgroundColor: p.panel2}]}>
+        <Icon size={19} color={p.textSoft} />
+      </View>
+      <View style={[ui.fill, {gap: 3}]}>
+        <Text style={{fontSize: 16, fontWeight: '700', color: p.text}}>{title}</Text>
+        <Text selectable={!tap} style={[ui.hint, {color: p.muted}]}>
+          {hint}
+        </Text>
+      </View>
+      {change ? (
+        <Switch
+          accessibilityLabel={title}
+          disabled={disabled}
+          value={!!value}
+          onValueChange={change}
+          trackColor={{false: p.panel3, true: p.accent}}
+          thumbColor={value ? p.bg : p.muted}
+        />
+      ) : tap ? (
+        <ChevronRight size={18} color={p.faint} />
+      ) : null}
+    </Pressable>
+  );
+}
+type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
-import type {
-  RootStackParamList,
-} from '../types/navigation';
-
-type Props =
-  NativeStackScreenProps<
-    RootStackParamList,
-    'Settings'
-  >;
-
-export function SettingsScreen({
-  navigation,
-}: Props) {
+export function SettingsScreen({navigation}: Props) {
   const language = useI18nVersion();
-  const languageLabel = getSupportedLanguages().find(item => item.code === language)?.label ?? language;
-  const insets =
-    useSafeAreaInsets();
+  const languageLabel =
+    getSupportedLanguages().find((item) => item.code === language)?.label ?? language;
+  const insets = useSafeAreaInsets();
 
-  const {
-    palette,
-  } = useAppAppearance();
+  const p = usePlums();
 
-  const uid =
-    auth.currentUser?.uid ?? '';
+  const uid = auth.currentUser?.uid ?? '';
 
-  const email =
-    auth.currentUser?.email ??
-    '';
+  const email = auth.currentUser?.email ?? '';
 
-  const [preferences, setPreferences] =
-    useState<AppPreferences>(
-      DEFAULT_APP_PREFERENCES,
-    );
+  const [preferences, setPreferences] = useState<AppPreferences>(DEFAULT_APP_PREFERENCES);
 
-  const [saving, setSaving] =
-    useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [message, setMessage] =
-    useState('');
-
-  const [error, setError] =
-    useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!uid) {
       return;
     }
 
-    return listenToAppPreferences(
-      uid,
-      setPreferences,
-    );
+    return listenToAppPreferences(uid, setPreferences);
   }, [uid]);
 
-  async function changeOnlineStatus(
-    enabled: boolean,
-  ) {
+  async function changeOnlineStatus(enabled: boolean) {
     if (!uid || saving) {
       return;
     }
@@ -120,25 +129,16 @@ export function SettingsScreen({
     try {
       setSaving(true);
       setError('');
-      setMessage('');
-      await setShowOnlineStatus(
-        uid,
-        enabled,
-      );
+
+      await setShowOnlineStatus(uid, enabled);
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t('settings.saveError'),
-      );
+      setError(caught instanceof Error ? caught.message : t('settings.saveError'));
     } finally {
       setSaving(false);
     }
   }
 
-  async function changeDataSaver(
-    enabled: boolean,
-  ) {
+  async function changeDataSaver(enabled: boolean) {
     if (!uid || saving) {
       return;
     }
@@ -146,620 +146,75 @@ export function SettingsScreen({
     try {
       setSaving(true);
       setError('');
-      setMessage('');
-      await setDataSaver(
-        uid,
-        enabled,
-      );
+
+      await setDataSaver(uid, enabled);
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : t('settings.saveError'),
-      );
+      setError(caught instanceof Error ? caught.message : t('settings.saveError'));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <View style={{flex:1}}>
-      <Header title={t('settings.title')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>}/>
+    <View style={[ui.fill, {backgroundColor: p.bg}]}>
+      <Header
+        title={t('settings.title')}
+        leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack} />}
+      />
       <ScrollView
-      style={[
-        styles.root,
-        {
-          backgroundColor:
-            palette.bg,
-        },
-      ]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: 0,
-          paddingBottom:
-            Math.max(
-              insets.bottom + 28,
-              36,
-            ),
-        },
-      ]}
-      showsVerticalScrollIndicator={
-        false
-      }
-    >
-      <SectionLabel
-        color={palette.muted}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          gap: 23,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 34,
+        }}
       >
-        {t('settings.account')}
-      </SectionLabel>
-
-      <View
-        style={[
-          styles.group,
-          {
-            backgroundColor:
-              palette.panel,
-          },
-        ]}
-      >
-        <InfoRow
-          palette={palette}
-          icon="email"
-          title={t('settings.email')}
-          value={
-            email ||
-            t('settings.noEmail')
-          }
-        />
-
-        <Divider
-          color={palette.border}
-        />
-
-        <ActionRow
-          palette={palette}
-          icon="password"
-          title={t('settings.changePassword')}
-          description={t('settings.changePasswordHint')}
-          disabled={saving || !email}
-          onPress={() => {
-            navigation.navigate(
-              'PasswordReset',
-              {authenticated: true},
-            );
-          }}
-        />
-
-        <AcademicAccountRows />
-      </View>
-
-      <SectionLabel
-        color={palette.muted}
-      >
-        {t('settings.privacyPresence')}
-      </SectionLabel>
-
-      <View
-        style={[
-          styles.group,
-          {
-            backgroundColor:
-              palette.panel,
-          },
-        ]}
-      >
-        <SwitchRow
-          palette={palette}
-          icon="status"
-          title={t('settings.showOnline')}
-          description={t('settings.showOnlineHint')}
-          value={
-            preferences.settings.showOnlineStatus
-          }
-          disabled={saving}
-          onChange={
-            changeOnlineStatus
-          }
-        />
-      </View>
-
-      <SectionLabel
-        color={palette.muted}
-      >
-        {t('settings.application')}
-      </SectionLabel>
-
-      <View
-        style={[
-          styles.group,
-          {
-            backgroundColor:
-              palette.panel,
-          },
-        ]}
-      >
-        <ActionRow
-          palette={palette}
-          icon="language"
-          title={t('settings.language')}
-          description={languageLabel}
-          onPress={() => navigation.navigate('Language')}
-        />
-
-        <Divider
-          color={palette.border}
-        />
-
-        <SwitchRow
-          palette={palette}
-          icon="data"
-          title={t('settings.dataSaver')}
-          description={t('settings.dataSaverHint')}
-          value={
-            preferences.settings.dataSaver
-          }
-          disabled={saving}
-          onChange={changeDataSaver}
-        />
-      </View>
-
-      {saving && (
-        <View
-          style={styles.savingRow}
-        >
-          <ActivityIndicator
-            size="small"
-            color={colors.blue}
+        <Group label={t('settings.account')}>
+          <Row icon={AtSign} title={t('settings.email')} hint={email || t('settings.noEmail')} />
+          <Row
+            icon={KeyRound}
+            title={t('settings.changePassword')}
+            hint={t('settings.changePasswordHint')}
+            disabled={saving || !email}
+            tap={() => navigation.navigate('PasswordReset', {authenticated: true})}
           />
-
-          <Text
-            style={[
-              styles.savingText,
-              {
-                color:
-                  palette.muted,
-              },
-            ]}
-          >
-            Salvando…
-          </Text>
-        </View>
-      )}
-
-      {!!message && (
-        <Text
-          style={styles.success}
-        >
-          {message}
-        </Text>
-      )}
-
+        </Group>
+        <Group label="Perfil acadêmico">
+          <AcademicAccountRows />
+        </Group>
+        <Group label={t('settings.privacyPresence')}>
+          <Row
+            icon={Radio}
+            title={t('settings.showOnline')}
+            hint={t('settings.showOnlineHint')}
+            value={preferences.settings.showOnlineStatus}
+            disabled={saving}
+            change={changeOnlineStatus}
+          />
+        </Group>
+        <Group label={t('settings.application')}>
+          <Row
+            icon={Globe2}
+            title={t('settings.language')}
+            hint={languageLabel}
+            tap={() => navigation.navigate('Language')}
+          />
+          <Row
+            icon={Gauge}
+            title={t('settings.dataSaver')}
+            hint={t('settings.dataSaverHint')}
+            value={preferences.settings.dataSaver}
+            disabled={saving}
+            change={changeDataSaver}
+          />
+        </Group>
+      </ScrollView>
       {!!error && (
-        <Text
-          style={styles.error}
-        >
+        <Text accessibilityLiveRegion="polite" style={[ui.body, {color: p.danger, padding: 16}]}>
           {error}
         </Text>
       )}
-    </ScrollView></View>
-  );
-}
-
-type MiniPalette =
-  ReturnType<
-    typeof useAppAppearance
-  >['palette'];
-
-function SectionLabel({
-  color,
-  children,
-}: {
-  color: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Text
-      style={[
-        styles.section,
-        {color},
-      ]}
-    >
-      {children}
-    </Text>
-  );
-}
-
-function Divider({
-  color,
-}: {
-  color: string;
-}) {
-  return (
-    <View
-      style={[
-        styles.divider,
-        {
-          backgroundColor: color,
-        },
-      ]}
-    />
-  );
-}
-
-function iconFor(
-  icon:
-    | 'email'
-    | 'password'
-    | 'status'
-    | 'language'
-    | 'data',
-  color: string,
-) {
-  if (icon === 'email') {
-    return (
-      <AtSign
-        size={19}
-        color={color}
-      />
-    );
-  }
-
-  if (icon === 'password') {
-    return (
-      <KeyRound
-        size={19}
-        color={color}
-      />
-    );
-  }
-
-  if (icon === 'status') {
-    return (
-      <Radio
-        size={19}
-        color={color}
-      />
-    );
-  }
-
-  if (icon === 'language') {
-    return (
-      <Globe2
-        size={19}
-        color={color}
-      />
-    );
-  }
-
-  return (
-    <Gauge
-      size={19}
-      color={color}
-    />
-  );
-}
-
-function RowIcon({
-  palette,
-  icon,
-}: {
-  palette: MiniPalette;
-  icon:
-    | 'email'
-    | 'password'
-    | 'status'
-    | 'language'
-    | 'data';
-}) {
-  return (
-    <View
-      style={[
-        styles.rowIcon,
-        {
-          backgroundColor:
-            "transparent",
-        },
-      ]}
-    >
-      {iconFor(
-        icon,
-        colors.blue,
-      )}
     </View>
   );
 }
-
-function InfoRow({
-  palette,
-  icon,
-  title,
-  value,
-}: {
-  palette: MiniPalette;
-  icon: 'email' | 'language';
-  title: string;
-  value: string;
-}) {
-  return (
-    <View
-      style={styles.row}
-    >
-      <RowIcon
-        palette={palette}
-        icon={icon}
-      />
-
-      <View
-        style={styles.rowText}
-      >
-        <Text
-          style={[
-            styles.rowTitle,
-            {
-              color:
-                palette.textSoft,
-            },
-          ]}
-        >
-          {title}
-        </Text>
-
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.rowValue,
-            {
-              color:
-                palette.faint,
-            },
-          ]}
-        >
-          {value}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function ActionRow({
-  palette,
-  icon,
-  title,
-  description,
-  disabled,
-  onPress,
-}: {
-  palette: MiniPalette;
-  icon: 'password' | 'language';
-  title: string;
-  description: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <NativePressable
-      haptic
-      disabled={disabled}
-      onPress={onPress}
-      style={styles.actionPressable}
-    >
-      <View
-        style={styles.row}
-      >
-        <RowIcon
-          palette={palette}
-          icon={icon}
-        />
-
-        <View
-          style={styles.rowText}
-        >
-          <Text
-            style={[
-              styles.rowTitle,
-              {
-                color:
-                  disabled
-                    ? palette.faint
-                    : palette.textSoft,
-              },
-            ]}
-          >
-            {title}
-          </Text>
-
-          <Text
-            style={[
-              styles.rowValue,
-              {
-                color:
-                  palette.faint,
-              },
-            ]}
-          >
-            {description}
-          </Text>
-        </View>
-
-        <ChevronRight
-          size={18}
-          color={palette.faint}
-        />
-      </View>
-    </NativePressable>
-  );
-}
-
-function SwitchRow({
-  palette,
-  icon,
-  title,
-  description,
-  value,
-  disabled,
-  onChange,
-}: {
-  palette: MiniPalette;
-  icon: 'status' | 'data';
-  title: string;
-  description: string;
-  value: boolean;
-  disabled?: boolean;
-  onChange: (
-    value: boolean,
-  ) => void;
-}) {
-  return (
-    <View
-      style={styles.row}
-    >
-      <RowIcon
-        palette={palette}
-        icon={icon}
-      />
-
-      <View
-        style={styles.rowText}
-      >
-        <Text
-          style={[
-            styles.rowTitle,
-            {
-              color:
-                disabled
-                  ? palette.faint
-                  : palette.textSoft,
-            },
-          ]}
-        >
-          {title}
-        </Text>
-
-        <Text
-          style={[
-            styles.rowValue,
-            {
-              color:
-                palette.faint,
-            },
-          ]}
-        >
-          {description}
-        </Text>
-      </View>
-
-      <Switch
-        value={value}
-        disabled={disabled}
-        onValueChange={onChange}
-        trackColor={{
-          false: palette.panel3,
-          true:
-            'rgba(125,59,205,0.42)',
-        }}
-        thumbColor={
-          value
-            ? colors.blue
-            : palette.muted
-        }
-      />
-    </View>
-  );
-}
-
-const styles =
-  StyleSheet.create({
-    root: {
-      flex: 1,
-    },
-
-    content: {
-      paddingHorizontal:
-        spacing.md,
-    },
-
-    section: {
-      marginTop: 12,
-      marginBottom: 8,
-      paddingHorizontal: 4,
-      fontSize: 12,
-      fontWeight: '700',
-      letterSpacing: 0.2,
-    },
-
-    group: {
-      overflow: 'hidden',
-      borderRadius: 19,
-    },
-
-    actionPressable: {
-      minHeight: 64,
-    },
-
-    row: {
-      minHeight: 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 11,
-    },
-
-    rowIcon: {
-      width: 40,
-      height: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 12,
-    },
-
-    rowText: {
-      flex: 1,
-      minWidth: 0,
-      marginHorizontal: 11,
-    },
-
-    rowTitle: {
-      fontSize: 15,
-      fontWeight: '700',
-    },
-
-    rowValue: {
-      marginTop: 4,
-      fontSize: 12,
-      lineHeight: 16,
-    },
-
-    divider: {
-      height: .5,
-      marginLeft: 62,marginRight:16,
-    },
-
-    savingRow: {
-      marginTop: 13,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      paddingHorizontal: 4,
-    },
-
-    savingText: {
-      fontSize: 12,
-    },
-
-    success: {
-      marginTop: 12,
-      paddingHorizontal: 4,
-      color: '#58C997',
-      fontSize: 12,
-      lineHeight: 16,
-    },
-
-    error: {
-      marginTop: 12,
-      paddingHorizontal: 4,
-      color: '#FF7085',
-      fontSize: 12,
-      lineHeight: 16,
-    },
-  });
-

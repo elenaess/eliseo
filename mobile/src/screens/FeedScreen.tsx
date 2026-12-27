@@ -16,6 +16,7 @@ export function FeedScreen({navigation,route}:Props){
   useI18nVersion();
   const safe=useSafeAreaInsets(),p=usePlums();
   const [index,setIndex]=useState(0),[search,setSearch]=useState(false),[query,setQuery]=useState('');
+  const deferred=React.useDeferredValue(index);
   const reset=route.params?.published;
   useEffect(()=>{setIndex(0);setQuery('');setSearch(false);},[reset]);
   return <View style={[ui.fill,{backgroundColor:p.bg}]}>
@@ -32,7 +33,7 @@ export function FeedScreen({navigation,route}:Props){
       {search&&<View style={[ui.pad,{paddingVertical:7}]}><SearchBox autoFocus placeholder={t('feed.searchPosts')} value={query} onChange={setQuery}/></View>}
       <Sections items={[t('feed.forYou'),t('feed.trending'),t('plums.media')]} index={index} onChange={setIndex}/>
     </View>
-    <Timeline mode={index===0?'latest':index===1?'popular':'media'} query={query} reset={reset}/>
+    <Timeline mode={deferred===0?'latest':deferred===1?'popular':'media'} query={query} reset={reset}/>
     {!search&&<Pressable accessibilityRole="button" accessibilityLabel={t('feed.createTitle')} onPress={()=>navigation.navigate('Compose')}
       style={({pressed})=>[ui.center,{position:'absolute',right:19,bottom:20,width:57,height:57,borderRadius:29,backgroundColor:p.text,elevation:4,transform:[{scale:pressed?.91:1}]}]}><Plus color={p.bg} size={29}/></Pressable>}
   </View>;

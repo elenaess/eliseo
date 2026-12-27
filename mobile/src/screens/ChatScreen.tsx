@@ -81,9 +81,9 @@ import {
 } from '../services/pix';
 
 import {
-  listenToChannelCallPresence,
+
   listenToDmCallPresence,
-  makeChannelCallRoomId,
+
   makeDmCallRoomId,
 } from '../services/calls';
 
@@ -465,22 +465,7 @@ function Conversation({
   ]);
 
   useEffect(() => {
-    if (isChannel) {
-      if (
-        !serverId ||
-        !channelId
-      ) {
-        setCallPresence(null);
-        return;
-      }
-
-      return listenToChannelCallPresence(
-        serverId,
-        channelId,
-        setCallPresence,
-      );
-    }
-
+    if(isChannel){setCallPresence(null);return;}
     return listenToDmCallPresence(
       route.params.conversationId,
       setCallPresence,
@@ -520,37 +505,8 @@ function Conversation({
   function openCall(
     startWithVideo: boolean,
   ) {
-    const title =
-      isChannel
-        ? route.params.name
-        : otherUser?.username ||
-          route.params.name;
-
-    if (
-      isChannel &&
-      serverId &&
-      channelId
-    ) {
-      navigation.navigate(
-        'Call',
-        {
-          roomId:
-            makeChannelCallRoomId(
-              serverId,
-              channelId,
-            ),
-          contextType:
-            'server',
-          serverId,
-          channelId,
-          title,
-          startWithVideo,
-        },
-      );
-
-      return;
-    }
-
+    if(isChannel)return;
+    const title=otherUser?.socialName||otherUser?.username||route.params.name;
     navigation.navigate(
       'Call',
       {
@@ -800,10 +756,11 @@ function Conversation({
           <Text numberOfLines={1} style={{fontSize:12,color:p.textSoft}}>{subtitle}</Text>
         </View>
       </UserProfileTrigger>
-      <IconButton icon={Phone} label={t('plums.call')} active={!!callPresence?.active} onPress={()=>openCall(false)}/>
-      <IconButton icon={Video} label={t('plums.videoCall')} onPress={()=>openCall(true)}/>
+      {!isChannel&&<><IconButton icon={Phone} label={t('plums.call')} active={!!callPresence?.active} onPress={()=>openCall(false)}/>
+      <IconButton icon={Video} label={t('plums.videoCall')} onPress={()=>openCall(true)}/></>}
     </View>
       <FlatList
+        onLayout={()=>{if(messages.length&&!didInitialScrollRef.current)scrollToLatest(false)}}
         initialNumToRender={12} maxToRenderPerBatch={8} windowSize={7}
         ref={
           messageListRef
@@ -865,8 +822,11 @@ function Conversation({
           </View>
         }
         renderItem={({
-          item,
+          item,index,
         }) => {
+          const previous=messages[index-1];
+          const elapsed=item.createdAt?.toMillis?.()-previous?.createdAt?.toMillis?.();
+          const grouped=previous?.senderId===item.senderId&&elapsed>=0&&elapsed<180000;
           const mine =
             item.senderId ===
             currentUid;
@@ -896,10 +856,12 @@ function Conversation({
             <View style={[
                 styles.messageRow,
 
-                isChannel?{maxWidth:'100%',alignItems:'flex-start',paddingVertical:8,gap:12}:mine&&styles.messageRowMine,
+                mine&&styles.messageRowMine,grouped&&{marginTop:-5},
+
               ]}
             >
-              {(isChannel||!mine) && (
+              {!mine&&grouped&&<View style={{width:32}}/>}
+              {!mine&&!grouped && (
                 <UserProfileTrigger uid={item.senderId}>
                   {/* ELISEO_CHAT_PROFILE_TRIGGER */}
                   <Avatar
@@ -924,12 +886,12 @@ function Conversation({
                 style={[
                   styles.bubble,
 
-                  isChannel?{flex:1,paddingTop:0,paddingHorizontal:0,borderRadius:0}:mine
+                  mine
                     ? styles.bubbleMine
                     : styles.bubbleOther,
                 ]}
               >
-                {(isChannel||!mine) && (
+                {!mine&&!grouped && (
                   <Text
                     style={
                       styles.author
@@ -942,7 +904,7 @@ function Conversation({
                 {!!item.text && (
                   <Text
                     style={
-                      [styles.messageText,!isChannel&&mine&&{color:'#FFFFFF'}]
+                      [styles.messageText,mine&&{color:'#FFFFFF'}]
                     }
                   >
                     {item.text}
@@ -963,7 +925,7 @@ function Conversation({
 
                 <Text
                   style={
-                    [styles.messageTime,!isChannel&&mine&&{color:'#D8D2E7'}]
+                    [styles.messageTime,mine&&{color:'#D1E8E4'}]
                   }
                 >
                   {formatTime(
@@ -1243,10 +1205,9 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
 
     bubbleMine: {
       backgroundColor:
-        p.light?"#4A425B":"#413A50",
+        p.light?"#385A60":"#325351",
 
-      borderBottomRightRadius:
-        13,
+      borderBottomRightRadius: 5,
     },
 
     bubbleOther: {
@@ -1254,8 +1215,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
       backgroundColor:
         p.panel,
 
-      borderBottomLeftRadius:
-        13,
+      borderBottomLeftRadius: 5,
     },
 
     author: {
@@ -1296,7 +1256,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
     },
 
     messageTime: {
-      marginTop: 4,
+      marginTop: 2,
 
       alignSelf:
         'flex-end',
@@ -1484,9 +1444,8 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
         'center',
 
       backgroundColor:
-        colors.blue2,
+        '#346360',
 
-      borderRadius:
-        14,
+      borderRadius: 22,
     },
   });

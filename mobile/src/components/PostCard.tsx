@@ -9,6 +9,7 @@ import type {RootStackParamList} from '../types/navigation';
 import {buildFileViewerParams,isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import type {RecoveredRichPost} from '../recovered/v36/richFeed';
 import {auth,getUserById,type EliseoUser} from '../services/firebase';
+import {Participation} from './Participation';
 import {createComment,deleteComment,deletePost,listenToComments,listenToPostLikes,listenToRepostCount,
   repostPost,togglePostLike,type EliseoComment} from '../services/feed';
 import type {EliseoMediaPost} from '../services/media';
@@ -26,7 +27,7 @@ function richStyles(p:ReturnType<typeof usePlums>){
     richMeta:{...ui.hint,color:p.muted},richDescription:{...ui.body,color:p.textSoft},
   });
 }
-function RecoveredRichPostCard({post}: {post: RecoveredRichPost}) {
+function RecoveredRichPostCard({post,id,active}: {post: RecoveredRichPost;id?:string;active:boolean}) {
   useI18nVersion();
   const styles=richStyles(usePlums());
   const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -34,10 +35,7 @@ function RecoveredRichPostCard({post}: {post: RecoveredRichPost}) {
     return <View style={styles.richCard}>
       <Text style={styles.richKicker}>{t(post.kind==='quiz'?'question.title':'poll.title')}</Text>
       <Text style={styles.richTitle}>{post.choiceQuestion}</Text>
-      {post.choiceOptions.map((option,index)=><View key={option.id} style={styles.richOption}>
-        <Text style={styles.richOptionLetter}>{String.fromCharCode(65+index)}</Text>
-        <Text style={styles.richOptionText}>{option.text}</Text>
-      </View>)}
+      <Participation post={post} id={id} active={active}/>
     </View>;
   }
   if (post.kind === 'file') {
@@ -55,6 +53,7 @@ function RecoveredRichPostCard({post}: {post: RecoveredRichPost}) {
       <Text style={styles.richDescription}>{event.description}</Text>
       {!!event.startsAt && <Text style={styles.richMeta}>{t('event.date') + ' / ' + t('event.time')}: {event.startsAt}</Text>}
       {!!event.location && <Text style={styles.richMeta}>{t('event.location')}: {event.location}</Text>}
+      <Participation post={post} id={id} active={active}/>
       {!!event.organizer && <Text style={styles.richMeta}>{t('event.organizer')}: {event.organizer}</Text>}
     </View>;
   }
@@ -118,7 +117,7 @@ export function PostBody({post,preview,active}:{post:EliseoMediaPost;preview?:bo
   const p=usePlums(),nav=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   return <>
     {!!post.text&&<Text selectable style={{fontSize:16,lineHeight:23,color:p.text}}>{post.text}</Text>}
-    {post.richPost&&<RecoveredRichPostCard post={post.richPost}/>}
+    {post.richPost&&<RecoveredRichPostCard post={post.richPost} id={preview?undefined:post.id} active={active}/>}
     {!!post.imageUrl&&<Photo uri={post.imageUrl} onOpen={preview||!isSafeRemoteFileUrl(post.imageUrl)?undefined:()=>
       nav.navigate('FileViewer',buildFileViewerParams({url:post.imageUrl!,fileName:'image.jpg',contentType:'image/jpeg',title:t('common.image')}))}/>}
     <Embeds text={post.text} active={active}/>

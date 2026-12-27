@@ -1,10 +1,11 @@
 import {usePlums} from '../components/Plums';
+import {KeyboardSheet as Modal} from '../components/KeyboardSheet';
 import React, {
   useEffect,
   useState,
 } from 'react';
 
-import {ActivityIndicator, FlatList, ImageBackground, Modal, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, FlatList, ImageBackground,  StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -135,6 +136,7 @@ function ChannelRow({
     >(null);
 
   useEffect(() => {
+    if(channel.type!=='voice')return;
     return listenToChannelCallPresence(
       serverId,
       channel.id,
@@ -142,9 +144,10 @@ function ChannelRow({
     );
   }, [
     serverId,
-    channel.id,
+    channel.id,channel.type,
   ]);
 
+  const KindIcon=channel.type==='voice'?Phone:Hash;
   const activeParticipants =
     presence?.active
       ? presence.participants
@@ -179,8 +182,7 @@ function ChannelRow({
         serverId,
         channelId:
           channel.id,
-        title:
-          `# ${channel.name}`,
+        title: channel.name,
         startWithVideo:
           false,
       },
@@ -192,7 +194,7 @@ function ChannelRow({
       entering={FadeInDown
         .duration(210)
         .delay(
-          index * 45,
+          Math.min(index,4) * 18,
         )}
       style={
         styles.channelRow
@@ -201,7 +203,7 @@ function ChannelRow({
       <NativePressable
         haptic
         onPress={
-          openTextChannel
+          channel.type==='voice'?openVoiceCall:openTextChannel
         }
         style={
           styles.channelMain
@@ -217,7 +219,7 @@ function ChannelRow({
               styles.hash
             }
           >
-            <Hash
+            <KindIcon
               size={18}
               color={
                 colors.blue
@@ -238,6 +240,7 @@ function ChannelRow({
             >
               {channel.name}
             </Text>
+            {channel.type==='voice'&&<Text style={{fontSize:13,color:colors.textSoft}}>Canal de voz · Toque para entrar</Text>}
 
             {activeParticipants.length >
               0 && (
@@ -308,34 +311,6 @@ function ChannelRow({
         </View>
       </NativePressable>
 
-      <NativePressable
-        haptic
-        onPress={
-          openVoiceCall
-        }
-        style={
-          styles.callButton
-        }
-      >
-        <View
-          style={[
-            styles.callButtonInner,
-            activeParticipants.length >
-              0 &&
-              styles.callButtonActive,
-          ]}
-        >
-          <Phone
-            size={17}
-            color={
-              activeParticipants.length >
-              0
-                ? colors.blue
-                : colors.textSoft
-            }
-          />
-        </View>
-      </NativePressable>
     </Animated.View>
   );
 }
@@ -447,6 +422,7 @@ export function ServerScreen({
     server.ownerId ===
       currentUid;
 
+  const [channelType,setChannelType]=useState<'text'|'voice'>('text');
   async function handleCreateChannel() {
     if (
       !currentUid
@@ -461,7 +437,7 @@ export function ServerScreen({
       await createServerChannel(
         serverId,
         currentUid,
-        channelName,
+        channelName,channelType,
       );
 
       setChannelName('');
@@ -697,14 +673,14 @@ export function ServerScreen({
             styles.sectionTitle
           }
         >
-          Canais de texto
+          Canais
         </Text>
 
         {owner && (
           <NativePressable
             haptic
             onPress={() => {
-              setChannelName('');
+              setChannelType('text');setChannelName('');
               setError('');
               setCreateOpen(true);
             }}
@@ -842,6 +818,12 @@ export function ServerScreen({
               </NativePressable>
             </View>
 
+            <View style={{flexDirection:'row',gap:8,marginVertical:14}}>
+              {(['text','voice'] as const).map(k=><NativePressable key={k} disabled={saving} onPress={()=>setChannelType(k)} style={{flex:1}}>
+               <View style={{padding:13,borderRadius:18,alignItems:'center',backgroundColor:k===channelType?colors.blue:colors.panel}}>
+                <Text style={{fontSize:15,fontWeight:'700',color:k===channelType?colors.bg:colors.text}}>{k==='voice'?'Só voz':'Texto'}</Text>
+               </View></NativePressable>)}
+            </View>
             <Text
               style={
                 styles.label

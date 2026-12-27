@@ -24,10 +24,10 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
   const [width,measure]=React.useState(0),[moving,showDots]=React.useState(false),still=useStill();
   const x=React.useRef(new Animated.Value(slot)).current,prev=React.useRef(state.index);
   React.useEffect(()=>{
-    const a=Animated.spring(x,{toValue:slot,stiffness:360,damping:25,mass:.7,useNativeDriver:true});a.start();
+    const a=Animated.timing(x,{toValue:slot,duration:145,useNativeDriver:true});a.start();
     const changed=prev.current!==state.index;prev.current=state.index;
     showDots(changed&&!still);
-    const timer=setTimeout(()=>showDots(false),520);
+    const timer=setTimeout(()=>showDots(false),205);
     return ()=>{a.stop();clearTimeout(timer)};
   },[slot,state.index,x,still]);
   const w=Math.max(0,width-20)/5;
@@ -39,7 +39,7 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
     {state.routes.map((route,i)=>{
       if(route.name==='Compose')return null;
       const active=i===state.index, [Icon,key]=items[route.name as keyof typeof items];
-      const label=route.name==='Nano'?'Plums AI':t('navigation.'+key), color=active?p.accent:p.muted;
+      const label=route.name==='Nano'?'Pluma':t('navigation.'+key), color=active?p.accent:p.muted;
       return <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{selected:active}} accessibilityLabel={label}
         onPress={()=>{
           const e=navigation.emit({type:'tabPress',target:route.key,canPreventDefault:true});

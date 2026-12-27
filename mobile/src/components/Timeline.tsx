@@ -12,6 +12,9 @@ import {postLinks} from '../services/postLinks';
 import {Action,Empty,ui,usePlums} from './Plums';
 import {PostCard,usePeople} from './PostCard';
 
+const Card=React.memo(PostCard,(a,b)=>a.post===b.post&&a.active===b.active&&
+ a.authors[a.post.authorId]===b.authors[b.post.authorId]&&
+ a.authors[a.post.repostAuthorId||'']===b.authors[b.post.repostAuthorId||'']);
 type Props={header?:React.ReactElement;profile?:EliseoUser;mode:'latest'|'popular'|'media';query?:string;reset?:number;create?:()=>void};
 export function Timeline({header,profile,mode,query='',reset,create}:Props){
   useI18nVersion();
@@ -38,15 +41,31 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
   },[profile?.uid,focused,retry]);
   const people=usePeople(posts.flatMap(x=>[x.authorId,x.repostAuthorId||'']).filter(id=>id!==profile?.uid));
   const authors=useMemo(()=>profile?{...people,[profile.uid]:profile}:people,[profile,people]);
+  const ids=JSON.stringify(posts.map(x=>x.id));
   useEffect(()=>{
     if(!focused||mode!=='popular')return;
-    const cancel=posts.flatMap(post=>{
-      let likes=0,comments=0;
-      const update=()=>setScores(old=>({...old,[post.id]:likes+2*comments}));
-      return [listenToPostLikes(post.id,uid,n=>{likes=n;update();}),listenToComments(post.id,items=>{comments=items.length;update();})];
-    });
-    return ()=>cancel.forEach(stop=>stop());
-  },[mode,posts,uid,focused]);
+    const queue:string[]=JSON.parse(ids);
+    const cancel:(()=>void)[]=[];
+    let batch:ReturnType<typeof setTimeout>,flush:ReturnType<typeof setTimeout>|undefined;
+    let pending:Record<string,number>={},closed=false;
+    function subscribe(){
+      for(const id of queue.splice(0,4)){
+        let likes:number|undefined,comments:number|undefined;
+        const update=()=>{
+          if(closed||likes===undefined||comments===undefined)return;
+          pending[id]=likes+2*comments;
+          if(!flush)flush=setTimeout(()=>{
+            const values=pending;pending={};flush=undefined;
+            setScores(old=>Object.keys(values).some(k=>old[k]!==values[k])?{...old,...values}:old);
+          },180);
+        };
+        cancel.push(listenToPostLikes(id,uid,n=>{likes=n;update()}),listenToComments(id,items=>{comments=items.length;update()}));
+      }
+      if(queue.length)batch=setTimeout(subscribe,30);
+    }
+    batch=setTimeout(subscribe,140);
+    return ()=>{closed=true;clearTimeout(batch);clearTimeout(flush);cancel.forEach(stop=>stop())};
+  },[mode,ids,uid,focused]);
   const data=useMemo(()=>{
     const key=query.toLowerCase().trim().replace(/^@/,'');
     const filtered=posts.filter(x=>{
@@ -59,7 +78,7 @@ export function Timeline({header,profile,mode,query='',reset,create}:Props){
   return <FlatList ref={list} style={ui.fill} data={data} keyExtractor={x=>x.id} ListHeaderComponent={header}
     onViewableItemsChanged={visible} keyboardShouldPersistTaps="handled" initialNumToRender={4} maxToRenderPerBatch={4} windowSize={5}
     contentContainerStyle={{paddingBottom:100}} keyboardDismissMode="on-drag"
-    renderItem={({item})=><PostCard post={item} authors={authors} active={focused&&onScreen.has(item.id)}/>}
+    renderItem={({item})=><Card post={item} authors={authors} active={focused&&onScreen.has(item.id)}/>}
     ListEmptyComponent={loading?<View style={[ui.center,{margin:40}]}><Orbit/></View>:failed?
       <Empty icon={CloudOff} title={t('plums.failed')}><Action secondary label={t('common.retry')} onPress={()=>{setLoading(true);setRetry(v=>v+1);}}/></Empty>:
       <Empty icon={Feather} title={t(profile?'profile.emptyActivity':'feed.empty')}>
