@@ -3939,7 +3939,7 @@ export function CallScreen({
       <Animated.View
         entering={
           FadeIn.duration(
-            220,
+            95,
           )
         }
         style={
@@ -4258,11 +4258,10 @@ export function CallScreen({
               entering={
                 FadeInDown
                   .duration(
-                    230,
+                    100,
                   )
                   .delay(
-                    index *
-                      55,
+                    Math.min(index,4)*8,
                   )
               }
               layout={

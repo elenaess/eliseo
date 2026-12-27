@@ -18,7 +18,7 @@ function Embed({item,active}:{item:PostLink;active:boolean}) {
     if(!focused||!active){setPlaying(false);return;}
     if(dataSaver)return;
     let alive=true;
-    const timer=setTimeout(()=>{void linkMetadata({kind,id,url}).then(data=>{if(alive)setInfo(data);});},450);
+    const timer=setTimeout(()=>{void linkMetadata({kind,id,url}).then(data=>{if(alive)setInfo(data);});},130);
     return ()=>{clearTimeout(timer);alive=false;};
   },[kind,id,url,active,focused,dataSaver]);
   const external=()=>Linking.openURL(url).catch(()=>Alert.alert(t('plums.linkError')));

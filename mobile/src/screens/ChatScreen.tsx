@@ -1,3 +1,6 @@
+import {LinkedText} from '../components/LinkedText';
+import {buildFileViewerParams,isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
+import {Alert} from 'react-native';
 import {Aurora,IconButton,ui,usePlums} from '../components/Plums';
 import {t,useI18nVersion} from '../i18n';
 import React, {
@@ -169,6 +172,8 @@ function Conversation({
 
 
   /* ELISEO_CHAT_UX */
+  const [count,more]=useState(60);
+  const knownProfiles=useRef(new Map<string,Promise<Awaited<ReturnType<typeof getUserById>>>>());
   const messageListRef =
     useRef<FlatList<EliseoMediaMessage>>(null);
 
@@ -367,12 +372,12 @@ function Conversation({
               () => {},
             );
           }
-        },
+        },count,
       );
 
     return unsubscribe;
   }, [
-    isChannel,
+    count,isChannel,
     route.params
       .conversationId,
     currentUid,
@@ -389,6 +394,7 @@ function Conversation({
     let cancelled =
       false;
 
+    const profilesById=knownProfiles.current,requested=new Set<string>();
     const unsubscribe =
       listenToMediaChannelMessages(
         serverId,
@@ -428,28 +434,16 @@ function Conversation({
             ),
           ];
 
-          const profiles =
-            await Promise.all(
-              ids.map(
-                async uid => [
-                  uid,
-                  await getUserById(uid).catch(()=>null),
-                ] as const,
-              ),
-            );
-
-          if (
-            cancelled
-          ) {
-            return;
-          }
-
-          setAuthors(
-            Object.fromEntries(
-              profiles,
-            ),
-          );
-        },
+          const missing=ids.filter(uid=>!requested.has(uid));
+          if(!missing.length)return;
+          const profiles=await Promise.all(missing.map(async uid=>{
+            requested.add(uid);
+            const promise=profilesById.get(uid)??getUserById(uid).catch(()=>{profilesById.delete(uid);requested.delete(uid);return null});
+            profilesById.set(uid,promise);
+            return [uid,await promise] as const;
+          }));
+          if(!cancelled)setAuthors(prev=>profiles.every(([id,value])=>prev[id]===value)?prev:{...prev,...Object.fromEntries(profiles)});
+        },count,
       );
 
     return () => {
@@ -461,7 +455,7 @@ function Conversation({
   }, [
     serverId,
     channelId,
-    currentUid,
+    currentUid,count,
   ]);
 
   useEffect(() => {
@@ -761,6 +755,8 @@ function Conversation({
     </View>
       <FlatList
         onLayout={()=>{if(messages.length&&!didInitialScrollRef.current)scrollToLatest(false)}}
+        maintainVisibleContentPosition={{minIndexForVisible:1}}
+        ListHeaderComponent={messages.length>=count?<Pressable onPress={()=>more(v=>v+60)} style={ui.button}><Text style={{color:p.accent}}>Carregar anteriores</Text></Pressable>:undefined}
         initialNumToRender={12} maxToRenderPerBatch={8} windowSize={7}
         ref={
           messageListRef
@@ -826,7 +822,9 @@ function Conversation({
         }) => {
           const previous=messages[index-1];
           const elapsed=item.createdAt?.toMillis?.()-previous?.createdAt?.toMillis?.();
-          const grouped=previous?.senderId===item.senderId&&elapsed>=0&&elapsed<180000;
+          const date=item.createdAt?.toDate?.()??new Date();
+          const dayStart=!previous||date.toDateString()!==(previous.createdAt?.toDate?.()??new Date()).toDateString();
+          const grouped=!dayStart&&previous?.senderId===item.senderId&&elapsed>=0&&elapsed<180000;
           const mine =
             item.senderId ===
             currentUid;
@@ -852,7 +850,10 @@ function Conversation({
                 route.params
                   .name;
 
-          return (
+          return (<>
+            {dayStart&&<View style={{alignSelf:'center',marginVertical:12,paddingHorizontal:14,paddingVertical:6,borderRadius:16,backgroundColor:p.panel}}>
+              <Text style={[ui.hint,{color:p.textSoft}]}>{date.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'})}</Text>
+            </View>}
             <View style={[
                 styles.messageRow,
 
@@ -901,27 +902,12 @@ function Conversation({
                   </Text>
                 )}
 
-                {!!item.text && (
-                  <Text
-                    style={
-                      [styles.messageText,mine&&{color:'#FFFFFF'}]
-                    }
-                  >
-                    {item.text}
-                  </Text>
-                )}
-
-                {!!item.mediaUrl && (
-                  <Image
-                    source={{
-                      uri:
-                        item.mediaUrl,
-                    }}
-                    style={
-                      styles.messageImage
-                    }
-                  />
-                )}
+                {!!item.text&&<LinkedText mine={mine} text={item.text} style={[styles.messageText,mine&&{color:'#FFFFFF'}]}/>}
+                {!!item.mediaUrl&&<Pressable accessibilityRole="imagebutton" accessibilityLabel="Abrir foto" onPress={()=>{
+                 const url=item.mediaUrl;
+                 if(!isSafeRemoteFileUrl(url)){Alert.alert('Foto indisponível');return}
+                 navigation.navigate('FileViewer',buildFileViewerParams({url,fileName:'foto.jpg',contentType:'image/jpeg',title:'Foto'}));
+                }}><Image source={{uri:item.mediaUrl}} style={styles.messageImage} resizeMethod="resize"/></Pressable>}
 
                 <Text
                   style={
@@ -933,7 +919,7 @@ function Conversation({
                   )}
                 </Text>
               </View>
-            </View>
+            </View></>
           );
         }}
       />

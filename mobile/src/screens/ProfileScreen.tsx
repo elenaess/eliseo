@@ -1,4 +1,5 @@
-import {BookOpen,Plug,ArrowLeft} from 'lucide-react-native';
+import {Group,Row} from '../components/AccountRows';
+import {Plug,ArrowLeft} from 'lucide-react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import {ProfileCover, SocialProfile} from '../components/SocialProfile';
 import {Action,Header,IconButton,ui,usePlums} from '../components/Plums';
@@ -373,31 +374,19 @@ export function ProfileScreen({
     const menu=[
       [Palette,'appearance.title','Appearance'],[Bell,'plums.notifications','Notifications'],
       [Settings,'plums.settings','Settings'],[Plug,'plums.integrations','Integrations'],
-      [BookOpen,'plums.library','Library'],[CreditCard,'profileExtra.pixPayments','Finance'],
+      [CreditCard,'profileExtra.pixPayments','Finance'],
     ] as const;
     return <View style={ui.fill}>
       <Header title={t('profile.account')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={()=>setAccount(false)}/>}/>
       <ScrollView contentContainerStyle={[ui.section,{paddingTop:4,paddingBottom:insets.bottom+24}]}>
-        <Pressable onPress={startEdit} style={[ui.row,{padding:17,borderRadius:24,backgroundColor:p.panel}]}>
-          <View style={ui.fill}>
-            <Text style={[ui.heading,{color:p.text}]}>{user.socialName||user.username}</Text>
-            <Text style={[ui.hint,{color:p.muted}]}>@{user.username}</Text>
-          </View>
-          <Pencil size={20} color={p.textSoft}/>
-        </Pressable>
-        <ProfileStatusRow/>
-        <View style={{gap:14}}>
-          {[menu.slice(0,3),menu.slice(3)].map((group,index)=><View key={index} style={{borderRadius:24,overflow:'hidden',backgroundColor:p.panel}}>
-          {group.map(([Icon,label,route],i)=><Pressable key={route} onPress={()=>navigation.navigate(route)}
-            style={({pressed})=>[ui.row,{paddingHorizontal:16,gap:14,minHeight:60,backgroundColor:pressed?p.wash:p.panel}]}>
-            <Icon size={20} color={p.textSoft}/><Text style={[ui.fill,ui.body,{color:p.text,fontSize:16,fontWeight:"700"}]}>{t(label)}</Text>
-            <ChevronRight color={p.faint} size={18}/>
-          </Pressable>)}
-        </View>)}
-        </View>
-        <Pressable onPress={exit} style={[ui.row,{justifyContent:'center',minHeight:54}]}>
-          <LogOut size={18} color={p.danger}/><Text style={{fontWeight:'700',color:p.danger,fontSize:15}}>{t('profile.logout')}</Text>
-        </Pressable>
+        <Group label="Meu perfil">
+          <Row icon={Pencil} title={user.socialName||user.username} hint={'@'+user.username} tap={startEdit}/>
+          <ProfileStatusRow/>
+        </Group>
+        {[menu.slice(0,3),menu.slice(3)].map((group,index)=><Group key={index} label={index?'Serviços':'Preferências'}>
+          {group.map(([icon,label,route])=><Row key={route} icon={icon} title={t(label)} tap={()=>navigation.navigate(route)}/>)}
+        </Group>)}
+        <Group label="Sessão"><Row icon={LogOut} title={t('profile.logout')} tap={exit}/></Group>
       </ScrollView>
     </View>;
   }

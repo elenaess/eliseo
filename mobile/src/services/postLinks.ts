@@ -72,3 +72,35 @@ export function linkMetadata(item:PostLink){
   void value.then(info=>{if(!info.title)entry.expires=Date.now()+30000;});
   return value;
 }
+
+export type Segment={text:string;url?:string;handle?:string};
+export function segments(text:string):Segment[]{
+ const parts:Segment[]=[];
+ const token=/(?:^|[\s(\[<"'“])((?:doi:\s*)?10\.\d{4,9}\/[^\s<>"“”]+|@[a-z0-9_.]{3,33}(?![a-z0-9_.])|(?:https?:\/\/|(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[:/?#\s),.!?;]|$))[^\s<>"“”]*)/gi;
+ let at=0,m:RegExpExecArray|null;
+ while((m=token.exec(text))){
+  const raw=unquote(m[1]),i=m.index+m[0].length-m[1].length;
+  let part:Segment;
+  if(raw.startsWith('@')){
+   if(raw.length<4||raw.length>33)continue;
+   part={text:raw,handle:raw.slice(1).toLowerCase()};
+  }else{
+   const citation=parse(raw);
+   let url=citation?.url;
+   if(!url){
+    if(/^(?:doi:\s*)?10\.\d+\//i.test(raw))continue;
+    url=/^https?:\/\//i.test(raw)?raw:'https://'+raw;
+    if(/[\\\x00-\x20\x7f]/.test(url))continue;
+    try{
+     const target=new URL(url);
+     if(!/^https?:$/.test(target.protocol)||target.username||target.password||!target.hostname.includes('.')||target.hostname.split('.').some(label=>!label||label.startsWith('-')||label.endsWith('-')))continue;
+    }catch{continue}
+   }
+   part={text:raw,url};
+  }
+  if(i>at)parts.push({text:text.slice(at,i)});
+  parts.push(part);at=i+raw.length;
+ }
+ if(at<text.length)parts.push({text:text.slice(at)});
+ return parts;
+}

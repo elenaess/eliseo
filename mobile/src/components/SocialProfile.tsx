@@ -1,6 +1,7 @@
+import {LinkedText} from '../components/LinkedText';
 import React,{useState} from 'react';
 import {Image, Pressable, StyleSheet, View} from 'react-native';
-import {Text} from './Typography';
+import {ProfileText as Text} from './Typography';
 import {Camera,GraduationCap,Settings,ArrowLeft} from 'lucide-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -50,7 +51,7 @@ export function SocialProfile({user,back,account,actions,create}:{user:EliseoUse
     <View style={[ui.section,{gap:7,paddingVertical:12}]}>
       {!!user.socialName&&<Text selectable style={[ui.title,{color:p.text,fontSize:24}]}>{user.socialName}</Text>}
       <Text selectable style={[ui.title,{color:user.socialName?p.muted:p.text,fontSize:user.socialName?15:23}]}>@{user.username}</Text>
-      {!!user.bio&&<Text selectable style={[ui.body,{color:p.textSoft}]}>{user.bio}</Text>}
+      {!!user.bio&&<LinkedText profile selectable style={[ui.body,{color:p.textSoft}]} text={user.bio}/>}
       {!!affiliation&&<View style={ui.row}>
         <GraduationCap size={18} color={p.accent}/>
         <Text style={[ui.fill,ui.hint,{color:p.muted}]}>{affiliation}</Text>

@@ -11,7 +11,7 @@ const slides=[require('../assets/campus5940841.jpg'),require('../assets/campus47
 export function Welcome({google,email,signup,busy,error}:{google:()=>void;email:()=>void;signup:()=>void;busy:boolean;error:string}){
  const safe=useSafeAreaInsets(),still=useStill(),v=React.useRef(new Animated.Value(0)).current,[page,set]=React.useState(0);
  React.useEffect(()=>{if(still)return;const id=setInterval(()=>set(x=>(x+1)%3),6200);return ()=>clearInterval(id)},[still]);
- React.useEffect(()=>{v.setValue(0);const a=Animated.timing(v,{toValue:1,duration:still?0:1100,useNativeDriver:true});a.start();return ()=>a.stop()},[page,still,v]);
+ React.useEffect(()=>{v.setValue(0);const a=Animated.timing(v,{toValue:1,duration:still?0:490,useNativeDriver:true});a.start();return ()=>a.stop()},[page,still,v]);
  return <View style={{flex:1,backgroundColor:'#191816'}}>
  <Image source={slides[(page+2)%3]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]} resizeMethod="resize" resizeMode="cover" accessible={false}/>
  <Animated.Image source={slides[page]} accessible={false} resizeMethod="resize" resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:v,transform:[{scale:v.interpolate({inputRange:[0,1],outputRange:[1.045,1]})}]}]}/>
@@ -31,6 +31,6 @@ export function Welcome({google,email,signup,busy,error}:{google:()=>void;email:
 
 function SlideBar({active,still}:{active:boolean;still:boolean}){
  const v=React.useRef(new Animated.Value(active?1:0)).current;
- React.useEffect(()=>{const a=Animated.timing(v,{toValue:active?1:0,duration:still?0:280,useNativeDriver:false});a.start();return ()=>a.stop()},[v,active,still]);
+ React.useEffect(()=>{const a=Animated.timing(v,{toValue:active?1:0,duration:still?0:115,useNativeDriver:false});a.start();return ()=>a.stop()},[v,active,still]);
  return <Animated.View style={{height:4,borderRadius:3,backgroundColor:'white',opacity:v.interpolate({inputRange:[0,1],outputRange:[.4,1]}),width:v.interpolate({inputRange:[0,1],outputRange:[6,26]})}}/>
 }

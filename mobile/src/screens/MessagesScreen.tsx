@@ -262,7 +262,7 @@ export function MessagesScreen({
     const timer=setTimeout(()=>{
       searchUsers(term,currentUid).then(r=>{if(alive)setResults(r);}).catch(()=>{if(alive)setError(t('plums.failed'));})
         .finally(()=>{if(alive)setSearching(false);});
-    },250);
+    },140);
     return ()=>{alive=false;clearTimeout(timer);};
   },[searchOpen,search,currentUid]);
   const matches=conversations.filter(c=>(c.otherUser.username+' '+(c.otherUser.socialName||'')+' '+c.lastMessage).toLowerCase().includes(filter.trim().replace(/^@/,'').toLowerCase()));

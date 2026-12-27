@@ -4,35 +4,27 @@ import {PlumaSettings} from '../components/PlumaSettings';
 import {consult, readConfig, type Config} from '../services/pluma';
 import {BackHandler, Share, Keyboard, View, ScrollView, Pressable, Alert} from 'react-native';
 import {Share2, ArrowUp, Ellipsis, Square} from 'lucide-react-native';
-import {pick, isErrorWithCode, errorCodes} from '@react-native-documents/picker';
-import FS from 'react-native-fs';
 import {useIsFocused} from '@react-navigation/native';
 import {Action, Header, IconButton, ui, usePlums} from '../components/Plums';
 import {Text, TextInput} from '../components/Typography';
 import {Orbit} from '../components/Motion';
-import type {LlamaContext} from 'llama.rn';
-
-const file = FS.DocumentDirectoryPath + '/plums-nano-01.gguf';
-const hashes = [
-  'c747c10596727cc2e684da8a91b23f0fcefd62eb6f2826a1b978939ca1276e46',
-  'a5c18a6fd4cc41476c6002b0026798968af749e7873028d0354de4704c9a4eea',
-  'daf2265e832f25cd1a401e8951648644e3640f591ed5e6fec384079fef60be4c',
-];
 type Turn = {question: string; answer: string; source?: string};
 export function NanoScreen() {
   const p = usePlums(),
     focused = useIsFocused(),
     list = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [ready, setReady] = useState(false),
-    [draft, setDraft] = useState(''),
+  const [draft, setDraft] = useState(''),
     [turns, update] = useState<Turn[]>([]),
     [busy, setBusy] = useState(''),
     [error, warn] = useState('');
   const uid = auth.currentUser?.uid || '';
-  const [config, configure] = useState<Config>({mode: 'Local', keys: {}}),
+  const [config, configure] = useState<Config>({mode: 'Groq', keys: {}}),
     [settings, open] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const online = config.mode !== 'Local';
+  const online =
+    config.mode === 'Fusão'
+      ? Object.values(config.keys).filter(Boolean).length >= 2
+      : !!config.keys[config.mode];
   useEffect(() => {
     let here = true;
     readConfig(uid)
@@ -53,147 +45,39 @@ export function NanoScreen() {
     });
     return () => sub.remove();
   }, [settings, focused]);
-  const running = useRef(false),
-    context = useRef<LlamaContext | null>(null),
-    active = useRef(true);
-  useEffect(() => {
-    FS.exists(file)
-      .then(setReady)
-      .catch(() => warn('Não foi possível acessar o armazenamento.'));
-  }, []);
-  useEffect(() => {
-    active.current = focused;
-    return () => {
-      active.current = false;
-      request.current?.abort();
-      if (running.current) context.current?.stopCompletion().catch(() => {});
-      else void release();
-    };
-  }, [focused]);
-  async function release() {
-    const ctx = context.current;
-    context.current = null;
-    await ctx?.release().catch(() => {});
-  }
-  async function install() {
-    if (running.current) return;
-    running.current = true;
-    warn('');
-    setBusy('Abrindo arquivos…');
-    const tmp = file + '.part';
-    try {
-      const [doc] = await pick({allowMultiSelection: false});
-      if (doc.size != null && ![396700160, 347122176].includes(doc.size)) throw Error('wrong');
-      setBusy('Conferindo o Plums Nano…');
-      await FS.copyFile(doc.uri, tmp);
-      if (!hashes.includes(await FS.hash(tmp, 'sha256'))) throw Error('wrong');
-      await FS.moveFile(tmp, file);
-      setReady(true);
-    } catch (e) {
-      if (!isErrorWithCode(e) || e.code !== errorCodes.OPERATION_CANCELED)
-        warn(
-          e instanceof Error && e.message === 'wrong'
-            ? 'Selecione o GGUF original do Plums Nano 0.2 (Q4) ou 0.1 (Q4 ou Q3).'
-            : 'Falha na importação. Confira o espaço livre e tente novamente.'
-        );
-    } finally {
-      await FS.unlink(tmp).catch(() => {});
-      setBusy('');
-      running.current = false;
-    }
-  }
+  const running = useRef(false);
+  useEffect(() => () => request.current?.abort(), [focused]);
   async function send() {
     const question = draft.trim();
-    if (!question || running.current || (!online && !ready)) return;
+    if (!online || !question || running.current) return;
     running.current = true;
-    Keyboard.dismiss();
-    setBusy('Preparando o modelo…');
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(config.mode === 'Fusão' ? 'Comparando respostas…' : 'Consultando ' + config.mode + '…');
     warn('');
     setDraft('');
-    const past = turns.slice(-2);
+    Keyboard.dismiss();
     update([...turns, {question, answer: ''}]);
     try {
-      if (online) {
-        setBusy(config.mode === 'Fusão' ? 'Comparando respostas…' : 'Consultando ' + config.mode + '…');
-        const controller = new AbortController();
-        request.current = controller;
-        const result = await consult(config, question, past, controller.signal);
-        if (controller.signal.aborted) throw Error('stop');
-        update([...turns, {question, ...result}]);
-        return;
-      }
-      const {initLlama} = require('llama.rn') as typeof import('llama.rn');
-      const ctx =
-        context.current ??
-        (await initLlama({model: file, n_ctx: 2048, n_threads: 4, n_gpu_layers: 0, n_batch: 128}));
-      context.current = ctx;
-      if (!active.current) {
-        update(turns);
-        setDraft(question);
-        return;
-      }
-      const msg = (role: string, s: string) =>
-        '<|im_start|>' + role + '\n' + s.replace(/<\|/g, '') + '<|im_end|>\n';
-      const system = msg(
-        'system',
-        'Você é a Pluma, assistente acadêmico. Responda em português brasileiro. Não invente referências ou dados. Peça o contexto que faltar.'
-      );
-      const prompt =
-        system +
-        past
-          .map((x) => msg('user', x.question.slice(0, 220)) + msg('assistant', x.answer.slice(0, 300)))
-          .join('') +
-        msg('user', question) +
-        '<|im_start|>assistant\n<think>\n\n</think>\n\n';
-      if ((await ctx.tokenize(prompt)).tokens.length > 1740) throw Error('length');
-      setBusy('Respondendo…');
-      let text = '',
-        last = 0;
-      const res = await ctx.completion(
-        {prompt, n_predict: 256, temperature: 0.3, stop: ['<|im_end|>', '<|im_start|>']},
-        ({token}) => {
-          text += token;
-          if (Date.now() - last < 65) return;
-          last = Date.now();
-          update([...turns, {question, answer: text}]);
-        }
-      );
-      const answer = (res.text || text).trim();
-      if (!answer) throw Error('empty');
-      update([...turns, {question, answer}]);
+      const result = await consult(config, question, turns, controller.signal);
+      if (controller.signal.aborted) throw Error('stop');
+      update([...turns, {question, ...result}]);
     } catch (e) {
       update(turns);
       setDraft(question);
       warn(
-        online
-          ? request.current?.signal.aborted
-            ? 'Resposta interrompida.'
-            : 'Confira a conexão, as chaves e a cota do serviço.'
-          : e instanceof Error && e.message === 'length'
-          ? 'Encurte a pergunta ou comece uma conversa nova.'
-          : 'Não foi possível concluir a resposta. Confira a memória disponível e tente novamente.'
+        controller.signal.aborted
+          ? 'Resposta interrompida.'
+          : e instanceof Error
+          ? e.message
+          : 'Não foi possível responder.'
       );
     } finally {
-      request.current = null;
-      if (!active.current) await release();
       running.current = false;
+      request.current = null;
       setBusy('');
     }
   }
-  const local = () =>
-    ready
-      ? Alert.alert('Plums Nano', 'O modelo está salvo neste aparelho.', [
-          {text: 'Fechar'},
-          {
-            text: 'Remover modelo',
-            onPress: () =>
-              release()
-                .then(() => FS.unlink(file))
-                .then(() => setReady(false))
-                .catch(() => warn('Não foi possível remover o modelo.')),
-          },
-        ])
-      : install();
   const reset = () => {
     update([]);
     setDraft('');
@@ -204,11 +88,6 @@ export function NanoScreen() {
       <PlumaSettings
         initial={config}
         uid={uid}
-        ready={ready}
-        local={() => {
-          open(false);
-          local();
-        }}
         close={() => open(false)}
         save={(c) => {
           if (c.mode !== config.mode || JSON.stringify(c.keys) !== JSON.stringify(config.keys)) reset();
@@ -257,14 +136,11 @@ export function NanoScreen() {
             >
               {online
                 ? config.mode + ' · Confira cálculos e referências.'
-                : ready
-                ? 'Rodando neste aparelho. Confira cálculos e referências.'
-                : 'Conecte Groq, Gemini Flash e Mistral Large 4 ou importe o Nano para usar sem internet.'}
+                : 'Conecte Groq, Gemini Flash ou Mistral. Escolha Fusão para combinar respostas.'}
             </Text>
-            {!online && !ready ? (
+            {!online ? (
               <>
                 <Action label="Configurar Pluma" onPress={() => open(true)} disabled={!!busy} />
-                <Action secondary label="Importar modelo" onPress={install} disabled={!!busy} />
               </>
             ) : (
               ['Resuma este trecho', 'Revise meu texto', 'Me ajude a estudar'].map((x) => (
@@ -330,7 +206,7 @@ export function NanoScreen() {
           </Text>
         )}
       </ScrollView>
-      {(ready || online) && (
+      {online && (
         <View
           style={[
             ui.field,
@@ -361,7 +237,6 @@ export function NanoScreen() {
               icon={Square}
               onPress={() => {
                 request.current?.abort();
-                context.current?.stopCompletion().catch(() => {});
               }}
             />
           ) : (

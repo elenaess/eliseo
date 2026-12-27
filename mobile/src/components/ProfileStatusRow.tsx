@@ -1,3 +1,4 @@
+import {Row} from './AccountRows';
 import {usePlums} from '../components/Plums';
 import React, {useEffect, useState} from 'react';
 import {Alert,Modal, StyleSheet, View} from 'react-native';
@@ -52,22 +53,7 @@ export function ProfileStatusRow() {
 
   return (
     <>
-      <NativePressable haptic onPress={() => setOpen(true)} style={styles.row}>
-        <View style={styles.rowInner}>
-          <View style={styles.rowIcon}>
-            <CircleDot size={20} color={colors.blue} />
-          </View>
-          <View style={styles.labelWrap}>
-            <Text style={styles.rowLabel}>Status</Text>
-            <View style={styles.valueRow}>
-              <StatusDot status={status} size={12} />
-              <Text style={styles.value}>{label}</Text>
-            </View>
-          </View>
-          <ChevronRight size={19} color={colors.faint} />
-        </View>
-      </NativePressable>
-
+      <Row title="Status" hint={label} icon={CircleDot} tap={()=>setOpen(true)}/>
       <Modal
         transparent
         visible={open}

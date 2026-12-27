@@ -1,3 +1,4 @@
+import {Group,Row} from '../components/AccountRows';
 import {Header,IconButton} from '../components/Plums';
 import {t,useI18nVersion} from '../i18n';
 import React, {
@@ -384,93 +385,11 @@ export function NotificationsScreen({
         false
       }
     >
-      <Text
-        style={[
-          styles.section,
-          {
-            color:
-              palette.muted,
-          },
-        ]}
-      >
-        CONTROLE
-      </Text>
-
-      <View
-        style={[
-          styles.settingsCard,
-          {
-            backgroundColor:
-              palette.panel,
-          },
-        ]}
-      >
-        <SettingRow
-          palette={palette}
-          title="Notificações"
-          description="Ativa ou desativa toda a central de notificações."
-          icon={
-            notificationsEnabled
-              ? 'bell'
-              : 'off'
-          }
-          value={
-            notificationsEnabled
-          }
-          disabled={saving}
-          onChange={changeMaster}
-        />
-
-        <View
-          style={[
-            styles.divider,
-            {
-              backgroundColor:
-                palette.border,
-            },
-          ]}
-        />
-
-        <SettingRow
-          palette={palette}
-          title="Mensagens diretas"
-          description="Mostra novas DMs nesta tela."
-          icon="dm"
-          value={
-            preferences.notifications.dms
-          }
-          disabled={
-            saving ||
-            !notificationsEnabled
-          }
-          onChange={changeDms}
-        />
-
-        <View
-          style={[
-            styles.divider,
-            {
-              backgroundColor:
-                palette.border,
-            },
-          ]}
-        />
-
-        <SettingRow
-          palette={palette}
-          title="Servidores"
-          description="Mostra mensagens novas dos canais de servidores."
-          icon="server"
-          value={
-            preferences.notifications.servers
-          }
-          disabled={
-            saving ||
-            !notificationsEnabled
-          }
-          onChange={changeServers}
-        />
-      </View>
+      <Group label="Controle">
+        <Row icon={notificationsEnabled?Bell:BellOff} title="Notificações" hint="Ativa ou desativa a central de notificações." value={notificationsEnabled} change={changeMaster} disabled={saving}/>
+        <Row icon={MessageCircle} title="Mensagens diretas" hint="Mostrar novas mensagens privadas." value={preferences.notifications.dms} change={changeDms} disabled={saving||!notificationsEnabled}/>
+        <Row icon={Hash} title="Servidores" hint="Mostrar mensagens dos canais." value={preferences.notifications.servers} change={changeServers} disabled={saving||!notificationsEnabled}/>
+      </Group>
 
       {!!error && (
         <Text
@@ -689,114 +608,6 @@ type MiniPalette =
   ReturnType<
     typeof useAppAppearance
   >['palette'];
-
-function SettingRow({
-  palette,
-  title,
-  description,
-  icon,
-  value,
-  disabled,
-  onChange,
-}: {
-  palette: MiniPalette;
-  title: string;
-  description: string;
-  icon:
-    | 'bell'
-    | 'off'
-    | 'dm'
-    | 'server';
-  value: boolean;
-  disabled?: boolean;
-  onChange: (
-    enabled: boolean,
-  ) => void;
-}) {
-  return (
-    <View
-      style={styles.settingRow}
-    >
-      <View
-        style={[
-          styles.settingIcon,
-          {
-            backgroundColor:
-              palette.panel2,
-          },
-        ]}
-      >
-        {icon === 'off' ? (
-          <BellOff
-            size={19}
-            color={palette.muted}
-          />
-        ) : icon === 'dm' ? (
-          <MessageCircle
-            size={19}
-            color={colors.blue}
-          />
-        ) : icon === 'server' ? (
-          <Hash
-            size={19}
-            color={colors.blue}
-          />
-        ) : (
-          <Bell
-            size={19}
-            color={colors.blue}
-          />
-        )}
-      </View>
-
-      <View
-        style={styles.settingText}
-      >
-        <Text
-          style={[
-            styles.settingTitle,
-            {
-              color:
-                disabled
-                  ? palette.faint
-                  : palette.textSoft,
-            },
-          ]}
-        >
-          {title}
-        </Text>
-
-        <Text
-          style={[
-            styles.settingDescription,
-            {
-              color:
-                palette.faint,
-            },
-          ]}
-        >
-          {description}
-        </Text>
-      </View>
-
-      <Switch
-        value={value}
-        disabled={disabled}
-        onValueChange={onChange}
-        trackColor={{
-          false: palette.panel3,
-          true:
-            'rgba(125,59,205,0.42)',
-        }}
-        thumbColor={
-          value
-            ? colors.blue
-            : palette.muted
-        }
-      />
-    </View>
-  );
-}
 
 function EmptyState({
   palette,

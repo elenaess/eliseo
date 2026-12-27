@@ -1,3 +1,4 @@
+import {LinkedText} from '../components/LinkedText';
 import React,{useState,useEffect,useRef} from 'react';
 import {Alert, Image, Keyboard, Pressable, Share, View, StyleSheet} from 'react-native';
 import {Text, TextInput} from './Typography';
@@ -50,9 +51,9 @@ function RecoveredRichPostCard({post,id,active}: {post: RecoveredRichPost;id?:st
     return <View style={styles.richCard}>
       <Text style={styles.richKicker}>{t('event.event')}</Text>
       <Text style={styles.richTitle}>{event.title}</Text>
-      <Text style={styles.richDescription}>{event.description}</Text>
+      <LinkedText style={styles.richDescription} text={event.description}/>
       {!!event.startsAt && <Text style={styles.richMeta}>{t('event.date') + ' / ' + t('event.time')}: {event.startsAt}</Text>}
-      {!!event.location && <Text style={styles.richMeta}>{t('event.location')}: {event.location}</Text>}
+      {!!event.location && <LinkedText style={styles.richMeta} text={t('event.location')+' · '+event.location}/>}
       <Participation post={post} id={id} active={active}/>
       {!!event.organizer && <Text style={styles.richMeta}>{t('event.organizer')}: {event.organizer}</Text>}
     </View>;
@@ -82,15 +83,25 @@ export function postTime(stamp:any){
 }
 export function usePeople(ids:string[]) {
   const [people,set]=useState<Record<string,EliseoUser>>({});
-  const pending=useRef(new Set<string>());
-  const key=JSON.stringify([...new Set(ids.filter(Boolean))].sort());
+  const key=React.useMemo(()=>JSON.stringify([...new Set(ids.filter(Boolean))].sort()),[ids]);
+  const cache=useRef(new Map<string,Promise<EliseoUser|null>>());
   useEffect(()=>{
-    const wanted=JSON.parse(key) as string[];
-    for(const id of wanted){
-      if(pending.current.has(id))continue;
-      pending.current.add(id);
-      void getUserById(id).then(u=>{if(u)set(prev=>({...prev,[id]:u}));}).catch(()=>pending.current.delete(id));
+    let closed=false;
+    const queue=JSON.parse(key) as string[];
+    async function next(){
+      while(queue.length&&!closed){
+        const block=queue.splice(0,10);
+        const result=await Promise.all(block.map(id=>{
+          if(!cache.current.has(id))cache.current.set(id,getUserById(id).catch(()=>{cache.current.delete(id);return null}));
+          return cache.current.get(id)!;
+        }));
+        if(!closed)set(prev=>{
+          const changed=result.filter((u):u is EliseoUser=>!!u&&prev[u.uid]!==u);
+          return changed.length?{...prev,...Object.fromEntries(changed.map(u=>[u.uid,u]))}:prev;
+        });
+      }
     }
+    void next();return ()=>{closed=true};
   },[key]);
   return people;
 }
@@ -116,7 +127,7 @@ export function Photo({uri,onOpen}:{uri:string;onOpen?:()=>void}){
 export function PostBody({post,preview,active}:{post:EliseoMediaPost;preview?:boolean;active:boolean}){
   const p=usePlums(),nav=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   return <>
-    {!!post.text&&<Text selectable style={{fontSize:16,lineHeight:23,color:p.text}}>{post.text}</Text>}
+    {!!post.text&&<LinkedText selectable style={{fontSize:16,lineHeight:23,color:p.text}} text={post.text}/>}
     {post.richPost&&<RecoveredRichPostCard post={post.richPost} id={preview?undefined:post.id} active={active}/>}
     {!!post.imageUrl&&<Photo uri={post.imageUrl} onOpen={preview||!isSafeRemoteFileUrl(post.imageUrl)?undefined:()=>
       nav.navigate('FileViewer',buildFileViewerParams({url:post.imageUrl!,fileName:'image.jpg',contentType:'image/jpeg',title:t('common.image')}))}/>}
@@ -138,7 +149,7 @@ export function Comments({post,items}:{post:EliseoMediaPost;items:EliseoComment[
       <UserProfileTrigger uid={item.authorId}><Avatar size={31} name={people[item.authorId]?.username||'P'} uri={people[item.authorId]?.avatar}/></UserProfileTrigger>
       <View style={ui.fill}>
         <Text style={{fontWeight:'700',color:p.text}}>{people[item.authorId]?.socialName||people[item.authorId]?.username||t('plums.member')}</Text>
-        <Text style={[ui.body,{color:p.textSoft}]}>{item.text}</Text>
+        <LinkedText style={[ui.body,{color:p.textSoft}]} text={item.text}/>
       </View>
       {uid===item.authorId&&<IconButton plain label={t('common.delete')} icon={Trash2} onPress={()=>
         Alert.alert(t('plums.deleteComment'),undefined,[{text:t('common.cancel')},{text:t('common.delete'),style:'destructive',
@@ -162,7 +173,7 @@ export function PostCard({post,authors,active,detail,onComments}:{detail?:boolea
     if(!uid||!active)return;
     const offLike=listenToPostLikes(post.id,uid,(n,mine)=>{setLikes(n);setLiked(mine);});
     const offComments=listenToComments(post.id,setComments);
-    const offShares=listenToRepostCount(post.repostOf||post.id,setShares);
+    const offShares=post.richPost?()=>{}:listenToRepostCount(post.repostOf||post.id,setShares);
     return ()=>{offLike();offComments();offShares();};
   },[uid,post.id,post.repostOf,active]);
   async function run(action:()=>Promise<unknown>){

@@ -2,13 +2,20 @@ import * as Keychain from 'react-native-keychain';
 
 export const providers = ['Groq', 'Gemini', 'Mistral'] as const;
 export type Provider = (typeof providers)[number];
-export type Mode = Provider | 'Fusão' | 'Local';
+export type Mode = Provider | 'Fusão';
 export type Config = {mode: Mode; keys: Partial<Record<Provider, string>>};
 const service = (uid: string) => ({service: 'plums.pluma.' + uid});
 export async function readConfig(uid: string): Promise<Config> {
   if (!uid) throw Error('session');
   const value = await Keychain.getGenericPassword(service(uid));
-  return value ? JSON.parse(value.password) : {mode: 'Local', keys: {}};
+  if (!value) return {mode: 'Groq', keys: {}};
+  const data = JSON.parse(value.password);
+  const keys = data.keys || {};
+  const mode =
+    providers.includes(data.mode) || data.mode === 'Fusão'
+      ? data.mode
+      : providers.find((n) => keys[n]) || 'Groq';
+  return {mode, keys};
 }
 export async function writeConfig(uid: string, config: Config) {
   if (!uid) throw Error('session');
@@ -38,7 +45,7 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
   const controller = new AbortController(),
     stop = () => controller.abort();
   signal.addEventListener('abort', stop);
-  const timeout = setTimeout(stop, 35000);
+  const timeout = setTimeout(stop, 25000);
   try {
     const gemini = name === 'Gemini';
     const body = gemini
@@ -64,7 +71,20 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    if (!response.ok) throw Error('status');
+    if (!response.ok)
+      throw Error(
+        name +
+          ' · ' +
+          response.status +
+          ' · ' +
+          ([401, 403].includes(response.status)
+            ? 'Confira a chave e a permissão para usar este modelo.'
+            : response.status === 429
+            ? 'Cota ou limite de chamadas atingido.'
+            : [400, 404].includes(response.status)
+            ? 'Modelo ou parâmetros indisponíveis nesta conta.'
+            : 'Serviço indisponível.')
+      );
     const json = await response.json();
     const answer = gemini
       ? json.candidates?.[0]?.content?.parts
@@ -72,7 +92,8 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
           .map((p: any) => p.text)
           .join('')
       : json.choices?.[0]?.message?.content;
-    if (typeof answer !== 'string' || !answer.trim()) throw Error('empty');
+    if (typeof answer !== 'string' || !answer.trim())
+      throw Error(name + ' · Resposta vazia. Reformule a pergunta.');
     return answer.trim();
   } finally {
     clearTimeout(timeout);
@@ -93,18 +114,25 @@ export async function consult(
     {role: 'assistant' as const, content: x.answer.slice(0, 3200)},
   ]);
   messages.push({role: 'user', content: question});
+  const errors: string[] = [];
   const drafts = (
     await Promise.all(
       names.map(async (name) => {
         try {
           return {name, answer: await ask(name, config.keys[name]!, messages, signal)};
-        } catch {
+        } catch (e) {
+          errors.push(
+            e instanceof Error && e.message.startsWith(name + ' · ')
+              ? e.message
+              : name + ' · Verifique a conexão ou tente novamente.'
+          );
           return null;
         }
       })
     )
   ).filter((v): v is {name: Provider; answer: string} => !!v);
-  if (signal.aborted || !drafts.length) throw Error('unavailable');
+  if (signal.aborted) throw Error('stop');
+  if (!drafts.length) throw Error(errors.join('\n') || 'Configure uma chave de API.');
   const first = drafts[0];
   if (drafts.length > 1) {
     const judge = drafts.find((x) => x.name === 'Gemini') || first;

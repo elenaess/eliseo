@@ -20,7 +20,7 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
    Keyboard.dismiss();
    if(next)setOpen(true);
    if(still){x.setValue(next?1:0);setOpen(next);return}
-   Animated.spring(x,{toValue:next?1:0,stiffness:300,damping:30,mass:.85,overshootClamping:true,useNativeDriver:true})
+   Animated.spring(x,{toValue:next?1:0,stiffness:560,damping:32,mass:.54,overshootClamping:true,useNativeDriver:true})
     .start(({finished})=>{if(finished)setOpen(next)});
  },[x,still]);
  const reveal=React.useCallback(()=>show(true),[show]);

@@ -1,3 +1,5 @@
+import {pick, isErrorWithCode, errorCodes} from '@react-native-documents/picker';
+import FS from 'react-native-fs';
 import React, {useState} from 'react';
 import {Pressable, ScrollView, View} from 'react-native';
 import {X} from 'lucide-react-native';
@@ -10,15 +12,11 @@ export function PlumaSettings({
   uid,
   close,
   save,
-  local,
-  ready,
 }: {
   initial: Config;
   uid: string;
   close: () => void;
   save: (c: Config) => void;
-  local: () => void;
-  ready: boolean;
 }) {
   const p = usePlums(),
     [mode, choose] = useState<Mode>(initial.mode),
@@ -26,7 +24,33 @@ export function PlumaSettings({
   const [error, warn] = useState(''),
     [busy, wait] = useState(false);
   const valid =
-    mode === 'Local' || (mode === 'Fusão' ? providers.filter((n) => keys[n]).length >= 2 : !!keys[mode]);
+    !providers.some((n) => keys[n]) ||
+    (mode === 'Fusão' ? providers.filter((n) => keys[n]).length >= 2 : !!keys[mode]);
+  async function load() {
+    wait(true);
+    warn('');
+    try {
+      const [file] = await pick({allowMultiSelection: false});
+      if (!file.name?.endsWith('.json') || (file.size ?? 0) > 4096) throw Error();
+      const input = JSON.parse(await FS.read(file.uri, 4097, 0, 'utf8'));
+      const next: Config['keys'] = {};
+      for (const n of providers) {
+        const v = input?.[n];
+        if (!v) continue;
+        if (typeof v !== 'string' || !/^[-A-Za-z0-9_.]{12,512}$/.test(v)) throw Error();
+        next[n] = v;
+      }
+      const first = providers.find((n) => next[n]);
+      if (!first) throw Error();
+      set(next);
+      choose(first);
+    } catch (e) {
+      if (!isErrorWithCode(e) || e.code !== errorCodes.OPERATION_CANCELED)
+        warn('Selecione o arquivo pluma.json gerado no Termux.');
+    } finally {
+      wait(false);
+    }
+  }
   async function submit() {
     wait(true);
     try {
@@ -54,7 +78,7 @@ export function PlumaSettings({
           chamadas por pergunta, sujeitas a cotas e cobranças.
         </Text>
         <View style={[ui.row, {flexWrap: 'wrap'}]}>
-          {(['Local', ...providers, 'Fusão'] as const).map((n) => (
+          {([...providers, 'Fusão'] as const).map((n) => (
             <Pressable
               key={n}
               accessibilityRole="radio"
@@ -66,11 +90,11 @@ export function PlumaSettings({
             </Pressable>
           ))}
         </View>
-        <Action
-          secondary
-          label={ready ? 'Gerenciar Nano local' : 'Importar modelo GGUF'}
-          onPress={local}
-        />
+        <Action secondary label="Importar do Termux" disabled={busy} onPress={load} />
+        <Text style={[ui.hint, {color: p.muted}]}>
+          Selecione pluma.json, escolha o modo e salve. A importação substitui as chaves anteriores.
+          Apague o arquivo no Termux depois.
+        </Text>
         <Text style={[ui.hint, {color: p.muted}]}>
           As chaves ficam no armazenamento seguro deste aparelho. Apague o campo e salve para remover uma
           chave. Mudar de modo inicia outra conversa.
@@ -94,7 +118,10 @@ export function PlumaSettings({
                 {fontSize: 16, color: p.text, backgroundColor: p.panel, borderColor: p.border},
               ]}
               value={keys[n] || ''}
-              onChangeText={(x) => set({...keys, [n]: x.trim()})}
+              onChangeText={(x) => {
+                if (!providers.some((k) => keys[k]) && x.trim()) choose(n);
+                set({...keys, [n]: x.trim()});
+              }}
             />
           </View>
         ))}
@@ -106,7 +133,14 @@ export function PlumaSettings({
           </Text>
         )}
         {!!error && <Text style={{color: p.danger}}>{error}</Text>}
-        <Action label="Salvar" busy={busy} disabled={!valid} onPress={submit} />
+        <Action
+          label={providers.some((n) => keys[n]) ? 'Salvar' : 'Remover chaves'}
+          busy={busy}
+          disabled={
+            !valid || (!providers.some((n) => keys[n]) && !providers.some((n) => initial.keys[n]))
+          }
+          onPress={submit}
+        />
       </ScrollView>
     </View>
   );

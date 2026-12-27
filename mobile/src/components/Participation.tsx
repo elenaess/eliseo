@@ -65,8 +65,9 @@ export function Participation({
         ref = doc(db, a, b, c, d);
       if (intent.operation === 'delete') await deleteDoc(ref);
       else await setDoc(ref, intent.data);
-    } catch {
-      warn('Não foi possível salvar. Tente de novo.');
+    } catch(e) {
+      const code=(e as {code?:string})?.code;
+      warn(code?.includes('permission-denied')?'O servidor recusou esta alteração. Confira as permissões da publicação.':'Não foi possível salvar. Tente de novo.');
     } finally {
       wait(false);
     }
@@ -76,6 +77,7 @@ export function Participation({
     event ? [] : post.choiceOptions,
     uid
   );
+  const locked=post.kind==="quiz"&&!!selectedOptionId;
   return (
     <View style={{gap: 8, marginTop: 8}}>
       {post.kind === 'event' ? (
@@ -89,6 +91,7 @@ export function Participation({
         />
       ) : (
         <>
+          {locked&&<Text style={{color:p.muted}}>Resposta registrada</Text>}
           {post.choiceOptions.map((option) => {
             const selected = option.id === selectedOptionId,
               percentage = total ? Math.round((100 * counts[option.id]) / total) : 0;
@@ -96,8 +99,8 @@ export function Participation({
               <Pressable
                 key={option.id}
                 accessibilityRole="radio"
-                accessibilityState={{selected, disabled}}
-                disabled={disabled || selected}
+                accessibilityState={{selected, disabled:disabled||locked||selected}}
+                disabled={disabled || selected || locked}
                 onPress={() => submit(option.id)}
                 style={[
                   ui.row,

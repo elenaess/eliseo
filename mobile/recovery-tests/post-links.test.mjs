@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {postLinks, linkMetadata} from '../src/services/postLinks.ts';
+import {postLinks, linkMetadata, segments} from '../src/services/postLinks.ts';
 
 const id='A0bCD_ef-12';
 for(const url of [
@@ -35,3 +35,12 @@ assert.equal((await linkMetadata(postLinks('10.1111/demo')[0])).title,'DataCite'
 globalThis.fetch=async()=>{throw new Error('offline');};
 assert.deepEqual(await linkMetadata(postLinks('10.1111/offline')[0]),{});
 console.log('Post link parsing, validation, metadata, cache and network fallback passed.');
+
+const body='@pessoa_1, https://youtu.be/'+id+' doi: '+doi+'. Exemplo.com.br, https://site.example/a?x=1&y=2!';
+const parts=segments(body);
+assert.equal(parts.map(x=>x.text).join(''),body);
+assert.deepEqual(parts.filter(x=>x.handle).map(x=>x.handle),['pessoa_1']);
+assert.deepEqual(parts.filter(x=>x.url).map(x=>x.url),['https://www.youtube.com/watch?v='+id,'https://doi.org/'+doi,'https://Exemplo.com.br','https://site.example/a?x=1&y=2']);
+for(const bad of ['test@example.org','file:///secret','https://foo:pass@example.org/a','javascript:alert(1)','@aa','https://example..org/']){
+ assert.equal(segments(bad).some(x=>x.url||x.handle),false);
+}

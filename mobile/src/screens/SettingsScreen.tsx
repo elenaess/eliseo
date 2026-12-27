@@ -26,73 +26,7 @@ import {
 import type {RootStackParamList} from '../types/navigation';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-function Group({label, children}: React.PropsWithChildren<{label: string}>) {
-  const p = usePlums();
-  return (
-    <View style={{gap: 9}}>
-      <Text style={{color: p.muted, fontSize: 14, fontWeight: '700', paddingLeft: 12}}>{label}</Text>
-      <View style={{backgroundColor: p.panel, borderRadius: 26, overflow: 'hidden'}}>{children}</View>
-    </View>
-  );
-}
-function Row({
-  icon: Icon,
-  title,
-  hint,
-  tap,
-  value,
-  change,
-  disabled,
-}: {
-  icon: LucideIcon;
-  title: string;
-  hint: string;
-  tap?: () => void;
-  value?: boolean;
-  change?: (next: boolean) => void;
-  disabled?: boolean;
-}) {
-  const p = usePlums();
-  return (
-    <Pressable
-      disabled={!tap || disabled}
-      accessibilityRole={tap ? 'button' : undefined}
-      onPress={tap}
-      style={({pressed}) => [
-        ui.row,
-        {
-          minHeight: 72,
-          gap: 12,
-          paddingVertical: 13,
-          paddingHorizontal: 16,
-          backgroundColor: pressed ? p.wash : p.panel,
-        },
-      ]}
-    >
-      <View style={[ui.center, {width: 36, height: 36, borderRadius: 18, backgroundColor: p.panel2}]}>
-        <Icon size={19} color={p.textSoft} />
-      </View>
-      <View style={[ui.fill, {gap: 3}]}>
-        <Text style={{fontSize: 16, fontWeight: '700', color: p.text}}>{title}</Text>
-        <Text selectable={!tap} style={[ui.hint, {color: p.muted}]}>
-          {hint}
-        </Text>
-      </View>
-      {change ? (
-        <Switch
-          accessibilityLabel={title}
-          disabled={disabled}
-          value={!!value}
-          onValueChange={change}
-          trackColor={{false: p.panel3, true: p.accent}}
-          thumbColor={value ? p.bg : p.muted}
-        />
-      ) : tap ? (
-        <ChevronRight size={18} color={p.faint} />
-      ) : null}
-    </Pressable>
-  );
-}
+import {Group,Row} from '../components/AccountRows';
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export function SettingsScreen({navigation}: Props) {

@@ -87,7 +87,7 @@ function NavigatorContent({
               options={{animation: 'fade', gestureEnabled: false}}
             />
             <Stack.Screen name="PublicProfile" getComponent={() => require('../screens/PublicProfileScreen').PublicProfileScreen}/>
-            <Stack.Screen name="Library" getComponent={() => require('../screens/LibraryScreen').LibraryScreen}/>
+
             <Stack.Screen name="Server"  getComponent={() => require('../screens/ServerScreen').ServerScreen}/>
             <Stack.Screen name="Thread" options={{animation:"slide_from_bottom"}} getComponent={()=>require('../screens/ThreadScreen').ThreadScreen}/>
             <Stack.Screen name="Chat" options={{animation:'slide_from_right'}} getComponent={() => require('../screens/ChatScreen').ChatScreen}/>

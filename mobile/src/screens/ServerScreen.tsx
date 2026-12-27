@@ -1,11 +1,12 @@
-import {usePlums} from '../components/Plums';
+import {buildFileViewerParams,isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
+import {Action,IconButton,ui,usePlums} from '../components/Plums';
 import {KeyboardSheet as Modal} from '../components/KeyboardSheet';
 import React, {
   useEffect,
   useState,
 } from 'react';
 
-import {ActivityIndicator, FlatList, ImageBackground,  StyleSheet, View} from 'react-native';
+import {Pressable,ScrollView,ActivityIndicator, FlatList, ImageBackground,  StyleSheet, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -192,9 +193,9 @@ function ChannelRow({
   return (
     <Animated.View
       entering={FadeInDown
-        .duration(210)
+        .duration(95)
         .delay(
-          Math.min(index,4) * 18,
+          Math.min(index,3) * 7,
         )}
       style={
         styles.channelRow
@@ -616,6 +617,9 @@ export function ServerScreen({
       />
 
       {!!server.banner ? (
+        <Pressable accessibilityRole="imagebutton" accessibilityLabel="Abrir capa" onPress={()=>{
+          if(isSafeRemoteFileUrl(server.banner))navigation.navigate('FileViewer',buildFileViewerParams({url:server.banner,title:server.name,contentType:'image/jpeg',fileName:'capa.jpg'}))
+        }}>
         <ImageBackground
           source={{
             uri:
@@ -638,7 +642,7 @@ export function ServerScreen({
               heroContent
             }
           </View>
-        </ImageBackground>
+        </ImageBackground></Pressable>
       ) : (
         <LinearGradient
           colors={[
@@ -767,148 +771,25 @@ export function ServerScreen({
           }
         }}
       >
-        <View
-          style={
-            styles.modalBackdrop
-          }
-        >
-          <View
-            style={
-              styles.modalCard
-            }
-          >
-            <View
-              style={
-                styles.modalHeader
-              }
-            >
-              <Text
-                style={
-                  styles.modalTitle
-                }
-              >
-                Criar canal
-              </Text>
-
-              <NativePressable
-                disabled={
-                  saving
-                }
-                onPress={() =>
-                  setCreateOpen(
-                    false,
-                  )
-                }
-                style={
-                  styles.close
-                }
-              >
-                <View
-                  style={
-                    styles.closeInner
-                  }
-                >
-                  <X
-                    size={19}
-                    color={
-                      colors.muted
-                    }
-                  />
-                </View>
-              </NativePressable>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{flex:1,backgroundColor:'#08080799'}} contentContainerStyle={{flexGrow:1,justifyContent:'flex-end',padding:12}}>
+          <View style={[ui.section,{borderRadius:28,backgroundColor:skin.panel,paddingBottom:24,gap:16}]}>
+            <View style={ui.row}>
+              <Text style={[ui.heading,ui.fill,{color:skin.text}]}>Criar canal</Text>
+              <IconButton label="Fechar" icon={X} disabled={saving} onPress={()=>setCreateOpen(false)}/>
             </View>
-
-            <View style={{flexDirection:'row',gap:8,marginVertical:14}}>
-              {(['text','voice'] as const).map(k=><NativePressable key={k} disabled={saving} onPress={()=>setChannelType(k)} style={{flex:1}}>
-               <View style={{padding:13,borderRadius:18,alignItems:'center',backgroundColor:k===channelType?colors.blue:colors.panel}}>
-                <Text style={{fontSize:15,fontWeight:'700',color:k===channelType?colors.bg:colors.text}}>{k==='voice'?'Só voz':'Texto'}</Text>
-               </View></NativePressable>)}
+            <View style={[ui.row,{minHeight:54}]} accessibilityRole="radiogroup">
+              {(['text','voice'] as const).map(k=>{
+                const active=channelType===k,Icon=k==='text'?Hash:Phone,color=active?skin.bg:skin.text;
+                return <Pressable key={k} accessibilityRole="radio" accessibilityState={{checked:active}} disabled={saving} onPress={()=>setChannelType(k)} style={[ui.fill,ui.row,ui.center,{minHeight:52,borderRadius:18,backgroundColor:active?skin.text:skin.panel3}]}>
+                 <Icon size={19} color={color}/><Text style={{fontSize:16,fontWeight:'700',color}}>{k==='text'?'Texto':'Só voz'}</Text>
+                </Pressable>})}
             </View>
-            <Text
-              style={
-                styles.label
-              }
-            >
-              Nome do canal
-            </Text>
-
-            <TextInput
-              value={
-                channelName
-              }
-              onChangeText={
-                setChannelName
-              }
-              placeholder="ex: geral"
-              placeholderTextColor={
-                colors.faint
-              }
-              style={
-                styles.input
-              }
-              maxLength={
-                30
-              }
-              autoCapitalize="none"
-              autoCorrect={
-                false
-              }
-              autoFocus
-              editable={
-                !saving
-              }
-              onSubmitEditing={
-                handleCreateChannel
-              }
-            />
-
-            {!!error && (
-              <Text
-                style={
-                  styles.error
-                }
-              >
-                {error}
-              </Text>
-            )}
-
-            <NativePressable
-              haptic
-              disabled={
-                saving
-              }
-              onPress={
-                handleCreateChannel
-              }
-              style={
-                styles.submit
-              }
-            >
-              <View
-                style={
-                  styles.submitInner
-                }
-              >
-                {saving ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={
-                      colors.white
-                    }
-                  />
-                ) : (
-                  <Text
-                    style={
-                      styles.submitText
-                    }
-                  >
-                    Criar canal
-                  </Text>
-                )}
-              </View>
-            </NativePressable>
+            <Text style={[ui.body,{color:skin.textSoft}]}>{channelType==='voice'?'Sala de áudio sem mensagens.':'Canal de mensagens sem chamadas.'}</Text>
+            <TextInput style={[ui.field,{fontSize:16,color:skin.text,borderColor:skin.field,backgroundColor:skin.bg}]} placeholder="Nome do canal" placeholderTextColor={skin.muted} editable={!saving} value={channelName} onChangeText={setChannelName} autoCorrect={false} maxLength={30} onSubmitEditing={()=>{if(!saving&&channelName.trim())void handleCreateChannel()}}/>
+            {!!error&&<Text style={{color:skin.danger}}>{error}</Text>}
+            <Action label={channelType==='voice'?'Criar canal de voz':'Criar canal de texto'} disabled={!channelName.trim()} busy={saving} onPress={handleCreateChannel}/>
           </View>
-        </View>
+        </ScrollView>
       </Modal>
     </View>
   );

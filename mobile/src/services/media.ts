@@ -5,7 +5,7 @@ import {
   collection,
   doc,
   getDoc,
-  limit,
+  limit,limitToLast,
   onSnapshot,
   orderBy,
   query,
@@ -186,6 +186,7 @@ export function listenToMediaMessages(
   callback: (
     messages: EliseoMediaMessage[],
   ) => void,
+  count=60,
 ) {
   const messagesQuery =
     query(
@@ -198,7 +199,7 @@ export function listenToMediaMessages(
       orderBy(
         'createdAt',
         'asc',
-      ),
+      ),limitToLast(count),
     );
 
   return onSnapshot(
@@ -243,6 +244,7 @@ export function listenToMediaChannelMessages(
   callback: (
     messages: EliseoMediaMessage[],
   ) => void,
+  count=60,
 ) {
   const messagesQuery =
     query(
@@ -257,7 +259,7 @@ export function listenToMediaChannelMessages(
       orderBy(
         'createdAt',
         'asc',
-      ),
+      ),limitToLast(count),
     );
 
   return onSnapshot(

@@ -2,7 +2,8 @@ import {Header,IconButton} from '../components/Plums';
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, View} from 'react-native';
 import {Text} from '../components/Typography';
-import {ArrowLeft, Check} from 'lucide-react-native';
+import {Group,Row} from '../components/AccountRows';
+import {ArrowLeft, Globe2} from 'lucide-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {NativePressable} from '../components/NativePressable';
@@ -19,16 +20,10 @@ export function LanguageScreen({navigation}: NativeStackScreenProps<RootStackPar
       <Header title={t('language.title')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>}/>
       <ScrollView style={{flex: 1, backgroundColor: palette.bg}}
     contentContainerStyle={[styles.content, {paddingTop: 4, paddingBottom: insets.bottom + 24}]}>
-    <Text style={[styles.subtitle, {color: palette.muted}]}>{t('language.subtitle')}</Text>
-    <View style={[styles.group, {backgroundColor: palette.panel}]}>
-      {LANGUAGE_OPTIONS.map(({code, label}, index) =>
-        <NativePressable key={code} haptic
-          onPress={() => {setError(false); void setLanguage(code).catch(() => setError(true));}}
-          style={[styles.row, {borderTopColor: palette.border, borderTopWidth: index ? StyleSheet.hairlineWidth : 0}]}>
-          <Text style={{color: palette.text, fontSize: 16, flex: 1}}>{label}</Text>
-          {current === code && <Check size={20} color={palette.textSoft}/>}
-        </NativePressable>)}
-    </View>
+    <Group label={t('language.subtitle')}>
+      {LANGUAGE_OPTIONS.map(({code,label})=><Row key={code} icon={Globe2} title={label} selected={current===code}
+       tap={()=>{setError(false);void setLanguage(code).catch(()=>setError(true))}}/>)}
+    </Group>
     <Text style={[styles.subtitle, {color: palette.muted}]}>{t('language.systemHint')}</Text>
     {error && <Text accessibilityRole="alert" style={{color: palette.text}}>{t('settings.saveError')}</Text>}
   </ScrollView></View>;
