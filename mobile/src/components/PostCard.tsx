@@ -172,7 +172,7 @@ export function PostCard({post,authors,active,detail,onComments}:{detail?:boolea
     try{await action();}catch{Alert.alert(t('plums.failed'));}finally{setWaiting(false);}
   }
   const heart=liked?p.danger:p.muted;
-  return <View style={[ui.section,{backgroundColor:p.panel,borderBottomWidth:1,borderColor:p.border,gap:10,paddingBottom:9}]}>
+  return <View style={[ui.section,{backgroundColor:p.bg,borderBottomWidth:.5,borderColor:p.border,gap:12,paddingBottom:12}]}>
     {!!post.repostOf&&<View style={ui.row}><Repeat2 color={p.accent} size={16}/><Text numberOfLines={1} style={[ui.hint,{color:p.muted}]}>{authors[post.authorId]?.username} {t('feed.reposted')}</Text></View>}
     <View style={ui.row}>
       <UserProfileTrigger style={ui.fill} uid={owner}><PostIdentity person={authors[owner]} stamp={post.createdAt}/></UserProfileTrigger>

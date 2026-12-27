@@ -10,29 +10,29 @@ import {Avatar} from './Avatar';
 import {MusicActivityCard} from './MusicActivityCard';
 import {Timeline} from './Timeline';
 import {LogoMark} from './LogoMark';
-import {IconButton,Sections,ui,usePlums} from './Plums';
+import {MenuButton,IconButton,Sections,ui,usePlums} from './Plums';
 
 export function ProfileCover({user,back,account,chooseAvatar,chooseBanner,actions}:{
   user:EliseoUser;back?:()=>void;account?:()=>void;chooseAvatar?:()=>void;chooseBanner?:()=>void;actions?:React.ReactNode;
 }){
   const p=usePlums(),safe=useSafeAreaInsets();
   return <>
-    <View style={{height:148+safe.top,overflow:'hidden'}}>
-      <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:1}} end={{x:1,y:0}} colors={['#60DED2','#A8C9F8','#82D8C7','#096E68']}/>
+    <View style={{height:130+safe.top,overflow:'hidden'}}>
+      <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:1}} end={{x:1,y:0}} colors={['#2B282C','#453D51','#65567E','#413650']}/>
       {user.banner?<Image style={StyleSheet.absoluteFill} resizeMode="cover" source={{uri:user.banner}}/>:
-        <LogoMark size={236} style={{position:'absolute',opacity:0.26,top:safe.top-37,right:24,transform:[{rotate:'-14deg'}]}}/>}
+        <LogoMark size={236} style={{position:'absolute',opacity:0.12,top:safe.top-37,right:24,transform:[{rotate:'-14deg'}]}}/>}
       <LinearGradient style={StyleSheet.absoluteFill} colors={['#1D093639','#160D3300','#170E3618']}/>
       <View style={[ui.row,{position:'absolute',top:safe.top+9,right:15,left:15,justifyContent:'space-between'}]}>
-        {back?<IconButton icon={ArrowLeft} label={t('common.back')} onPress={back}/>:<View/>}
+        {back?<IconButton icon={ArrowLeft} label={t('common.back')} onPress={back}/>:<MenuButton/>}
         {account&&<IconButton icon={Settings} label={t('profile.account')} onPress={account}/>}
         {chooseBanner&&<IconButton label={t('profile.banner')} icon={Camera} onPress={chooseBanner}/>}
       </View>
     </View>
     <View style={[ui.pad,ui.row,{justifyContent:'space-between',alignItems:'flex-end',marginTop:-42}]}>
       <Pressable accessibilityLabel={t('servers.photo')} disabled={!chooseAvatar} onPress={chooseAvatar}
-        style={{borderRadius:50,padding:4,backgroundColor:p.panel}}>
+        style={{borderRadius:50,padding:4,backgroundColor:p.bg}}>
         <Avatar size={87} name={user.username} uri={user.avatar}/>
-        {chooseAvatar&&<View style={[ui.center,{position:'absolute',bottom:3,right:0,borderRadius:18,width:32,height:32,backgroundColor:'#096E68'}]}>
+        {chooseAvatar&&<View style={[ui.center,{position:'absolute',bottom:3,right:0,borderRadius:18,width:32,height:32,backgroundColor:'#6338C4'}]}>
           <Camera color="white" size={17}/>
         </View>}
       </Pressable>
@@ -45,7 +45,7 @@ export function SocialProfile({user,back,account,actions,create}:{user:EliseoUse
   useI18nVersion();
   const p=usePlums(),[index,setIndex]=useState(0);
   const affiliation=[user.course,user.institutionTag||user.institutionName].filter(Boolean).join(' · ');
-  return <Timeline profile={user} mode={index?'media':'latest'} create={create} header={<View style={{backgroundColor:p.panel}}>
+  return <Timeline profile={user} mode={index?'media':'latest'} create={create} header={<View style={{backgroundColor:p.bg}}>
     <ProfileCover user={user} back={back} account={account} actions={actions}/>
     <View style={[ui.section,{gap:7,paddingVertical:12}]}>
       {!!user.socialName&&<Text selectable style={[ui.title,{color:p.text,fontSize:24}]}>{user.socialName}</Text>}

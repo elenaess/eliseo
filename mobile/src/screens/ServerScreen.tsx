@@ -780,7 +780,7 @@ export function ServerScreen({
           createOpen
         }
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => {
           if (
             !saving

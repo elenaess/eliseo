@@ -12,4 +12,4 @@ export const Text = forwardRef<React.ComponentRef<typeof SystemText>,TextProps>(
   <SystemText {...props} ref={ref} style={[style,face(StyleSheet.flatten(style))]}/>);
 export type TextInput = React.ComponentRef<typeof SystemInput>;
 export const TextInput = forwardRef<TextInput,TextInputProps>(({style,...props},ref) =>
-  <SystemInput selectionColor="#218B7C" {...props} ref={ref} style={[style,face(StyleSheet.flatten(style))]}/>);
+  <SystemInput selectionColor="#785DB0" {...props} ref={ref} style={[style,face(StyleSheet.flatten(style))]}/>);

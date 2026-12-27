@@ -249,7 +249,7 @@ function PixReadyCard({
         >
           <CircleDollarSign
             size={18}
-            color="#096E68"
+            color="#6338C4"
           />
         </View>
 
@@ -288,7 +288,7 @@ function PixReadyCard({
         >
           <ActivityIndicator
             size="small"
-            color="#096E68"
+            color="#6338C4"
           />
         </View>
       ) : pixPayload ? (
@@ -1306,7 +1306,7 @@ export function PixPanel({
               >
                 <KeyRound
                   size={17}
-                  color="#096E68"
+                  color="#6338C4"
                 />
 
                 <Text
@@ -1416,7 +1416,7 @@ export function PixPanel({
                 {loadingMembers ? (
                   <ActivityIndicator
                     size="small"
-                    color="#096E68"
+                    color="#6338C4"
                   />
                 ) : serverMembers.length ===
                   0 ? (
@@ -2032,7 +2032,7 @@ const styles =
     },
 
     memberNameActive: {
-      color: '#096E68',
+      color: '#6338C4',
     },
 
     emptyText: {
@@ -2073,7 +2073,7 @@ const styles =
     },
 
     actionButtonTextActive: {
-      color: '#096E68',
+      color: '#6338C4',
     },
 
     amountRow: {

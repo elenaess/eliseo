@@ -458,7 +458,7 @@ function RowIcon({
         styles.rowIcon,
         {
           backgroundColor:
-            palette.panel2,
+            "transparent",
         },
       ]}
     >
@@ -685,20 +685,20 @@ const styles =
       paddingHorizontal: 4,
       fontSize: 12,
       fontWeight: '700',
-      letterSpacing: 0.8,
+      letterSpacing: 0.2,
     },
 
     group: {
       overflow: 'hidden',
-      borderRadius: radii.md,
+      borderRadius: 19,
     },
 
     actionPressable: {
-      minHeight: 72,
+      minHeight: 64,
     },
 
     row: {
-      minHeight: 72,
+      minHeight: 64,
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 11,
@@ -719,7 +719,7 @@ const styles =
     },
 
     rowTitle: {
-      fontSize: 12,
+      fontSize: 15,
       fontWeight: '700',
     },
 
@@ -730,8 +730,8 @@ const styles =
     },
 
     divider: {
-      height: 1,
-      marginLeft: 62,
+      height: .5,
+      marginLeft: 62,marginRight:16,
     },
 
     savingRow: {

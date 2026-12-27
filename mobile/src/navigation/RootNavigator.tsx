@@ -89,8 +89,8 @@ function NavigatorContent({
             <Stack.Screen name="PublicProfile" getComponent={() => require('../screens/PublicProfileScreen').PublicProfileScreen}/>
             <Stack.Screen name="Library" getComponent={() => require('../screens/LibraryScreen').LibraryScreen}/>
             <Stack.Screen name="Server"  getComponent={() => require('../screens/ServerScreen').ServerScreen}/>
-            <Stack.Screen name="Thread" getComponent={()=>require('../screens/ThreadScreen').ThreadScreen}/>
-            <Stack.Screen name="Chat" options={{animation:'none'}} getComponent={() => require('../screens/ChatScreen').ChatScreen}/>
+            <Stack.Screen name="Thread" options={{animation:"slide_from_bottom"}} getComponent={()=>require('../screens/ThreadScreen').ThreadScreen}/>
+            <Stack.Screen name="Chat" options={{animation:'slide_from_right'}} getComponent={() => require('../screens/ChatScreen').ChatScreen}/>
             <Stack.Screen
               name="Call"
               getComponent={() => require('../screens/CallScreen').CallScreen}
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAF8',
+    backgroundColor: '#FAF9F7',
   },
 });
 

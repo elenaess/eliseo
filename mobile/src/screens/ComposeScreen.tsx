@@ -47,13 +47,13 @@ export function ComposeScreen({navigation}:BottomTabScreenProps<MainTabParamList
     <Header leading={<IconButton icon={X} label={t('common.close')} disabled={busy} onPress={()=>navigation.goBack()}/>} title={t(preview?'plums.preview':'feed.createTitle')}
       actions={<Action compact label={t('common.publish')} onPress={publish} busy={busy} disabled={!ready}/>}/>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:15,paddingTop:6,gap:14,paddingBottom:44}}>
-      <View style={[ui.card,ui.section,{borderColor:p.border,backgroundColor:p.panel}]}>
+      <View style={[ui.card,ui.section,{borderColor:"transparent",backgroundColor:p.bg,paddingHorizontal:5}]}>
         <PostIdentity person={user}/>
         {preview?<PostBody active preview post={{id:'preview',authorId:uid,text:text.trim(),imageUrl:file?.uri}}/>:
           <>
             <TextInput accessibilityLabel={t('feed.composer')} placeholder={t('feed.composer')} placeholderTextColor={p.muted}
               editable={!busy} value={text} onChangeText={v=>{setText(v);setError('');}}
-              multiline maxLength={500} textAlignVertical="top" style={{minHeight:128,fontSize:18,lineHeight:26,color:p.text,paddingHorizontal:0}}/>
+              multiline maxLength={500} textAlignVertical="top" style={{minHeight:168,fontSize:20,lineHeight:28,color:p.text,paddingHorizontal:0}}/>
             {file&&<View><Photo uri={file.uri}/><View style={{position:'absolute',top:8,right:8}}>
               <IconButton label={t('plums.removePhoto')} icon={X} disabled={busy} onPress={()=>{setFile(null);uploaded.current=null;}}/>
             </View></View>}

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Keyboard,View,ScrollView,Pressable,Alert} from 'react-native';
-import {ArrowUp,FolderOpen,SquarePen,Square} from 'lucide-react-native';
+import {Share,Keyboard,View,ScrollView,Pressable,Alert} from 'react-native';
+import {Share2,ArrowUp,FolderOpen,SquarePen,Square} from 'lucide-react-native';
 import {pick,isErrorWithCode,errorCodes} from '@react-native-documents/picker';
 import FS from 'react-native-fs';
 import {useIsFocused} from '@react-navigation/native';
@@ -64,17 +64,18 @@ export function NanoScreen(){
  return <View style={{flex:1,backgroundColor:p.bg}}>
  <Header title="Plums AI" actions={<><IconButton label="Modelo local" icon={FolderOpen} disabled={!!busy} onPress={()=>ready?Alert.alert('Plums Nano','O modelo está salvo neste aparelho.',[{text:'Fechar'},{text:'Remover modelo',onPress:()=>release().then(()=>FS.unlink(file)).then(()=>setReady(false)).catch(()=>warn('Não foi possível remover o modelo.'))}]):install()}/><IconButton icon={SquarePen} label="Nova conversa" disabled={!!busy} onPress={()=>{update([]);setDraft('');warn('')}}/></>}/>
  <ScrollView ref={list} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>list.current?.scrollToEnd({animated:false})} contentContainerStyle={{flexGrow:1,padding:21,gap:20}}>
- {!turns.length&&<View style={[ui.center,ui.fill,{gap:18}]}>
- <Orbit orb size={88}/><Text style={[ui.title,{color:p.text,textAlign:'center'}]}>{ready?'O que vamos estudar?':'Plums Nano'}</Text>
- <Text style={[ui.body,{color:p.muted,textAlign:'center',maxWidth:300}]}>{ready?'Rodando neste aparelho. Confira cálculos e referências.':'Importe o arquivo GGUF uma vez para conversar sem internet. Use o Nano 0.2 Q4 (397 MB).'}</Text>
- {!ready?<Action label="Importar modelo" onPress={install} disabled={!!busy}/>:['Resuma este trecho','Revise meu texto','Me ajude a estudar'].map(x=><Pressable key={x} onPress={()=>setDraft(x+': ')} style={[ui.button,{backgroundColor:p.wash}]}><Text style={{color:p.text}}>{x}</Text></Pressable>)}
+ {!turns.length&&<View style={[ui.fill,{gap:11,justifyContent:'flex-end',alignItems:'flex-start',paddingBottom:12}]}>
+ <Text style={[ui.title,{color:p.text,textAlign:'left',fontSize:26}]}>{ready?'O que vamos estudar?':'Plums Nano'}</Text>
+ <Text style={[ui.body,{color:p.muted,textAlign:'left',maxWidth:330,marginBottom:10}]}>{ready?'Rodando neste aparelho. Confira cálculos e referências.':'Importe o arquivo GGUF uma vez para conversar sem internet. Use o Nano 0.2 Q4 (397 MB).'}</Text>
+ {!ready?<Action label="Importar modelo" onPress={install} disabled={!!busy}/>:['Resuma este trecho','Revise meu texto','Me ajude a estudar'].map(x=><Pressable key={x} onPress={()=>setDraft(x+': ')} style={[ui.button,{backgroundColor:p.panel,borderColor:p.border,borderWidth:.6}]}><Text style={{color:p.text}}>{x}</Text></Pressable>)}
  </View>}
- {turns.map((turn,i)=><View key={i} style={{gap:16}}><Text selectable style={[ui.body,{color:p.text,backgroundColor:p.wash,borderRadius:21,padding:14,alignSelf:'flex-end',maxWidth:'88%'}]}>{turn.question}</Text>
- {!!turn.answer&&<Text selectable style={[ui.body,{color:p.text,fontSize:17,lineHeight:25}]}>{turn.answer}</Text>}</View>)}
+ {turns.map((turn,i)=><View key={i} style={{gap:16}}><Text selectable style={[ui.body,{color:p.text,backgroundColor:p.panel2,borderRadius:22,padding:14,alignSelf:'flex-end',maxWidth:'88%'}]}>{turn.question}</Text>
+ {!!turn.answer&&<Text selectable style={[ui.body,{color:p.text,fontSize:17,lineHeight:25}]}>{turn.answer}</Text>}
+ {!!turn.answer&&!busy&&<IconButton plain icon={Share2} label="Compartilhar resposta" onPress={()=>Share.share({message:turn.answer}).catch(()=>warn("Não foi possível compartilhar."))}/>}</View>)}
  {!!busy&&<View style={ui.row}><Orbit/><Text style={{color:p.muted}}>{busy}</Text></View>}
  {!!error&&<Text accessibilityLiveRegion="polite" style={{color:p.danger}}>{error}</Text>}
  </ScrollView>
- {ready&&<View style={[ui.field,{margin:16,marginBottom:23,backgroundColor:p.panel,borderColor:p.field,paddingRight:5}]}><TextInput multiline maxLength={1500} editable={!busy} placeholder="Pergunte ao Plums AI" placeholderTextColor={p.muted} value={draft} onChangeText={setDraft} style={[ui.input,{color:p.text,maxHeight:120}]}/>
+ {ready&&<View style={[ui.field,{margin:16,marginBottom:8,minHeight:56,borderRadius:29,backgroundColor:p.panel,borderColor:p.field,paddingRight:5}]}><TextInput multiline maxLength={1500} editable={!busy} placeholder="Pergunte ao Plums AI" placeholderTextColor={p.muted} value={draft} onChangeText={setDraft} style={[ui.input,{color:p.text,maxHeight:120}]}/>
  {busy?<IconButton label="Parar" icon={Square} onPress={()=>context.current?.stopCompletion().catch(()=>{})}/>:<IconButton label="Enviar" icon={ArrowUp} active={!!draft.trim()} onPress={send}/>}</View>}
  </View>
 }

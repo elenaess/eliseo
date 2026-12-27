@@ -963,7 +963,7 @@ function Conversation({
 
                 <Text
                   style={
-                    [styles.messageTime,!isChannel&&mine&&{color:'#C7F4EF'}]
+                    [styles.messageTime,!isChannel&&mine&&{color:'#D8D2E7'}]
                   }
                 >
                   {formatTime(
@@ -1243,19 +1243,19 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
 
     bubbleMine: {
       backgroundColor:
-        colors.blue2,
+        p.light?"#4A425B":"#413A50",
 
       borderBottomRightRadius:
-        6,
+        13,
     },
 
     bubbleOther: {
-      borderWidth:1,borderColor:p.border,
+      borderWidth:0,borderColor:p.border,
       backgroundColor:
         p.panel,
 
       borderBottomLeftRadius:
-        6,
+        13,
     },
 
     author: {
@@ -1413,7 +1413,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
 
     composer: {
       borderWidth:1,borderColor:p.field,
-      minHeight: 58,
+      minHeight: 54,
 
       flexDirection:
         'row',
@@ -1427,8 +1427,7 @@ const makeStyles=(p:ReturnType<typeof usePlums>)=>StyleSheet.create({
       backgroundColor:
         p.panel,
 
-      borderRadius:
-        radii.lg,
+      borderRadius: 28,
     },
 
     composeAction: {

@@ -269,7 +269,7 @@ export function MessagesScreen({
   const close=()=>{Keyboard.dismiss();setSearchOpen(false);setSearch('');setError('');};
   const row=(user:EliseoUser,c?:ConversationListItem)=><Pressable accessibilityRole="button" disabled={!!opening}
     onPress={()=>{Keyboard.dismiss();return c?navigation.navigate('Chat',{conversationId:c.id,otherUid:user.uid,name:user.socialName||user.username}):void openUser(user)}}
-    style={({pressed})=>[ui.row,{gap:13,paddingHorizontal:17,paddingVertical:13,backgroundColor:pressed?p.wash:p.panel}]}>
+    style={({pressed})=>[ui.row,{gap:13,paddingHorizontal:17,paddingVertical:13,backgroundColor:pressed?p.wash:p.bg}]}>
     <Avatar size={51} uri={user.avatar} name={user.username}/>
     <View style={{flex:1,gap:5}}>
       <View style={ui.row}><Text numberOfLines={1} style={[ui.heading,ui.fill,{color:p.text,fontSize:16}]}>{user.socialName||user.username}</Text>
@@ -279,7 +279,7 @@ export function MessagesScreen({
         <Text numberOfLines={1} style={[ui.fill,{color:c?.unread?p.text:p.muted,fontWeight:c?.unread?'700':'400',fontSize:14}]}>
           {c?c.lastMessage||t('messages.newConversation'):'@'+user.username}
         </Text>
-        {!!c?.unread&&<View style={[ui.center,{backgroundColor:'#096E68',minWidth:21,height:21,borderRadius:11,paddingHorizontal:6}]}>
+        {!!c?.unread&&<View style={[ui.center,{backgroundColor:'#6338C4',minWidth:21,height:21,borderRadius:11,paddingHorizontal:6}]}>
           <Text style={{fontSize:12,color:'white',fontWeight:'700'}}>{c.unread>99?'99+':c.unread}</Text>
         </View>}
       </View>
@@ -297,7 +297,7 @@ export function MessagesScreen({
       <FlatList key="people" data={results} keyboardShouldPersistTaps="handled" keyExtractor={x=>x.uid} renderItem={({item})=>row(item)}
         ListEmptyComponent={<Empty icon={Search} title={t(search.trim()?'messages.noUser':'messages.searchUser')} hint={t('messages.noConversationHint')}/>}/>:
       <FlatList key="conversations" data={matches} keyboardShouldPersistTaps="handled" keyExtractor={x=>x.id} renderItem={({item})=>row(item.otherUser,item)}
-        ItemSeparatorComponent={()=><View style={{backgroundColor:p.border,height:1,marginLeft:80}}/>}
+        ItemSeparatorComponent={()=><View style={{backgroundColor:p.border,height:.5,marginLeft:80}}/>}
         ListEmptyComponent={<Empty icon={MessageCircle} title={t(filter?'messages.noConversationFound':'messages.noConversation')} hint={t('messages.noConversationHint')}>
           <Action compact label={t('messages.new')} onPress={openSearch} icon={SquarePen}/>
         </Empty>}/>}

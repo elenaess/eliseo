@@ -79,20 +79,20 @@ jobs:
           aapt="$(dirname "$signer")/aapt"
           "$aapt" dump badging "$apk" > /tmp/plums-apk-badging.txt
           head -n 4 /tmp/plums-apk-badging.txt
-          grep -q "package: name='com.eliseo.app' versionCode='40'" /tmp/plums-apk-badging.txt
+          grep -q "package: name='com.eliseo.app' versionCode='41'" /tmp/plums-apk-badging.txt
           grep -q "application-label:'Plums'" /tmp/plums-apk-badging.txt
           if grep -q '^application-debuggable' /tmp/plums-apk-badging.txt; then
             echo "APK must not be debuggable"
             exit 1
           fi
           mkdir -p /tmp/plums-candidate
-          cp "$apk" /tmp/plums-candidate/Plums-40.apk
+          cp "$apk" /tmp/plums-candidate/Plums-41.apk
           sha256sum /tmp/plums-candidate/*.apk
       - name: Save candidate for automated smoke test (not yet approved for sharing)
         uses: actions/upload-artifact@v4
         with:
           name: plums-candidate-unverified
-          path: /tmp/plums-candidate/Plums-40.apk
+          path: /tmp/plums-candidate/Plums-41.apk
           if-no-files-found: error
           retention-days: 2
 
@@ -133,7 +133,7 @@ jobs:
             echo "13429c6efad8e460e255beb25614fee4125d370a5d94f3ad8659af20b04703a5  $prior" | sha256sum -c -
             export PREVIOUS_APK="$prior"
           fi
-          bash mobile/recovery-tests/android-smoke.sh candidate/Plums-40.apk 40
+          bash mobile/recovery-tests/android-smoke.sh candidate/Plums-41.apk 41
       - name: Save startup smoke-test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -145,7 +145,7 @@ jobs:
       - name: Save verified standalone test APK
         uses: actions/upload-artifact@v4
         with:
-          name: Plums-40-Android
-          path: candidate/Plums-40.apk
+          name: Plums-41-Android
+          path: candidate/Plums-41.apk
           if-no-files-found: error
           retention-days: 30

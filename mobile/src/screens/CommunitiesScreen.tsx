@@ -240,7 +240,7 @@ export function CommunitiesScreen({
       <FlatList data={data} keyExtractor={x=>x.id} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{gap:10,paddingHorizontal:15,paddingTop:5,paddingBottom:24}}
         renderItem={({item:s})=><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Server',{serverId:s.id})}
-          style={({pressed})=>[ui.card,ui.row,{backgroundColor:pressed?p.wash:p.panel,borderColor:p.border,padding:13,gap:14}]}>
+          style={({pressed})=>[ui.card,ui.row,{backgroundColor:pressed?p.wash:p.panel,borderColor:"transparent",padding:16,gap:14}]}>
           <Avatar name={s.name} uri={s.photo} size={52}/>
           <View style={{flex:1,gap:4}}>
             <Text numberOfLines={1} style={[ui.heading,{color:p.text}]}>{s.name}</Text>
@@ -252,9 +252,9 @@ export function CommunitiesScreen({
           <Action compact icon={Plus} onPress={openCreate} label={t('servers.createServer')}/>
           <Action compact secondary icon={LogIn} onPress={openJoin} label={t('servers.joinServer')}/>
         </Empty>}/>}
-    <Modal transparent visible={createOpen||joinOpen} onRequestClose={closeModals} animationType="fade">
-      <View style={{flex:1,backgroundColor:'#170F2E77',justifyContent:'center',padding:20}}>
-        <View style={[ui.section,{backgroundColor:p.panel,borderRadius:24}]}>
+    <Modal transparent visible={createOpen||joinOpen} onRequestClose={closeModals} animationType="slide">
+      <View style={{flex:1,backgroundColor:'#09080699',justifyContent:'flex-end',padding:10}}>
+        <View style={[ui.section,{backgroundColor:p.panel,borderRadius:28,paddingBottom:36}]}>
           <View style={ui.row}>
             <Text style={[ui.fill,ui.heading,{color:p.text}]}>{t(createOpen?'servers.createServer':'servers.joinServer')}</Text>
             <IconButton plain icon={X} label={t('common.close')} onPress={closeModals}/>

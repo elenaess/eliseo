@@ -25,7 +25,7 @@ export function AppearanceScreen({navigation}:NativeStackScreenProps<RootStackPa
         const active=light===isWhite;
         return <Pressable key={String(light)} accessibilityRole="radio" accessibilityState={{checked:active}} disabled={busy||loading}
           onPress={()=>choose(light)} style={[ui.card,{borderColor:active?p.accent:p.border,borderWidth:2,backgroundColor:p.panel}]}>
-          <View style={[ui.center,{backgroundColor:light?'#F8FAF8':'#10191D',paddingVertical:29}]}><Wordmark width={128}/></View>
+          <View style={[ui.center,{backgroundColor:light?'#FAF9F7':'#191816',paddingVertical:29}]}><Wordmark width={128}/></View>
           <View style={[ui.row,ui.section]}>
             <Icon color={p.accent} size={20}/><Text style={[ui.fill,ui.heading,{color:p.text}]}>{t(light?'plums.light':'plums.dark')}</Text>
             {active&&<Check color={p.accent} size={19}/>}

@@ -32,9 +32,9 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
   },[slot,state.index,x,still]);
   const w=Math.max(0,width-20)/5;
   if(typing||state.routes[state.index]?.name==='Compose')return null;
-  return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',paddingTop:1,paddingHorizontal:10,paddingBottom:Math.max(insets.bottom,4),
-    borderTopWidth:0.5,borderColor:p.border,backgroundColor:p.panel}}>
-    {w>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:48,left:10+w/2-11,height:3,width:22,borderRadius:3,backgroundColor:p.accent,transform:[{translateX:Animated.multiply(x,w)}]}}/>}
+  return <View style={{backgroundColor:p.bg,paddingTop:6,paddingBottom:Math.max(insets.bottom,7),paddingHorizontal:18}}><View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',paddingVertical:4,paddingHorizontal:10,borderRadius:34,alignSelf:'center',width:'100%',maxWidth:405,
+    borderWidth:0.5,borderColor:p.border,backgroundColor:p.panel}}>
+    {w>0&&<Animated.View pointerEvents="none" style={{position:'absolute',top:6,left:10+w/2-23,height:44,width:46,borderRadius:24,backgroundColor:p.panel3,transform:[{translateX:Animated.multiply(x,w)}]}}/>}
     {moving&&<View pointerEvents="none" style={[ui.center,{position:'absolute',top:-64,left:'50%',marginLeft:-19,width:38,height:38,borderRadius:19,elevation:3,backgroundColor:p.panel}]}><Orbit size={28}/></View>}
     {state.routes.map((route,i)=>{
       if(route.name==='Compose')return null;
@@ -46,9 +46,9 @@ export function AnimatedTabBar({state,navigation}:BottomTabBarProps){
           if(!active&&!e.defaultPrevented)navigation.navigate(route.name);
         }} onLongPress={()=>navigation.emit({type:'tabLongPress',target:route.key})}
         style={({pressed})=>[ui.center,{flex:1,height:48,opacity:pressed?0.7:1,transform:[{scale:pressed?0.94:1}]}]}>
-        {route.name==='Nano'?<View style={[ui.center,{position:'absolute',bottom:1,width:59,height:59,borderRadius:30,backgroundColor:p.panel,elevation:4}]}><Orbit orb size={active?54:51}/></View>
-        :<Icon size={24} color={active?p.text:p.muted} strokeWidth={active?2.6:1.85} fill={active?p.wash:'transparent'}/>}
+        {route.name==='Nano'?<View style={[ui.center,{position:'absolute',bottom:-1,width:50,height:50,borderRadius:25,backgroundColor:p.panel}]}><Orbit orb size={active?49:45}/></View>
+        :<Icon size={24} color={active?p.text:p.muted} strokeWidth={active?2.2:1.75} fill={active?p.wash:'transparent'}/>}
       </Pressable>;
     })}
-  </View>;
+  </View></View>;
 }
