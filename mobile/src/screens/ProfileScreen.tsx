@@ -1,3 +1,5 @@
+import {PlumsAccount} from '../components/PlumsSheet';
+import {Orbit} from "../components/Motion";
 import {Group,Row} from '../components/AccountRows';
 import {Plug,ArrowLeft} from 'lucide-react-native';
 import {useFocusEffect} from '@react-navigation/native';
@@ -9,7 +11,7 @@ import React, {
   useState,
 } from 'react';
 
-import {Pressable, Alert, BackHandler, ActivityIndicator, ScrollView, View} from 'react-native';
+import {Pressable, Alert, BackHandler,  ScrollView, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -341,7 +343,7 @@ export function ProfileScreen({
   }
   const exit=()=>Alert.alert(t('auth.logout'),undefined,[{text:t('common.cancel')},{text:t('profile.logout'),style:'destructive',
     onPress:()=>void logout().catch(()=>Alert.alert(t('plums.failed')))}]);
-  if(loading)return <View style={[ui.fill,ui.center]}><ActivityIndicator color={p.accent}/></View>;
+  if(loading)return <View style={[ui.fill,ui.center]}><Orbit/></View>;
   const user:EliseoUser=profile||{uid:auth.currentUser?.uid||'',username:auth.currentUser?.displayName||t('plums.member'),email:''};
   if(editing)return <ScrollView keyboardShouldPersistTaps="handled" style={{backgroundColor:p.panel}} contentContainerStyle={{paddingBottom:34}}>
     <ProfileCover user={{...user,avatar:selectedAvatar?.uri||profile?.avatar,banner:selectedBanner?.uri||profile?.banner}}
@@ -380,7 +382,8 @@ export function ProfileScreen({
       <Header title={t('profile.account')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={()=>setAccount(false)}/>}/>
       <ScrollView contentContainerStyle={[ui.section,{paddingTop:4,paddingBottom:insets.bottom+24}]}>
         <Group label="Meu perfil">
-          <Row icon={Pencil} title={user.socialName||user.username} hint={'@'+user.username} tap={startEdit}/>
+          <PlumsAccount username={user.username} name={user.socialName}/>
+          <Row icon={Pencil} title={user.socialName||user.username} hint="Editar perfil" tap={startEdit}/>
           <ProfileStatusRow/>
         </Group>
         {[menu.slice(0,3),menu.slice(3)].map((group,index)=><Group key={index} label={index?'Serviços':'Preferências'}>

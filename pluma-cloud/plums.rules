@@ -1,0 +1,76 @@
+// PLUMS44-BEGIN
+match /plumaUsers/{uid}/chats/{chat} {
+  allow read, delete: if request.auth != null && request.auth.uid == uid;
+  allow create, update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['mode','turns','updatedAt'])
+    && request.resource.data.mode in ['Groq','Gemini','Mistral','Fusão']
+    && request.resource.data.turns is list && request.resource.data.turns.size() <= 24
+    && request.resource.data.updatedAt == request.time;
+}
+
+match /plumsIdentity/{uid} {
+  allow get: if request.auth != null && request.auth.uid == uid;
+  allow create: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['handle'])
+    && request.resource.data.handle.matches('^[a-z0-9._]{3,32}$')
+    && request.resource.data.handle == get(/databases/$(database)/documents/users/$(uid)).data.username
+    && getAfter(/databases/$(database)/documents/plumsHandles/$(request.resource.data.handle)).data.uid == uid;
+}
+match /plumsHandles/{handle} {
+  allow create: if request.auth != null && request.resource.data.keys().hasOnly(['uid'])
+    && request.auth.uid == request.resource.data.uid
+    && getAfter(/databases/$(database)/documents/plumsIdentity/$(request.auth.uid)).data.handle == handle;
+}
+
+match /calls/{room} {
+  function member(d) {
+    return request.auth != null && (
+      (d.contextType == 'dm' && d.conversationId.matches('^[a-zA-Z0-9_-]+$')
+       && room == 'dm-' + d.conversationId
+       && request.auth.uid in get(/databases/$(database)/documents/conversations/$(d.conversationId)).data.members)
+      || (d.contextType == 'server' && d.serverId.matches('^[a-zA-Z0-9]+$')
+       && d.channelId.matches('^[a-zA-Z0-9]+$')
+       && room == 'server-' + d.serverId + '-' + d.channelId
+       && request.auth.uid in get(/databases/$(database)/documents/servers/$(d.serverId)).data.members
+       && get(/databases/$(database)/documents/servers/$(d.serverId)/channels/$(d.channelId)).data.type == 'voice')
+    );
+  }
+  function inRoom() {
+    return member(get(/databases/$(database)/documents/calls/$(room)).data);
+  }
+  function opening(d) {
+    return d.active == true && d.createdBy == request.auth.uid && d.createdAt == request.time;
+  }
+  allow get: if request.auth != null && (!exists(/databases/$(database)/documents/calls/$(room)) || member(resource.data));
+  allow create: if member(request.resource.data) && opening(request.resource.data);
+  allow update: if member(resource.data) && member(request.resource.data)
+    && request.resource.data.updatedAt == request.time
+    && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','active','endedAt','updatedAt'])
+       || (resource.data.active == false && opening(request.resource.data)));
+  match /participants/{uid} {
+    allow read: if inRoom();
+    allow create, update: if inRoom() && request.auth.uid == uid && request.resource.data.uid == uid
+      && request.resource.data.sessionId is string && request.resource.data.updatedAt == request.time;
+    allow delete: if request.auth != null && request.auth.uid == uid;
+  }
+  match /signals/{pair} {
+    function peer() {
+      let ids = pair.split('~');
+      return inRoom() && ids.size() == 4 && request.auth.uid in [ids[0], ids[1]]
+        && exists(/databases/$(database)/documents/calls/$(room)/participants/$(request.auth.uid));
+    }
+    allow get: if peer();
+    allow create: if peer() && request.resource.data.offerFrom == request.auth.uid
+      && request.resource.data.aUid == request.auth.uid && request.resource.data.bUid != request.auth.uid
+      && request.resource.data.bUid in [pair.split('~')[0],pair.split('~')[1]];
+    allow update: if peer() && (
+      (resource.data.bUid == request.auth.uid && request.resource.data.answerFrom == request.auth.uid
+       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','answerFrom','updatedAt']))
+      || (resource.data.aUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offer','updatedAt','createdAt'])));
+    match /candidates/{ice} {
+      allow read: if peer();
+      allow create: if peer() && request.resource.data.from == request.auth.uid;
+    }
+  }
+}
+// PLUMS44-END

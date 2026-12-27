@@ -111,13 +111,10 @@ export function makeCallPairId(
   remoteUid: string,
   remoteSession: string,
 ) {
-  return [
-    `${localUid}_${localSession}`,
-
-    `${remoteUid}_${remoteSession}`,
-  ]
-    .sort()
-    .join('__');
+  // The two IDs precede the session salt so Rules can authorize each pair
+  // before either peer has written an offer (ICE can arrive first).
+  const peers = [[localUid,localSession],[remoteUid,remoteSession]].sort(([a],[b])=>a<b?-1:a>b?1:0);
+  return [peers[0][0],peers[1][0],peers[0][1],peers[1][1]].join('~');
 }
 
 /* =========================================================
@@ -459,6 +456,7 @@ export function listenToCallParticipants(
     participants:
       EliseoCallParticipant[],
   ) => void,
+  failed?: (error:unknown)=>void,
 ) {
   let latest:
     EliseoCallParticipant[] =
@@ -537,7 +535,7 @@ export function listenToCallParticipants(
           );
 
         emit();
-      },()=>{latest=[];emit()},
+      },error=>{latest=[];emit();failed?.(error)},
     );
 
   /*
@@ -594,39 +592,20 @@ export function listenToCallPresence(
     });
   }
 
-  const stopRoom =
-    onSnapshot(
-      getCallRoomRef(
-        roomId,
-      ),
-
-      snapshot => {
-        roomActive =
-          snapshot.exists() &&
-          snapshot.data()
-            ?.active ===
-            true;
-
-        emit();
-      },()=>{roomActive=false;emit()},
-    );
-
-  const stopParticipants =
-    listenToCallParticipants(
-      roomId,
-
-      incoming => {
-        participants =
-          incoming;
-
-        emit();
-      },
-    );
-
-  return () => {
-    stopRoom();
-    stopParticipants();
-  };
+  let stopParticipants:undefined|(()=>void);
+  function active(next:boolean){
+    roomActive=next;
+    if(next&&!stopParticipants){
+      stopParticipants=listenToCallParticipants(roomId,incoming=>{participants=incoming;emit()});
+    }else if(!next){
+      stopParticipants?.();
+      stopParticipants=undefined;
+      participants=[];
+    }
+    emit();
+  }
+  const stopRoom=onSnapshot(getCallRoomRef(roomId),snapshot=>active(snapshot.exists()&&snapshot.data()?.active===true),()=>active(false));
+  return ()=>{stopRoom();stopParticipants?.()};
 }
 
 /* =========================================================

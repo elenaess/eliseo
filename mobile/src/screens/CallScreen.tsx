@@ -2563,15 +2563,15 @@ export function CallScreen({
 
       try {
         const profile =
-          await getUserById(
-            userUid,
-          );
+          await getUserById(userUid).catch(()=>null);
+        if(cancelled)return;
 
         await openCallRoom(
           call,
           userUid,
         );
 
+        if(cancelled)return;
         await joinCallParticipant(
           {
             roomId:
@@ -2608,6 +2608,7 @@ export function CallScreen({
           },
         );
 
+        if(cancelled){void leaveCallParticipant({roomId:call.roomId,uid:userUid,sessionId});return;}
         /* ELISEO_PUSH_DM_CALL */
         if (
           call.contextType === 'dm' &&
@@ -2641,6 +2642,7 @@ export function CallScreen({
           }
         }
 
+        const denied=()=>{if(!cancelled)setError('Acesso à chamada interrompido. Verifique sua conta e a participação na conversa.')};
         stopRoom =
           onSnapshot(
             getCallRoomRef(
@@ -2662,7 +2664,7 @@ export function CallScreen({
                     .toMillis(),
                 );
               }
-            },
+            },denied,
           );
 
         stopParticipants =
@@ -2809,7 +2811,7 @@ export function CallScreen({
                 },
               );
 
-            },
+            },denied,
           );
 
         heartbeat =
@@ -2818,7 +2820,7 @@ export function CallScreen({
               void touchCallParticipant(
                 call.roomId,
                 userUid,
-              );
+              ).catch(denied);
             },
             15_000,
           );
@@ -2835,11 +2837,15 @@ export function CallScreen({
           false,
         );
 
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : 'Não foi possível entrar na chamada.',
-        );
+        stream?.getTracks().forEach(track=>track.stop());
+        if(cancelled)return;
+        localStreamRef.current=null;
+        setLocalStream(null);
+        setMic(false);
+        setCamera(false);
+        setError(String((caught as any)?.code).includes('permission-denied')
+          ? 'Acesso à sala negado. Verifique se você faz parte da conversa ou do canal de voz. Se o erro continuar, avise a equipe Plums.'
+          : 'Não foi possível entrar na chamada. Verifique a conexão e tente novamente.');
       }
     }
 

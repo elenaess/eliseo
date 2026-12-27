@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState, useRef} from 'react';
-import {Orbit} from './Motion';
-import {FlatList, View, type FlatListProps} from 'react-native';
+import {Orbit, useStill} from './Motion';
+import {Animated, Easing, FlatList, View, type FlatListProps} from 'react-native';
 import {Text} from './Typography';
 import {useIsFocused, useScrollToTop} from '@react-navigation/native';
 import {CloudOff, Feather} from 'lucide-react-native';
@@ -159,6 +159,29 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
     if (mode === 'popular') filtered.sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));
     return filtered;
   }, [posts, media, authors, mode, query, scores]);
+  const offset = useRef(new Animated.Value(0)).current,
+    previous = useRef(mode),
+    still = useStill();
+  React.useLayoutEffect(() => {
+    const tabs = ['latest', 'popular', 'media'];
+    const direction = Math.sign(tabs.indexOf(mode) - tabs.indexOf(previous.current));
+    previous.current = mode;
+    offset.setValue(still ? 0 : direction * 52);
+    if (still || !direction) return;
+    const move = Animated.timing(offset, {
+      toValue: 0,
+      duration: 255,
+      easing: Easing.bezier(0.22, 0.64, 0.25, 1),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    move.start();
+    return () => move.stop();
+  }, [mode, offset, still]);
+  const slide = {
+    transform: [{translateX: offset}],
+    opacity: offset.interpolate({inputRange: [-52, 0, 52], outputRange: [0.35, 1, 0.35]}),
+  };
   return (
     <FlatList
       ref={list}
@@ -173,30 +196,36 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
       windowSize={5}
       contentContainerStyle={{paddingBottom: 100}}
       keyboardDismissMode="on-drag"
-      renderItem={({item}) => <Card post={item} authors={authors} active={onScreen.has(item.id)} />}
+      renderItem={({item}) => (
+        <Animated.View style={slide}>
+          <Card post={item} authors={authors} active={onScreen.has(item.id)} />
+        </Animated.View>
+      )}
       ListEmptyComponent={
-        loading ? (
-          <View style={[ui.center, {margin: 40}]}>
-            <Orbit />
-          </View>
-        ) : failed ? (
-          <Empty icon={CloudOff} title={t('plums.failed')}>
-            <Action
-              secondary
-              label={t('common.retry')}
-              onPress={() => {
-                setLoading(true);
-                setRetry((v) => v + 1);
-              }}
-            />
-          </Empty>
-        ) : (
-          <Empty icon={Feather} title={t(profile ? 'profile.emptyActivity' : 'feed.empty')}>
-            {create && !query && mode === 'latest' && (
-              <Action compact label={t('feed.createTitle')} onPress={create} />
-            )}
-          </Empty>
-        )
+        <Animated.View style={slide}>
+          {loading ? (
+            <View style={[ui.center, {margin: 40}]}>
+              <Orbit />
+            </View>
+          ) : failed ? (
+            <Empty icon={CloudOff} title={t('plums.failed')}>
+              <Action
+                secondary
+                label={t('common.retry')}
+                onPress={() => {
+                  setLoading(true);
+                  setRetry((v) => v + 1);
+                }}
+              />
+            </Empty>
+          ) : (
+            <Empty icon={Feather} title={t(profile ? 'profile.emptyActivity' : 'feed.empty')}>
+              {create && !query && mode === 'latest' && (
+                <Action compact label={t('feed.createTitle')} onPress={create} />
+              )}
+            </Empty>
+          )}
+        </Animated.View>
       }
       ListFooterComponent={
         failed && data.length ? (

@@ -1,0 +1,15 @@
+name = "pluma-plums"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[[ratelimits]]
+name = "PER_USER"
+namespace_id = "44001"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "SHARED"
+namespace_id = "44002"
+simple = { limit = 60, period = 60 }

@@ -47,7 +47,7 @@ export function FeedScreen({navigation, route}: Props) {
     if (search) mount(true);
     const a = Animated.timing(v, {
       toValue: search ? 1 : 0,
-      duration: still ? 0 : 105,
+      duration: still ? 0 : 235,
       useNativeDriver: true,
     });
     a.start(({finished}) => {

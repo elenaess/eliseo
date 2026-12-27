@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handler} from './handler.mjs';
+import {merge} from './merge.mjs';
+import fs from 'node:fs';
+const allow = {limit: async () => ({success: true})};
+const env = {PER_USER: allow, SHARED: allow, GROQ_API_KEY: 'server-key'};
+const ask = handler(
+  async (t) => (t === 'good' ? 'uid' : null),
+  async ({keys}, question) => {
+    assert.equal(keys.Groq, 'server-key');
+    return {answer: question, source: 'Groq'};
+  }
+);
+function req(fields = {}, key = 'good', config = env) {
+  return ask(
+    new Request('https://test/chat', {
+      method: 'POST',
+      headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
+      body: JSON.stringify({mode: 'Groq', question: 'oi', ...fields}),
+    }),
+    config
+  );
+}
+test('Reject invalid login, excessive usage, forged modes and oversized history', async () => {
+  assert.equal((await req({}, 'invalid')).status, 401);
+  assert.equal(
+    (await req({}, 'good', {...env, PER_USER: {limit: async () => ({success: false})}})).status,
+    429
+  );
+  assert.equal((await req({mode: 'toString'})).status, 400);
+  assert.equal((await req({question: 'a'.repeat(55000)})).status, 413);
+  assert.equal((await req({past: [{question: 'a', answer: 'a'.repeat(3201)}]})).status, 400);
+  assert.equal((await req({mode: 'Fusão'})).status, 503);
+  assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
+});
+test('Rules preserve other matches and work with a renamed database variable', () => {
+  const file = fs.readFileSync('plums.rules', 'utf8');
+  const original =
+    'service cloud.firestore {\n match /databases/{db}/documents {\n match /posts/{post} {allow read: if false;}\n}\n}';
+  const merged = merge(original, file);
+  assert.equal(merge(merged, file), merged);
+  assert.ok(merged.includes('$(db)') && merged.includes('match /posts/'));
+  assert.throws(() => merge('unknown', file));
+});

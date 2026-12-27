@@ -16,5 +16,5 @@ export const TextInput = forwardRef<TextInput,TextInputProps>(({style,...props},
 
 export function ProfileText({style,...props}:TextProps){
  const weight=StyleSheet.flatten(style)?.fontWeight;
- return <SystemText {...props} style={[style,{fontFamily:weight==='bold'||Number(weight)>=600?'OpenSansBold':'OpenSansRegular',fontWeight:'normal'}]}/>;
+ return <SystemText {...props} style={[style,{fontFamily:weight==='bold'||Number(weight)>=600?'sans-serif-medium':'sans-serif',fontWeight:'normal'}]}/>;
 }

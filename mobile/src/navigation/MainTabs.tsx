@@ -1,6 +1,6 @@
 import {Drawer} from '../components/Drawer';
 import {View, Easing, useWindowDimensions} from 'react-native';
-import {Butterfly, useStill} from '../components/Motion';
+import {useStill} from '../components/Motion';
 import React from 'react';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {AnimatedTabBar} from '../components/AnimatedTabBar';
@@ -8,31 +8,6 @@ import type {MainTabParamList} from '../types/navigation';
 import {usePlums} from '../components/Plums';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-function Pulse({index}: {index: number}) {
-  const last = React.useRef(index),
-    [show, set] = React.useState(false),
-    still = useStill();
-  React.useLayoutEffect(() => {
-    if (last.current === index) return;
-    last.current = index;
-    if (still) {
-      set(false);
-      return;
-    }
-    set(true);
-    const timer = setTimeout(() => set(false), 155);
-    return () => clearTimeout(timer);
-  }, [index, still]);
-  return show && !still ? (
-    <View
-      accessible={false}
-      pointerEvents="none"
-      style={{position: 'absolute', top: '50%', left: '50%', marginLeft: -23, marginTop: -23}}
-    >
-      <Butterfly size={46} />
-    </View>
-  ) : null;
-}
 export function MainTabs() {
   const p = usePlums(),
     still = useStill(),
@@ -70,7 +45,7 @@ export function MainTabs() {
           }}
         >
           {children}
-          <Pulse index={state.index} />
+
         </Drawer>
       )}
       initialRouteName="Feed"
@@ -83,7 +58,7 @@ export function MainTabs() {
         sceneStyle: {backgroundColor: p.bg, overflow: 'hidden'},
         transitionSpec: {
           animation: 'timing',
-          config: {duration: still ? 0 : 88, easing: Easing.bezier(0.2, 0.78, 0.21, 1)},
+          config: {duration: still ? 0 : 265, easing: Easing.bezier(0.22, 0.64, 0.25, 1)},
         },
         sceneStyleInterpolator: ({current}) => {
           const curve = (left: number, mid: number, right: number) =>
@@ -94,9 +69,9 @@ export function MainTabs() {
             });
           return {
             sceneStyle: {
-              opacity: curve(0.42, 1, 1),
+              opacity: curve(0.2, 1, 0.3),
               transform: [
-                {translateX: route.name === 'Compose' ? 0 : curve(-width * 0.06, 0, width * 0.22)},
+                {translateX: route.name === 'Compose' ? 0 : curve(-width * 0.28, 0, width * 0.48)},
                 {translateY: route.name === 'Compose' ? curve(85, 0, 85) : 0},
                 {scale: curve(0.98, 1, 0.994)},
               ],

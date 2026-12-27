@@ -1,3 +1,4 @@
+import {Orbit} from "../components/Motion";
 import {ChevronRight,Plus,UsersRound,LogIn,X} from 'lucide-react-native';
 import {Header,SearchBox,Empty,Action,IconButton,ui,usePlums} from '../components/Plums';
 import {Avatar} from '../components/Avatar';
@@ -8,7 +9,7 @@ import React, {
   useState,
 } from 'react';
 
-import {Alert,Pressable, ActivityIndicator, FlatList,  View} from 'react-native';
+import {Alert,Pressable,  FlatList,  View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {
@@ -236,7 +237,7 @@ export function CommunitiesScreen({
         {text:t('servers.createServer'),onPress:openCreate},{text:t('servers.joinServer'),onPress:openJoin},{text:t('common.cancel'),style:'cancel'}])}/>}>
       <SearchBox value={query} onChange={setQuery} placeholder={t('plums.findCommunity')}/>
     </Header>
-    {loading?<ActivityIndicator style={{margin:30}} color={p.accent}/>:
+    {loading?<View style={[ui.fill,ui.center]}><Orbit/></View>:
       <FlatList data={data} keyExtractor={x=>x.id} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{gap:10,paddingHorizontal:15,paddingTop:5,paddingBottom:24}}
         renderItem={({item:s})=><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Server',{serverId:s.id})}

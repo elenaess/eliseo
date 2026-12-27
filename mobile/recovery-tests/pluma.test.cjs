@@ -4,7 +4,7 @@ const test = require('node:test');
 const ts = require('typescript');
 const path = require('node:path');
 const fs = require('node:fs');
-const source = fs.readFileSync(path.join(__dirname, '../src/services/pluma.ts'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../src/services/plumaEngine.ts'), 'utf8');
 const code = ts.transpileModule(source, {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText;

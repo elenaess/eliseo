@@ -114,7 +114,7 @@ export function SettingsScreen({navigation}: Props) {
             tap={() => navigation.navigate('PasswordReset', {authenticated: true})}
           />
         </Group>
-        <Group label="Perfil acadêmico">
+        <Group label="PERFIL ACADÊMICO">
           <AcademicAccountRows />
         </Group>
         <Group label={t('settings.privacyPresence')}>

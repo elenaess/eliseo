@@ -1,0 +1,1 @@
+{"name":"pluma-plums","private":true,"type":"module","dependencies":{"jose":"^6.0.0","wrangler":"^4.0.0","firebase-tools":"^15.0.0"}}

@@ -193,7 +193,7 @@ function ChannelRow({
   return (
     <Animated.View
       entering={FadeInDown
-        .duration(95)
+        .duration(225)
         .delay(
           Math.min(index,3) * 7,
         )}

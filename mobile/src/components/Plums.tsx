@@ -1,3 +1,4 @@
+import {useStill} from './useStill';
 import React from 'react';
 import {Animated,ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from './Typography';
@@ -85,8 +86,9 @@ export function SearchBox({value,onChange,placeholder,autoFocus}:{value:string;o
 }
 export function Sections({items,index,onChange}:{items:string[];index:number;onChange:(i:number)=>void}){
   const p=usePlums();
+  const still=useStill();
   const [width,measure]=React.useState(0),x=React.useRef(new Animated.Value(index)).current;
-  React.useEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:74,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x]);
+  React.useEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:255,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
   const slot=Math.max(width-8,0)/items.length;
   return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',marginHorizontal:16,marginVertical:7,padding:4,borderRadius:26,backgroundColor:p.panel}}>
     {items.map((label,i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:index===i}}
