@@ -1,4 +1,5 @@
 """Run inside Termux. Import the temporary file using the Android document picker."""
+import argparse
 import getpass
 import json
 import os
@@ -8,10 +9,16 @@ import sys
 
 if not sys.stdin.isatty():
     sys.exit('Execute em um terminal interativo.')
+parser = argparse.ArgumentParser()
+parser.add_argument('--mostrar', action='store_true', help='Exibe as chaves durante a digitação.')
+visible = parser.parse_args().mostrar
+if visible:
+    print('As chaves ficarão visíveis na tela e na rolagem do terminal.')
+read_key = input if visible else getpass.getpass
 path = Path.home() / 'pluma.json'
 keys = {}
 for name in ('Groq','Gemini','Mistral'):
-    key = getpass.getpass(name+' (Enter para pular): ').strip()
+    key = read_key(name+' (Enter para pular): ').strip()
     if key:
         if not re.fullmatch(r'[-A-Za-z0-9_.]{12,512}',key):
             sys.exit('Formato inválido para '+name)
