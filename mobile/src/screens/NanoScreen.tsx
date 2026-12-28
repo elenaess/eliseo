@@ -1,5 +1,7 @@
+import {livePage, type PageHandle} from '../services/pages';
+import {useLiveScreen} from '../components/useStill';
 import React, {useState, useEffect, useRef, useCallback} from 'react';
-import {View, ScrollView, Keyboard, Share, Pressable, Alert} from 'react-native';
+import {View, FlatList, Keyboard, Share, Pressable, Alert} from 'react-native';
 import {
   History,
   Trash2,
@@ -44,10 +46,15 @@ export function NanoScreen() {
 }
 function Chat({uid}: {uid: string}) {
   const p = usePlums(),
-    list = useRef<React.ComponentRef<typeof ScrollView>>(null),
+    list = useRef<FlatList<Turn>>(null),
     request = useRef<AbortController | null>(null);
-  const [draft, write] = useState(''),
-    [turns, update] = useState<Turn[]>([]),
+  const input = useRef<{set: (text: string) => void}>(null);
+  const write = useCallback((text: string) => input.current?.set(text), []);
+  const live = useLiveScreen();
+  const historyPage = useRef<PageHandle | null>(null);
+  const [hasMore, more] = useState(false);
+  const [cursor, requestMore] = useState(0);
+  const [turns, update] = useState<Turn[]>([]),
     [mode, select] = useState<Mode>('Groq'),
     [id, identify] = useState(''),
     [busy, wait] = useState(false),
@@ -60,33 +67,36 @@ function Chat({uid}: {uid: string}) {
   const chats = React.useMemo(() => collection(db, 'plumaUsers', uid, 'chats'), [uid]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    if (sheet !== 'history') return;
+    if (sheet !== 'history' || !live) return;
     read(true);
     report('');
-    return onSnapshot(
-      query(chats, orderBy('updatedAt', 'desc'), limit(50)),
-      (snapshot) => {
-        remember(
-          snapshot.docs.flatMap((item) => {
-            const {turns: history, mode: model} = item.data();
-            if (
-              !Array.isArray(history) ||
-              !history.length ||
-              !history.every((t) => typeof t?.question === 'string' && typeof t?.answer === 'string')
-            )
-              return [];
-            return [{id: item.id, turns: history, mode: modes.includes(model) ? model : 'Groq'}];
-          })
-        );
-        read(false);
+    const handle = livePage<Saved>({
+      source: chats,
+      size: 12,
+      timestamp: 'updatedAt',
+      decode: (item) => {
+        const {turns, mode} = item.data();
+        const valid =
+          Array.isArray(turns) &&
+          turns.every((t) => typeof t?.question === 'string' && typeof t?.answer === 'string');
+        return {id: item.id, turns: valid ? turns : [], mode: modes.includes(mode) ? mode : 'Groq'};
       },
-      () => {
-        read(false);
-        report('Não foi possível acessar o histórico.');
-      }
-    );
-  }, [chats, sheet]);
+      receive: (page) => {
+        remember(page.items.filter((item) => item.turns.length));
+        more(page.more);
+        read(page.loading);
+        report(page.error ? 'Não foi possível acessar o histórico.' : '');
+      },
+    });
+    historyPage.current = handle;
+    return () => {
+      handle.stop();
+      historyPage.current = null;
+    };
+  }, [chats, sheet, live, cursor]);
   function open(chat?: Saved) {
+    if (request.current) return;
+    list.current?.scrollToOffset({offset: 0, animated: false});
     identify(chat?.id || '');
     update(chat?.turns || []);
     if (chat) select(chat.mode);
@@ -110,15 +120,15 @@ function Chat({uid}: {uid: string}) {
       },
     ]);
   }
-  async function send() {
-    const question = draft.trim();
-    if (!question || request.current) return;
+  async function send(question: string) {
+    if (!question || request.current || turns.length >= 24) return;
     const control = new AbortController();
     request.current = control;
     wait(true);
     write('');
     warn('');
     Keyboard.dismiss();
+    list.current?.scrollToOffset({offset: 0, animated: false});
     update([...turns, {question, answer: ''}]);
     const timer = setTimeout(() => control.abort(), 65000);
     try {
@@ -147,6 +157,7 @@ function Chat({uid}: {uid: string}) {
       wait(false);
     }
   }
+  const reversed = React.useMemo(() => turns.slice().reverse(), [turns]);
   return (
     <View style={{flex: 1, backgroundColor: p.bg}}>
       <Header
@@ -163,17 +174,30 @@ function Chat({uid}: {uid: string}) {
           />
         }
       />
-      <ScrollView
+      <FlatList
         ref={list}
+        inverted={turns.length > 0}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => list.current?.scrollToEnd({animated: false})}
         contentContainerStyle={{flexGrow: 1, padding: 19, gap: 18}}
-      >
-        {!turns.length && (
+        data={reversed}
+        keyExtractor={(_, index) => String(turns.length - index)}
+        initialNumToRender={3}
+        maxToRenderPerBatch={2}
+        windowSize={5}
+        maintainVisibleContentPosition={{minIndexForVisible: 0, autoscrollToTopThreshold: 40}}
+        renderItem={({item}) => <TurnRow turn={item} />}
+        ListHeaderComponent={
+          busy ? (
+            <Orbit />
+          ) : error ? (
+            <Text accessibilityLiveRegion="polite" style={{color: p.danger}}>
+              {error}
+            </Text>
+          ) : undefined
+        }
+        ListEmptyComponent={
           <View style={[ui.fill, {justifyContent: 'center', alignItems: 'flex-start', gap: 12}]}>
-            <View
-              style={[ui.center, {backgroundColor: p.wash, width: 48, height: 48, borderRadius: 18}]}
-            >
+            <View style={[ui.center, {backgroundColor: p.wash, width: 48, height: 48, borderRadius: 18}]}>
               <Sparkles color={p.accent} size={24} />
             </View>
             <Text style={[ui.title, {color: p.text, fontSize: 27}]}>O que vamos estudar?</Text>
@@ -194,115 +218,18 @@ function Chat({uid}: {uid: string}) {
               {mode === 'Gemini' ? 'ao Google' : 'à ' + mode}.
             </Text>
           </View>
-        )}
-        {turns.map((t, i) => (
-          <View key={i} style={{gap: 10}}>
-            <Text
-              selectable
-              style={[
-                ui.body,
-                {
-                  color: p.text,
-                  alignSelf: 'flex-end',
-                  backgroundColor: p.panel2,
-                  paddingHorizontal: 16,
-                  paddingVertical: 11,
-                  maxWidth: '87%',
-                  borderRadius: 22,
-                  borderBottomRightRadius: 6,
-                },
-              ]}
-            >
-              {t.question}
-            </Text>
-            {!!t.answer && (
-              <>
-                <PlumaAnswer text={t.answer} />
-                <View style={[ui.row, {marginTop: -6}]}>
-                  <Text style={[ui.hint, {color: p.muted}]}>{t.source==='Groq'?labels.Groq:t.source}</Text>
-                  <IconButton
-                    icon={Share2}
-                    plain
-                    label="Compartilhar resposta"
-                    onPress={() =>
-                      Share.share({message: t.answer}).catch(() => warn('Falha ao compartilhar.'))
-                    }
-                  />
-                </View>
-              </>
-            )}
-          </View>
-        ))}
-        {busy && <Orbit />}
-        {!!error && (
-          <Text accessibilityLiveRegion="polite" style={{color: p.danger}}>
-            {error}
-          </Text>
-        )}
-      </ScrollView>
-      <View
-        style={{
-          marginHorizontal: 14,
-          marginVertical: 8,
-          borderRadius: 26,
-          borderWidth: 1,
-          borderColor: p.field,
-          backgroundColor: p.panel,
-          padding: 7,
-        }}
-      >
-        {turns.length >= 24 ? (
-          <Action label="Continuar em nova conversa" onPress={() => open()} />
-        ) : (
-          <TextInput
-            multiline
-            editable={!busy}
-            placeholder="Pergunte à Pluma"
-            maxLength={1500}
-            value={draft}
-            onChangeText={write}
-            placeholderTextColor={p.muted}
-            style={{color: p.text, fontSize: 16, paddingHorizontal: 12, minHeight: 42, maxHeight: 120}}
-          />
-        )}
-        <View style={[ui.row, {gap: 4}]}>
-          <Pressable
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel={'Selecionar modelo, ' + labels[mode]}
-            style={[
-              ui.row,
-              {paddingHorizontal: 12, minHeight: 42, borderRadius: 22, backgroundColor: p.panel2},
-            ]}
-            onPress={() => {
-              Keyboard.dismiss();
-              show('model');
-            }}
-          >
-            <Text style={{color: p.text, fontWeight: '700'}}>{labels[mode]}</Text>
-            <ChevronDown size={16} color={p.muted} />
-          </Pressable>
-          <View style={ui.fill} />
-          <IconButton
-            plain
-            label="Nova conversa"
-            icon={SquarePen}
-            disabled={busy}
-            onPress={() => open()}
-          />
-          {busy ? (
-            <IconButton label="Parar" icon={Square} onPress={() => request.current?.abort()} />
-          ) : (
-            <IconButton
-              label="Enviar"
-              icon={ArrowUp}
-              active={!!draft.trim()}
-              disabled={!draft.trim()}
-              onPress={send}
-            />
-          )}
-        </View>
-      </View>
+        }
+      />
+      <Input
+        ref={input}
+        mode={mode}
+        full={!busy && turns.length >= 24}
+        busy={busy}
+        open={() => open()}
+        stop={() => request.current?.abort()}
+        send={send}
+        choose={() => show('model')}
+      />
       {sheet && (
         <PlumsSheet title={sheet === 'model' ? 'Modelo' : 'Histórico'} close={close}>
           {sheet === 'model' ? (
@@ -320,9 +247,7 @@ function Chat({uid}: {uid: string}) {
               >
                 <View style={ui.fill}>
                   <Text style={[ui.heading, {color: p.text}]}>{labels[m]}</Text>
-                  <Text style={[ui.hint, {color: p.muted}]}>
-                    {m + ' · ' + models[m]}
-                  </Text>
+                  <Text style={[ui.hint, {color: p.muted}]}>{m + ' · ' + models[m]}</Text>
                 </View>
                 {mode === m && <Check color={p.accent} />}
               </Pressable>
@@ -350,13 +275,20 @@ function Chat({uid}: {uid: string}) {
                       {c.turns[0].question}
                     </Text>
                     <Text style={[ui.hint, {color: p.muted}]}>
-                      {labels[c.mode]} · {c.turns.length}{' '}
-                      {c.turns.length === 1 ? 'resposta' : 'respostas'}
+                      {labels[c.mode]} · {c.turns.length} {c.turns.length === 1 ? 'resposta' : 'respostas'}
                     </Text>
                   </Pressable>
                   <IconButton plain label="Excluir conversa" icon={Trash2} onPress={() => remove(c)} />
                 </View>
               ))}
+              {status ? (
+                <Action secondary label="Tentar novamente" onPress={() => requestMore((i) => i + 1)} />
+              ) : (
+                hasMore &&
+                !reading && (
+                  <Action secondary label="Carregar mais" onPress={() => historyPage.current?.more()} />
+                )
+              )}
             </>
           )}
         </PlumsSheet>
@@ -364,3 +296,120 @@ function Chat({uid}: {uid: string}) {
     </View>
   );
 }
+
+const TurnRow = React.memo(function TurnRow({turn: t}: {turn: Turn}) {
+  const p = usePlums();
+  return (
+    <View style={{gap: 10}}>
+      <Text
+        selectable
+        style={[
+          ui.body,
+          {
+            color: p.text,
+            alignSelf: 'flex-end',
+            backgroundColor: p.panel2,
+            paddingHorizontal: 16,
+            paddingVertical: 11,
+            maxWidth: '87%',
+            borderRadius: 22,
+            borderBottomRightRadius: 6,
+          },
+        ]}
+      >
+        {t.question}
+      </Text>
+      {!!t.answer && (
+        <>
+          <PlumaAnswer text={t.answer} />
+          <View style={[ui.row, {marginTop: -6}]}>
+            <Text style={[ui.hint, {color: p.muted}]}>{t.source === 'Groq' ? labels.Groq : t.source}</Text>
+            <IconButton
+              icon={Share2}
+              plain
+              label="Compartilhar resposta"
+              onPress={() =>
+                Share.share({message: t.answer}).catch(() => Alert.alert('Falha ao compartilhar.'))
+              }
+            />
+          </View>
+        </>
+      )}
+    </View>
+  );
+});
+const Input = React.forwardRef<
+  {set: (text: string) => void},
+  {
+    mode: Mode;
+    full: boolean;
+    busy: boolean;
+    open: () => void;
+    stop: () => void;
+    send: (text: string) => void;
+    choose: () => void;
+  }
+>(function Input({mode, full, busy, open, stop, send, choose}, ref) {
+  const [draft, write] = useState('');
+  React.useImperativeHandle(ref, () => ({set: write}), []);
+  const p = usePlums();
+  return (
+    <View
+      style={{
+        marginHorizontal: 14,
+        marginVertical: 8,
+        borderRadius: 26,
+        borderWidth: 1,
+        borderColor: p.field,
+        backgroundColor: p.panel,
+        padding: 7,
+      }}
+    >
+      {full ? (
+        <Action label="Continuar em nova conversa" onPress={open} />
+      ) : (
+        <TextInput
+          multiline
+          editable={!busy}
+          placeholder="Pergunte à Pluma"
+          maxLength={1500}
+          value={draft}
+          onChangeText={write}
+          placeholderTextColor={p.muted}
+          style={{color: p.text, fontSize: 16, paddingHorizontal: 12, minHeight: 42, maxHeight: 120}}
+        />
+      )}
+      <View style={[ui.row, {gap: 4}]}>
+        <Pressable
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={'Selecionar modelo, ' + labels[mode]}
+          style={[
+            ui.row,
+            {paddingHorizontal: 12, minHeight: 42, borderRadius: 22, backgroundColor: p.panel2},
+          ]}
+          onPress={() => {
+            Keyboard.dismiss();
+            choose();
+          }}
+        >
+          <Text style={{color: p.text, fontWeight: '700'}}>{labels[mode]}</Text>
+          <ChevronDown size={16} color={p.muted} />
+        </Pressable>
+        <View style={ui.fill} />
+        <IconButton plain label="Nova conversa" icon={SquarePen} disabled={busy} onPress={open} />
+        {busy ? (
+          <IconButton label="Parar" icon={Square} onPress={stop} />
+        ) : (
+          <IconButton
+            label="Enviar"
+            icon={ArrowUp}
+            active={!!draft.trim()}
+            disabled={!draft.trim()}
+            onPress={() => send(draft.trim())}
+          />
+        )}
+      </View>
+    </View>
+  );
+});

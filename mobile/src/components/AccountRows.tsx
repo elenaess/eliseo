@@ -14,6 +14,7 @@ export function Group({label, children}: React.PropsWithChildren<{label: string}
 }
 export function Row({
   icon: Icon,
+  leading,
   title,
   hint,
   selected,
@@ -23,6 +24,7 @@ export function Row({
   disabled,
 }: {
   icon: LucideIcon;
+  leading?: React.ReactNode;
   title: string;
   hint?: string;
   selected?: boolean;
@@ -50,7 +52,7 @@ export function Row({
       ]}
     >
       <View style={[ui.center, {width: 36, height: 36, borderRadius: 18, backgroundColor: p.panel2}]}>
-        <Icon size={19} color={p.textSoft} />
+        {leading ?? <Icon size={19} color={p.textSoft} />}
       </View>
       <View style={[ui.fill, {gap: 3}]}>
         <Text style={{fontSize: 16, fontWeight: '700', color: p.text}}>{title}</Text>

@@ -2,16 +2,27 @@ import React, {useCallback, useEffect, useMemo, useState, useRef} from 'react';
 import {Orbit, useStill} from './Motion';
 import {Animated, Easing, FlatList, View, type FlatListProps} from 'react-native';
 import {Text} from './Typography';
-import {useIsFocused, useScrollToTop} from '@react-navigation/native';
+import {useScrollToTop} from '@react-navigation/native';
 import {CloudOff, Feather} from 'lucide-react-native';
 import {t, useI18nVersion} from '../i18n';
-import {listenToMediaPosts, type EliseoMediaPost} from '../services/media';
-import {listenToComments, listenToPostLikes} from '../services/feed';
+import {postPages, type EliseoMediaPost} from '../services/media';
+import {totals, cachedTotals} from '../services/engagement';
+import {sameKeys} from '../services/flow';
+import type {PageHandle} from '../services/pages';
+import {useLiveScreen, usePageActivity} from './useStill';
 import {auth, type EliseoUser} from '../services/firebase';
 import {postLinks} from '../services/postLinks';
 import {Action, Empty, ui, usePlums} from './Plums';
 import {PostCard, usePeople} from './PostCard';
 
+const mediaFlags = new WeakMap<EliseoMediaPost, boolean>();
+function isMedia(post: EliseoMediaPost) {
+  const old = mediaFlags.get(post);
+  if (old !== undefined) return old;
+  const result = !!(post.imageUrl || post.richPost || postLinks(post.text).length);
+  mediaFlags.set(post, result);
+  return result;
+}
 const Card = React.memo(
   PostCard,
   (a, b) =>
@@ -30,7 +41,7 @@ type Props = {
 };
 function TimelineView({header, profile, mode, query = '', reset, create}: Props) {
   useI18nVersion();
-  const focused = useIsFocused(),
+  const focused = useLiveScreen(),
     p = usePlums(),
     uid = auth.currentUser?.uid || '';
   const [posts, setPosts] = useState<EliseoMediaPost[]>([]),
@@ -43,104 +54,97 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
   const [onScreen, setOnScreen] = useState<Set<string>>(new Set());
   const visible = useCallback<NonNullable<FlatListProps<EliseoMediaPost>['onViewableItemsChanged']>>(
     ({viewableItems}) => {
-      setOnScreen(new Set(viewableItems.map((v) => v.key)));
+      const next = new Set(viewableItems.map((v) => v.key));
+      setOnScreen((prev) => (sameKeys(prev, next) ? prev : next));
     },
     []
   );
-  useEffect(() => {
-    if (focused) list.current?.scrollToOffset({offset: 0, animated: false});
-  }, [reset, mode, query]);
+  const pager = useRef<PageHandle | null>(null);
+  const [paging, page] = useState(false),
+    [hasMore, more] = useState(false);
+  const positions = useRef<Record<string, number>>({});
+  const key = mode + (query ? '#search' : '');
+  const previousKey = useRef(key),
+    lastReset = useRef(reset);
+  React.useLayoutEffect(() => {
+    if (lastReset.current !== reset) {
+      positions.current = {};
+      lastReset.current = reset;
+    }
+    if (previousKey.current !== key || query || reset !== undefined) {
+      list.current?.scrollToOffset({offset: query ? 0 : positions.current[key] || 0, animated: false});
+    }
+    previousKey.current = key;
+  }, [key, reset, query]);
   useEffect(() => {
     setFailed(false);
-    return listenToMediaPosts(
-      (data) => {
-        setPosts(
-          [...data].sort(
-            (a, b) => (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity)
-          )
-        );
-        setLoading(false);
-      },
-      profile?.uid,
-      () => {
-        setLoading(false);
-        setFailed(true);
-      }
-    );
+    const source = postPages((result) => {
+      setPosts(result.items);
+      setFailed(!!result.error);
+      page(result.loading);
+      more(result.more);
+      setLoading(false);
+    }, profile?.uid);
+    pager.current = source;
+    return () => {
+      source.stop();
+      pager.current = null;
+    };
   }, [profile?.uid, retry]);
+  usePageActivity(pager, focused, profile?.uid + ':' + retry);
   const authorIds = useMemo(
-    () => posts.flatMap((x) => [x.authorId, x.repostAuthorId || '']).filter((id) => id !== profile?.uid),
-    [posts, profile?.uid]
+    () =>
+      posts
+        .filter((row, index) => query || index < 6 || onScreen.has(row.id))
+        .flatMap((x) => [x.authorId, x.repostAuthorId || ''])
+        .filter((id) => id !== profile?.uid),
+    [posts, profile?.uid, query, onScreen]
   );
   const people = usePeople(authorIds);
   const authors = useMemo(
     () => (profile ? {...people, [profile.uid]: profile} : people),
     [profile, people]
   );
-  // Keep a brief grace period for fast reversals. Avoid tearing down the
-  // ranking subscriptions in the same frame as a tab press.
-  const [ranking, rank] = useState(false);
-  useEffect(() => {
-    if (focused && mode === 'popular') {
-      rank(true);
-      return;
+  // Rank the latest 50 posts. Server-side aggregate counts never transfer comment bodies.
+  const ids = useMemo(() => JSON.stringify(posts.slice(0, 50).map((x) => x.id)), [posts]);
+  const dragging = useRef(false),
+    pending = useRef<Record<string, number> | null>(null);
+  const settle = useCallback(() => {
+    dragging.current = false;
+    if (pending.current) {
+      setScores(pending.current);
+      pending.current = null;
     }
-    if (!ranking) return;
-    const timer = setTimeout(() => rank(false), 650);
-    return () => clearTimeout(timer);
-  }, [mode, focused, ranking]);
-  const ids = useMemo(() => JSON.stringify(posts.map((x) => x.id)), [posts]);
+  }, []);
   useEffect(() => {
-    if (!ranking) return;
-    const queue: string[] = JSON.parse(ids);
-    const cancel: (() => void)[] = [];
-    let batch: ReturnType<typeof setTimeout>, flush: ReturnType<typeof setTimeout> | undefined;
-    let pending: Record<string, number> = {},
-      closed = false;
-    function subscribe() {
-      for (const id of queue.splice(0, 4)) {
-        let likes: number | undefined, comments: number | undefined;
-        const update = () => {
-          if (closed || likes === undefined || comments === undefined) return;
-          pending[id] = likes + 2 * comments;
-          if (!flush)
-            flush = setTimeout(() => {
-              const values = pending;
-              pending = {};
-              flush = undefined;
-              setScores((old) =>
-                Object.keys(values).some((k) => old[k] !== values[k]) ? {...old, ...values} : old
-              );
-            }, 110);
-        };
-        cancel.push(
-          listenToPostLikes(id, uid, (n) => {
-            likes = n;
-            update();
-          }),
-          listenToComments(id, (items) => {
-            comments = items.length;
-            update();
+    if (!focused || mode !== 'popular') return;
+    let alive = true;
+    const keys = JSON.parse(ids) as string[];
+    async function rank() {
+      const scores: Record<string, number> = {};
+      for (let i = 0; i < keys.length && alive; i += 3) {
+        await Promise.all(
+          keys.slice(i, i + 3).map(async (id) => {
+            const value = await totals(id).catch(() => cachedTotals(id));
+            if (value) scores[id] = value.likes + 2 * value.comments;
           })
         );
       }
-      if (queue.length) batch = setTimeout(subscribe, 30);
+      if (!alive) return;
+      if (dragging.current) pending.current = scores;
+      else setScores(scores);
     }
-    batch = setTimeout(subscribe, 90);
+    void rank();
     return () => {
-      closed = true;
-      clearTimeout(batch);
-      clearTimeout(flush);
-      cancel.forEach((stop) => stop());
+      alive = false;
+      pending.current = null;
+      dragging.current = false;
     };
-  }, [ranking, ids, uid]);
-  const media = useMemo(
-    () => posts.filter((x) => x.imageUrl || x.richPost || postLinks(x.text).length),
-    [posts]
-  );
+  }, [focused, mode, ids]);
+  const media = useMemo(() => posts.filter(isMedia), [posts]);
   const data = useMemo(() => {
     const key = query.toLowerCase().trim().replace(/^@/, '');
-    const source = mode === 'media' ? media : posts;
+    const source = mode === 'media' ? media : mode === 'popular' ? posts.slice(0, 50) : posts;
     if (!key && mode !== 'popular') return source;
     const filtered = source.filter((x) => {
       return (
@@ -180,61 +184,91 @@ function TimelineView({header, profile, mode, query = '', reset, create}: Props)
   }, [mode, offset, still]);
   const slide = {
     transform: [{translateX: offset}],
-
   };
+  const renderItem = useCallback(
+    ({item}: {item: EliseoMediaPost}) => (
+      <Card post={item} authors={authors} active={focused && onScreen.has(item.id)} />
+    ),
+    [authors, onScreen, focused]
+  );
+  const canPage = mode !== 'popular' && hasMore;
   return (
-    <FlatList
-      ref={list}
-      style={ui.fill}
-      data={data}
-      keyExtractor={(x) => x.id}
-      ListHeaderComponent={header}
-      onViewableItemsChanged={visible}
-      keyboardShouldPersistTaps="handled"
-      initialNumToRender={3}
-      maxToRenderPerBatch={3}
-      windowSize={5}
-      contentContainerStyle={{paddingBottom: 100}}
-      keyboardDismissMode="on-drag"
-      renderItem={({item}) => (
-        <Animated.View style={slide}>
-          <Card post={item} authors={authors} active={onScreen.has(item.id)} />
-        </Animated.View>
-      )}
-      ListEmptyComponent={
-        <Animated.View style={slide}>
-          {loading ? (
-            <View style={[ui.center, {margin: 40}]}>
-              <Orbit />
-            </View>
-          ) : failed ? (
-            <Empty icon={CloudOff} title={t('plums.failed')}>
-              <Action
-                secondary
-                label={t('common.retry')}
-                onPress={() => {
-                  setLoading(true);
-                  setRetry((v) => v + 1);
-                }}
-              />
-            </Empty>
-          ) : (
-            <Empty icon={Feather} title={t(profile ? 'profile.emptyActivity' : 'feed.empty')}>
-              {create && !query && mode === 'latest' && (
-                <Action compact label={t('feed.createTitle')} onPress={create} />
-              )}
-            </Empty>
-          )}
-        </Animated.View>
-      }
-      ListFooterComponent={
-        failed && data.length ? (
-          <View style={ui.section}>
-            <Text style={{color: p.muted}}>{t('plums.failed')}</Text>
+    <Animated.View style={[ui.fill, slide]}>
+      <FlatList
+        ref={list}
+        style={ui.fill}
+        data={data}
+        keyExtractor={(x) => x.id}
+        ListHeaderComponent={header}
+        onViewableItemsChanged={visible}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={5}
+        onScroll={({nativeEvent}) => {
+          positions.current[key] = Math.max(0, nativeEvent.contentOffset.y);
+        }}
+        scrollEventThrottle={80}
+        onScrollBeginDrag={() => {
+          dragging.current = true;
+        }}
+        onScrollEndDrag={settle}
+        onMomentumScrollBegin={() => {
+          dragging.current = true;
+        }}
+        onMomentumScrollEnd={settle}
+        onEndReachedThreshold={0.6}
+        onEndReached={() => {
+          if (focused && canPage && !failed && !paging && !query && mode === 'latest' && data.length)
+            pager.current?.more();
+        }}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        contentContainerStyle={{paddingBottom: 100}}
+        keyboardDismissMode="on-drag"
+        renderItem={renderItem}
+        ListEmptyComponent={
+          <View>
+            {loading ? (
+              <View style={[ui.center, {margin: 40}]}>
+                <Orbit />
+              </View>
+            ) : failed ? (
+              <Empty icon={CloudOff} title={t('plums.failed')}>
+                <Action
+                  secondary
+                  label={t('common.retry')}
+                  onPress={() => {
+                    setLoading(true);
+                    setRetry((v) => v + 1);
+                  }}
+                />
+              </Empty>
+            ) : (
+              <Empty icon={Feather} title={t(profile ? 'profile.emptyActivity' : 'feed.empty')}>
+                {create && !query && mode === 'latest' && (
+                  <Action compact label={t('feed.createTitle')} onPress={create} />
+                )}
+              </Empty>
+            )}
           </View>
-        ) : undefined
-      }
-    />
+        }
+        ListFooterComponent={
+          paging ? (
+            <Orbit />
+          ) : canPage ? (
+            <Action
+              compact
+              secondary
+              label={failed ? 'Tentar novamente' : 'Carregar mais'}
+              onPress={() => pager.current?.more()}
+            />
+          ) : failed && data.length ? (
+            <View style={ui.section}>
+              <Text style={{color: p.muted}}>{t('plums.failed')}</Text>
+            </View>
+          ) : undefined
+        }
+      />
+    </Animated.View>
   );
 }
 

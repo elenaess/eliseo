@@ -1,3 +1,4 @@
+import {useWarmSubscription} from '../components/useStill';
 import {PlumsAccount} from '../components/PlumsSheet';
 import {Orbit} from "../components/Motion";
 import {Group,Row} from '../components/AccountRows';
@@ -164,7 +165,9 @@ export function ProfileScreen({
   ] =
     useState('');
 
+  const warm=useWarmSubscription();
   useEffect(() => {
+    if(!warm)return;
     const user =
       auth.currentUser;
 
@@ -186,7 +189,7 @@ export function ProfileScreen({
       );
 
     return unsubscribe;
-  }, []);
+  }, [warm]);
 
   async function chooseAvatar() {
     if (saving) {
@@ -382,7 +385,7 @@ export function ProfileScreen({
       <Header title={t('profile.account')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={()=>setAccount(false)}/>}/>
       <ScrollView contentContainerStyle={[ui.section,{paddingTop:4,paddingBottom:insets.bottom+24}]}>
         <Group label="Meu perfil">
-          <PlumsAccount username={user.username} name={user.socialName}/>
+          <PlumsAccount avatar={user.avatar} username={user.username} name={user.socialName}/>
           <Row icon={Pencil} title={user.socialName||user.username} hint="Editar perfil" tap={startEdit}/>
           <ProfileStatusRow/>
         </Group>

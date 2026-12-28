@@ -1,3 +1,4 @@
+import {resetSession} from '../services/flow';
 import React, {useEffect, useMemo, useState} from 'react';
 import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {
@@ -124,6 +125,7 @@ function NavigatorContent({
 }
 
 export function RootNavigator() {
+  const [session,setSession]=useState('');
   const [initializing, setInitializing] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
@@ -132,7 +134,10 @@ export function RootNavigator() {
     let active = true;
     let serviceTimer: ReturnType<typeof setTimeout> | undefined;
     let stopOptionalServices = () => {};
+    let last:string|undefined;
     const unsubscribe = onIdTokenChanged(auth, user => {
+      const next=user?.uid||'';
+      if(next!==last){resetSession();last=next;setSession(next)}
       if (serviceTimer) clearTimeout(serviceTimer);
       stopOptionalServices();
       stopOptionalServices = () => {};
@@ -192,7 +197,7 @@ export function RootNavigator() {
   }
 
   return (
-    <AppAppearanceProvider>
+    <AppAppearanceProvider key={session}>
       <NavigatorContent
         signedIn={signedIn}
         needsVerification={needsVerification}
@@ -209,4 +214,3 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAF9F7',
   },
 });
-

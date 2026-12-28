@@ -20,7 +20,7 @@ export function ProfileCover({user,back,account,chooseAvatar,chooseBanner,action
   return <>
     <View style={{height:130+safe.top,overflow:'hidden'}}>
       <LinearGradient style={StyleSheet.absoluteFill} start={{x:0,y:1}} end={{x:1,y:0}} colors={['#2B282C','#453D51','#65567E','#413650']}/>
-      {user.banner?<Image style={StyleSheet.absoluteFill} resizeMode="cover" source={{uri:user.banner}}/>:
+      {user.banner?<Image resizeMethod="resize" style={StyleSheet.absoluteFill} resizeMode="cover" source={{uri:user.banner}}/>:
         <LogoMark size={236} style={{position:'absolute',opacity:0.12,top:safe.top-37,right:24,transform:[{rotate:'-14deg'}]}}/>}
       <LinearGradient style={StyleSheet.absoluteFill} colors={['#1D093639','#160D3300','#170E3618']}/>
       <View style={[ui.row,{position:'absolute',top:safe.top+9,right:15,left:15,justifyContent:'space-between'}]}>

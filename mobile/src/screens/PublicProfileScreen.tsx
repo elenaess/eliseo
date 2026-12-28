@@ -1,9 +1,10 @@
+import {useWarmSubscription} from '../components/useStill';
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,Alert,View} from 'react-native';
 import {ArrowLeft,MessageCircle,UserRound} from 'lucide-react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import type {RootStackParamList} from '../types/navigation';
-import {auth,getOrCreateConversation,listenToUserProfile,type EliseoUser} from '../services/firebase';
+import {auth,peekPerson,getOrCreateConversation,listenToUserProfile,type EliseoUser} from '../services/firebase';
 import {Action,Empty,Header,IconButton,ui,usePlums} from '../components/Plums';
 import {SocialProfile} from '../components/SocialProfile';
 import {t,useI18nVersion} from '../i18n';
@@ -11,8 +12,10 @@ import {t,useI18nVersion} from '../i18n';
 export function PublicProfileScreen({route,navigation}:NativeStackScreenProps<RootStackParamList,'PublicProfile'>){
   useI18nVersion();
   const p=usePlums(),uid=route.params.uid;
-  const [user,setUser]=useState<EliseoUser|null>(),[busy,setBusy]=useState(false);
-  useEffect(()=>{setUser(undefined);return listenToUserProfile(uid,setUser);},[uid]);
+  const [user,setUser]=useState<EliseoUser|null|undefined>(()=>peekPerson(uid)),[busy,setBusy]=useState(false);
+  const warm=useWarmSubscription();
+  useEffect(()=>{setUser(peekPerson(uid));},[uid]);
+  useEffect(()=>{if(warm)return listenToUserProfile(uid,setUser);},[uid,warm]);
   async function send(){
     const me=auth.currentUser?.uid;
     if(!user||!me||busy||me===uid)return;

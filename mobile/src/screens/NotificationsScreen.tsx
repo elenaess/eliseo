@@ -1,3 +1,4 @@
+import {useLiveScreen} from '../components/useStill';
 import {Group,Row} from '../components/AccountRows';
 import {Header,IconButton} from '../components/Plums';
 import {t,useI18nVersion} from '../i18n';
@@ -7,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 
-import {ActivityIndicator, ScrollView, StyleSheet, Switch, View} from 'react-native';
+import {ActivityIndicator, FlatList, StyleSheet, Switch, View} from 'react-native';
 import {Text} from '../components/Typography';
 
 import type {
@@ -132,6 +133,7 @@ export function NotificationsScreen({
   const [loading, setLoading] =
     useState(true);
 
+  const live=useLiveScreen();
   const [saving, setSaving] =
     useState(false);
 
@@ -153,6 +155,7 @@ export function NotificationsScreen({
   }, [uid]);
 
   useEffect(() => {
+    if(!live)return;
     if (
       !uid ||
       !preferences.notifications.enabled
@@ -173,7 +176,7 @@ export function NotificationsScreen({
     );
   }, [
     uid,
-    preferences.notifications.enabled,
+    preferences.notifications.enabled,live,
   ]);
 
   const visibleItems =
@@ -362,7 +365,7 @@ export function NotificationsScreen({
   return (
     <View style={{flex:1}}>
       <Header title={t('plums.notifications')} leading={<IconButton icon={ArrowLeft} label={t('common.back')} onPress={navigation.goBack}/>} actions={notificationsEnabled&&totalUnread>0?<View style={styles.badge}><Text style={styles.badgeText}>{totalUnread>99?"99+":totalUnread}</Text></View>:undefined}/>
-      <ScrollView
+      <FlatList data={notificationsEnabled&&!loading?visibleItems:[]} initialNumToRender={9} maxToRenderPerBatch={5} windowSize={7} keyExtractor={item=>item.id}
       style={[
         styles.root,
         {
@@ -384,7 +387,7 @@ export function NotificationsScreen({
       showsVerticalScrollIndicator={
         false
       }
-    >
+    ListHeaderComponent={<>
       <Group label="Controle">
         <Row icon={notificationsEnabled?Bell:BellOff} title="Notificações" hint="Ativa ou desativa a central de notificações." value={notificationsEnabled} change={changeMaster} disabled={saving}/>
         <Row icon={MessageCircle} title="Mensagens diretas" hint="Mostrar novas mensagens privadas." value={preferences.notifications.dms} change={changeDms} disabled={saving||!notificationsEnabled}/>
@@ -472,12 +475,8 @@ export function NotificationsScreen({
           title="Tudo em dia"
           description="Quando chegar uma nova DM ou mensagem de servidor, ela aparece aqui."
         />
-      ) : (
-        <View
-          style={styles.notificationList}
-        >
-          {visibleItems.map(
-            item => (
+      ) : null}</>}
+      renderItem={({item})=>(
               <NativePressable
                 key={item.id}
                 haptic
@@ -596,11 +595,7 @@ export function NotificationsScreen({
                   )}
                 </View>
               </NativePressable>
-            ),
-          )}
-        </View>
-      )}
-    </ScrollView></View>
+      )}/></View>
   );
 }
 

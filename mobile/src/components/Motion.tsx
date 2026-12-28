@@ -3,14 +3,14 @@ import {Animated, Easing, StyleSheet, View} from 'react-native';
 import Svg, {Defs, RadialGradient, Stop, Circle, Path} from 'react-native-svg';
 import {ui, usePlums} from './Plums';
 import {useIsFocused} from '@react-navigation/native';
-import {useStill} from './useStill';
+import {useStill, useLiveScreen} from './useStill';
 export {useStill};
 export function Orbit({orb = false, size = 28}: {orb?: boolean; size?: number}) {
-  const p = usePlums(),
+  const active = useLiveScreen(),
     v = React.useRef(new Animated.Value(0)).current,
     still = useStill();
   React.useEffect(() => {
-    if (still || !orb) return;
+    if (!active || still || !orb) return;
     const loop = Animated.loop(
       Animated.timing(v, {
         toValue: 1,
@@ -22,7 +22,7 @@ export function Orbit({orb = false, size = 28}: {orb?: boolean; size?: number}) 
     );
     loop.start();
     return () => loop.stop();
-  }, [v, still, orb]);
+  }, [v, still, orb, active]);
   if (!orb) return <Dots />;
   return (
     <Animated.View
@@ -73,7 +73,8 @@ export function Reveal({children}: {children: React.ReactNode}) {
     v.setValue(0);
     const a = Animated.timing(v, {
       toValue: 1,
-      duration: 235,
+      duration: 195,
+      isInteraction: false,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
@@ -97,16 +98,17 @@ export function Reveal({children}: {children: React.ReactNode}) {
 }
 
 function Dots() {
+  const active = useLiveScreen();
   const p = usePlums(),
     still = useStill(),
     [ready, set] = React.useState(false),
     v = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
-    const timer = setTimeout(() => set(true), 280);
+    const timer = setTimeout(() => set(true), 240);
     return () => clearTimeout(timer);
   }, []);
   React.useEffect(() => {
-    if (!ready || still) return;
+    if (!active || !ready || still) return;
     const loop = Animated.loop(
       Animated.timing(v, {
         toValue: 1,
@@ -118,7 +120,7 @@ function Dots() {
     );
     loop.start();
     return () => loop.stop();
-  }, [v, ready, still]);
+  }, [v, ready, still, active]);
   if (!ready) return null;
   return (
     <View

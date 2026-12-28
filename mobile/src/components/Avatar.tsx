@@ -38,7 +38,7 @@ export function Avatar({
           borderRadius:
             size / 2,
         }}
-        resizeMode="cover"
+        resizeMode="cover" resizeMethod="resize" fadeDuration={0}
       />
     );
   }

@@ -1,15 +1,9 @@
+import {Image} from 'react-native';
+import {LogoMark} from './LogoMark';
 import {auth, db} from '../services/firebase';
 import {doc, getDoc, writeBatch} from '@react-native-firebase/firestore';
 import React from 'react';
-import {
-  Modal,
-  Animated,
-  Pressable,
-  View,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-} from 'react-native';
+import {Modal, Animated, Pressable, View, ScrollView, StyleSheet, useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {X, AtSign, UsersRound, Video, BookOpen, Heart, PenTool} from 'lucide-react-native';
 import {Action, ui, usePlums, IconButton} from './Plums';
@@ -27,10 +21,12 @@ export function PlumsSheet({
     still = useStill(),
     safe = useSafeAreaInsets(),
     {height} = useWindowDimensions();
+  const done = React.useRef(close);
+  done.current = close;
   const move = React.useCallback(
     (open: boolean) => {
       const end = () => {
-        if (!open) close();
+        if (!open) done.current();
       };
       if (still) {
         v.setValue(open ? 1 : 0);
@@ -44,11 +40,12 @@ export function PlumsSheet({
         mass: 0.64,
         overshootClamping: true,
         useNativeDriver: true,
+        isInteraction: false,
       }).start(({finished}) => {
         if (finished) end();
       });
     },
-    [v, still, close]
+    [v, still]
   );
   React.useEffect(() => {
     move(true);
@@ -66,9 +63,7 @@ export function PlumsSheet({
             backgroundColor: p.bg,
             borderTopLeftRadius: 32,
             borderTopRightRadius: 32,
-            transform: [
-              {translateY: v.interpolate({inputRange: [0, 1], outputRange: [height * 0.86, 0]})},
-            ],
+            transform: [{translateY: v.interpolate({inputRange: [0, 1], outputRange: [height * 0.86, 0]})}],
           }}
         >
           <View
@@ -85,15 +80,14 @@ export function PlumsSheet({
             <Text style={[ui.title, ui.fill, {color: p.text}]}>{title}</Text>
             <IconButton icon={X} label="Fechar" onPress={() => move(false)} />
           </View>
-          <ScrollView contentContainerStyle={[ui.section, {paddingTop: 4, gap: 18}]}>
-            {children}
-          </ScrollView>
+          <ScrollView contentContainerStyle={[ui.section, {paddingTop: 4, gap: 18}]}>{children}</ScrollView>
         </Animated.View>
       </View>
     </Modal>
   );
 }
-export function PlumsAccount({username, name}: {username: string; name?: string}) {
+export function PlumsAccount({username, name, avatar}: {username: string; name?: string; avatar?: string}) {
+  const [broken, fail] = React.useState<string>();
   const [visible, set] = React.useState(false),
     close = React.useCallback(() => set(false), []),
     p = usePlums();
@@ -104,7 +98,7 @@ export function PlumsAccount({username, name}: {username: string; name?: string}
   const uid = auth.currentUser?.uid;
   React.useEffect(() => {
     let alive = true;
-    pin('');
+    if (ready || (!visible && error)) return;
     loaded(false);
     warn('');
     if (uid)
@@ -121,6 +115,36 @@ export function PlumsAccount({username, name}: {username: string; name?: string}
       alive = false;
     };
   }, [uid, visible]);
+  function photo(size: number) {
+    return (
+      <View
+        style={[
+          ui.center,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: '#6338C4',
+            overflow: 'hidden',
+          },
+        ]}
+      >
+        {avatar && broken !== avatar ? (
+          <Image
+            accessibilityLabel="Foto da Conta Plums"
+            source={{uri: avatar}}
+            resizeMethod="resize"
+            onError={() => fail(avatar)}
+            style={{width: size, height: size}}
+          />
+        ) : (
+          <View accessible accessibilityLabel="Foto padrão da Conta Plums">
+            <LogoMark size={Math.round(size * 0.69)} />
+          </View>
+        )}
+      </View>
+    );
+  }
   async function reserve() {
     if (!uid || busy || handle || auth.currentUser?.uid !== uid) return;
     if (!/^[a-z0-9._]{3,32}$/.test(username)) {
@@ -143,10 +167,17 @@ export function PlumsAccount({username, name}: {username: string; name?: string}
   }
   return (
     <>
-      <Row icon={AtSign} title="Conta Plums" hint={'@' + (handle || username)} tap={() => set(true)} />
+      <Row
+        icon={AtSign}
+        leading={photo(36)}
+        title="Conta Plums"
+        hint={'@' + (handle || username)}
+        tap={() => set(true)}
+      />
       {visible && (
         <PlumsSheet title="Conta Plums" close={close}>
           <View style={{padding: 21, borderRadius: 26, backgroundColor: p.wash, gap: 6}}>
+            <View style={{marginBottom: 8}}>{photo(78)}</View>
             <Text style={[ui.title, {color: p.text}]} selectable>
               @{handle || username}
             </Text>

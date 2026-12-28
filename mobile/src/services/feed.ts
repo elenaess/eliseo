@@ -1,3 +1,5 @@
+import {livePage, type Page} from './pages';
+import {invalidate} from './engagement';
 import {readRecoveredRichPost, type RecoveredRichPost} from '../recovered/v36/richFeed';
 
 import {
@@ -44,115 +46,68 @@ export type EliseoComment = {
    POSTS
    ========================================================= */
 
-export async function createPost(
-  authorId: string,
-  text: string,
-) {
-  const cleanText =
-    text.trim();
+export async function createPost(authorId: string, text: string) {
+  const cleanText = text.trim();
 
   if (!cleanText) {
     return;
   }
 
-  if (
-    cleanText.length > 500
-  ) {
-    throw new Error(
-      'A publicação pode ter no máximo 500 caracteres.',
-    );
+  if (cleanText.length > 500) {
+    throw new Error('A publicação pode ter no máximo 500 caracteres.');
   }
 
-  await addDoc(
-    collection(
-      db,
-      'posts',
-    ),
-    {
-      authorId,
+  await addDoc(collection(db, 'posts'), {
+    authorId,
 
-      text:
-        cleanText,
+    text: cleanText,
 
-      repostOf:
-        null,
+    repostOf: null,
 
-      repostAuthorId:
-        null,
+    repostAuthorId: null,
 
-      createdAt:
-        serverTimestamp(),
-    },
-  );
+    createdAt: serverTimestamp(),
+  });
 }
 
-export function listenToPosts(
-  callback: (
-    posts: EliseoPost[],
-  ) => void,
-) {
-  const postsQuery =
-    query(
-      collection(
-        db,
-        'posts',
-      ),
+export function listenToPosts(callback: (posts: EliseoPost[]) => void) {
+  const postsQuery = query(
+    collection(db, 'posts'),
 
-      orderBy(
-        'createdAt',
-        'desc',
-      ),
-    );
+    orderBy('createdAt', 'desc')
+  );
 
   return onSnapshot(
     postsQuery,
 
-    snapshot => {
-      const posts =
-        snapshot.docs.map(
-          postDoc => {
-            const data =
-              postDoc.data();
+    (snapshot) => {
+      const posts = snapshot.docs.map((postDoc) => {
+        const data = postDoc.data();
 
-            return {
-              richPost: readRecoveredRichPost(data),
-              id:
-                postDoc.id,
+        return {
+          richPost: readRecoveredRichPost(data),
+          id: postDoc.id,
 
-              authorId:
-                data?.authorId ??
-                '',
+          authorId: data?.authorId ?? '',
 
-              text:
-                data?.text ??
-                '',
+          text: data?.text ?? '',
 
-              createdAt:
-                data?.createdAt ??
-                null,
+          createdAt: data?.createdAt ?? null,
 
-              repostOf:
-                data?.repostOf ??
-                null,
+          repostOf: data?.repostOf ?? null,
 
-              repostAuthorId:
-                data?.repostAuthorId ??
-                null,
+          repostAuthorId: data?.repostAuthorId ?? null,
 
-              imageUrl:
-                data?.imageUrl ??
-                data?.mediaUrl ??
-                '',
-            };
-          },
-        );
+          imageUrl: data?.imageUrl ?? data?.mediaUrl ?? '',
+        };
+      });
 
       callback(posts);
     },
-    error => {
+    (error) => {
       console.warn('[Plums Firestore] listenToPosts', 'code' in error ? error.code : error.message);
       callback([]);
-    },
+    }
   );
 }
 
@@ -160,112 +115,69 @@ export function listenToPosts(
    EXCLUIR
    ========================================================= */
 
-export async function deletePost(
-  postId: string,
-  currentUid: string,
-) {
-  const postRef =
-    doc(
-      db,
-      'posts',
-      postId,
-    );
+export async function deletePost(postId: string, currentUid: string) {
+  const postRef = doc(db, 'posts', postId);
 
-  const snapshot =
-    await getDoc(
-      postRef,
-    );
+  const snapshot = await getDoc(postRef);
 
-  if (
-    !snapshot.exists()
-  ) {
+  if (!snapshot.exists()) {
     return;
   }
 
-  if (
-    snapshot.data()
-      ?.authorId !==
-    currentUid
-  ) {
-    throw new Error(
-      'Você não pode excluir essa publicação.',
-    );
+  if (snapshot.data()?.authorId !== currentUid) {
+    throw new Error('Você não pode excluir essa publicação.');
   }
 
-  await deleteDoc(
-    postRef,
-  );
+  await deleteDoc(postRef);
+  const ref = snapshot.data()?.repostOf;
+  if (ref) invalidate(ref);
+  invalidate(postId);
 }
 
 /* =========================================================
    REPOST
    ========================================================= */
 
-export async function repostPost(
-  post: EliseoPost,
-  currentUid: string,
-) {
+export async function repostPost(post: EliseoPost, currentUid: string) {
   // The old repost payload drops event/opportunity metadata. Leave these disabled
   // until the v36 repost and server rule behavior are recovered.
   if (post.richPost) throw new Error('Republicação desse tipo de publicação ainda indisponível.');
   await addDoc(
-    collection(
-      db,
-      'posts',
-    ),
+    collection(db, 'posts'),
 
     {
-      authorId:
-        currentUid,
+      authorId: currentUid,
 
-      text:
-        post.text,
+      text: post.text,
 
       ...(post.imageUrl ? {imageUrl: post.imageUrl} : {}),
 
-      repostOf:
-        post.repostOf ||
-        post.id,
+      repostOf: post.repostOf || post.id,
 
-      repostAuthorId:
-        post.repostAuthorId ||
-        post.authorId,
+      repostAuthorId: post.repostAuthorId || post.authorId,
 
-      createdAt:
-        serverTimestamp(),
-    },
+      createdAt: serverTimestamp(),
+    }
   );
+  if (post.repostOf) invalidate(post.repostOf);
+  invalidate(post.id);
 }
 
-export function listenToRepostCount(
-  originalPostId: string,
-  callback: (
-    count: number,
-  ) => void,
-) {
+export function listenToRepostCount(originalPostId: string, callback: (count: number) => void) {
   return onSnapshot(
     query(
-      collection(
-        db,
-        'posts',
-      ),
+      collection(db, 'posts'),
 
-      where(
-        'repostOf',
-        '==',
-        originalPostId,
-      ),
+      where('repostOf', '==', originalPostId)
     ),
 
-    snapshot => {
-      callback(
-        snapshot.size,
-      );
+    (snapshot) => {
+      callback(snapshot.size);
     },
-    error => {
+    (error) => {
       console.warn('[Plums Firestore] listenToRepostCount', 'code' in error ? error.code : error.message);
       callback(0);
-    },
+    }
   );
 }
 
@@ -273,31 +185,14 @@ export function listenToRepostCount(
    CURTIDAS
    ========================================================= */
 
-export async function togglePostLike(
-  postId: string,
-  uid: string,
-) {
-  const likeRef =
-    doc(
-      db,
-      'posts',
-      postId,
-      'likes',
-      uid,
-    );
+export async function togglePostLike(postId: string, uid: string) {
+  const likeRef = doc(db, 'posts', postId, 'likes', uid);
 
-  const snapshot =
-    await getDoc(
-      likeRef,
-    );
+  const snapshot = await getDoc(likeRef);
 
-  if (
-    snapshot.exists()
-  ) {
-    await deleteDoc(
-      likeRef,
-    );
-
+  if (snapshot.exists()) {
+    await deleteDoc(likeRef);
+    invalidate(postId);
     return;
   }
 
@@ -307,45 +202,29 @@ export async function togglePostLike(
     {
       uid,
 
-      createdAt:
-        serverTimestamp(),
-    },
+      createdAt: serverTimestamp(),
+    }
   );
+  invalidate(postId);
 }
 
 function watchLikes(
   postId: string,
   currentUid: string,
-  callback: (
-    count: number,
-    likedByMe: boolean,
-  ) => void,
+  callback: (count: number, likedByMe: boolean) => void
 ) {
   return onSnapshot(
-    collection(
-      db,
-      'posts',
-      postId,
-      'likes',
-    ),
+    collection(db, 'posts', postId, 'likes'),
 
-    snapshot => {
-      const likedByMe =
-        snapshot.docs.some(
-          likeDoc =>
-            likeDoc.id ===
-            currentUid,
-        );
+    (snapshot) => {
+      const likedByMe = snapshot.docs.some((likeDoc) => likeDoc.id === currentUid);
 
-      callback(
-        snapshot.size,
-        likedByMe,
-      );
+      callback(snapshot.size, likedByMe);
     },
-    error => {
+    (error) => {
       console.warn('[Plums Firestore] listenToPostLikes', 'code' in error ? error.code : error.message);
       callback(0, false);
-    },
+    }
   );
 }
 
@@ -353,168 +232,130 @@ function watchLikes(
    COMENTÁRIOS
    ========================================================= */
 
-export async function createComment(
-  postId: string,
-  authorId: string,
-  text: string,
-) {
-  const cleanText =
-    text.trim();
+export async function createComment(postId: string, authorId: string, text: string) {
+  const cleanText = text.trim();
 
   if (!cleanText) {
     return;
   }
 
   await addDoc(
-    collection(
-      db,
-      'posts',
-      postId,
-      'comments',
-    ),
+    collection(db, 'posts', postId, 'comments'),
 
     {
       authorId,
 
-      text:
-        cleanText,
+      text: cleanText,
 
-      createdAt:
-        serverTimestamp(),
-    },
+      createdAt: serverTimestamp(),
+    }
   );
+  invalidate(postId);
 }
 
-function watchComments(
-  postId: string,
-  callback: (
-    comments:
-      EliseoComment[],
-  ) => void,
-) {
+export function commentPages(postId: string, receive: (page: Page<EliseoComment>) => void) {
+  return livePage<EliseoComment>({
+    source: collection(db, 'posts', postId, 'comments'),
+    size: 40,
+    descending: false,
+    receive,
+    decode: (row) => {
+      const data = row.data();
+      return {
+        id: row.id,
+        authorId: data.authorId ?? '',
+        text: typeof data.text === 'string' ? data.text : '',
+        createdAt: data.createdAt ?? null,
+      };
+    },
+  });
+}
+function watchComments(postId: string, callback: (comments: EliseoComment[]) => void) {
   return onSnapshot(
     query(
-      collection(
-        db,
-        'posts',
-        postId,
-        'comments',
-      ),
+      collection(db, 'posts', postId, 'comments'),
 
-      orderBy(
-        'createdAt',
-        'asc',
-      ),
+      orderBy('createdAt', 'asc')
     ),
 
-    snapshot => {
-      const comments =
-        snapshot.docs.map(
-          commentDoc => {
-            const data =
-              commentDoc.data();
+    (snapshot) => {
+      const comments = snapshot.docs.map((commentDoc) => {
+        const data = commentDoc.data();
 
-            return {
-              id:
-                commentDoc.id,
+        return {
+          id: commentDoc.id,
 
-              authorId:
-                data?.authorId ??
-                '',
+          authorId: data?.authorId ?? '',
 
-              text:
-                data?.text ??
-                '',
+          text: data?.text ?? '',
 
-              createdAt:
-                data?.createdAt ??
-                null,
-            };
-          },
-        );
+          createdAt: data?.createdAt ?? null,
+        };
+      });
 
-      callback(
-        comments,
-      );
+      callback(comments);
     },
-    error => {
+    (error) => {
       console.warn('[Plums Firestore] listenToComments', 'code' in error ? error.code : error.message);
       callback([]);
-    },
+    }
   );
 }
 
-export async function deleteComment(
-  postId: string,
-  commentId: string,
-  currentUid: string,
-) {
-  const commentRef =
-    doc(
-      db,
-      'posts',
-      postId,
-      'comments',
-      commentId,
-    );
+export async function deleteComment(postId: string, commentId: string, currentUid: string) {
+  const commentRef = doc(db, 'posts', postId, 'comments', commentId);
 
-  const snapshot =
-    await getDoc(
-      commentRef,
-    );
+  const snapshot = await getDoc(commentRef);
 
-  if (
-    !snapshot.exists()
-  ) {
+  if (!snapshot.exists()) {
     return;
   }
 
-  if (
-    snapshot.data()
-      ?.authorId !==
-    currentUid
-  ) {
-    throw new Error(
-      'Você não pode excluir esse comentário.',
-    );
+  if (snapshot.data()?.authorId !== currentUid) {
+    throw new Error('Você não pode excluir esse comentário.');
   }
 
-  await deleteDoc(
-    commentRef,
-  );
+  await deleteDoc(commentRef);
+  invalidate(postId);
 }
 
 // Share the same Firestore listener between ranking, cards and open threads.
-function share<T extends unknown[]>(){
-  type Notify=(...values:T)=>void;
-  type Entry={listeners:Set<Notify>;latest?:T;stop:()=>void};
-  const entries=new Map<string,Entry>();
-  return (key:string,subscribe:(notify:Notify)=>()=>void,callback:Notify)=>{
-    let current=entries.get(key);
-    if(!current){
-      const entry:Entry={listeners:new Set(),stop:()=>{}};
-      entry.stop=subscribe((...values)=>{
-        entry.latest=values;
-        entry.listeners.forEach(listener=>listener(...values));
+function share<T extends unknown[]>() {
+  type Notify = (...values: T) => void;
+  type Entry = {listeners: Set<Notify>; latest?: T; stop: () => void};
+  const entries = new Map<string, Entry>();
+  return (key: string, subscribe: (notify: Notify) => () => void, callback: Notify) => {
+    let current = entries.get(key);
+    if (!current) {
+      const entry: Entry = {listeners: new Set(), stop: () => {}};
+      entry.stop = subscribe((...values) => {
+        entry.latest = values;
+        entry.listeners.forEach((listener) => listener(...values));
       });
-      entries.set(key,entry);
-      current=entry;
+      entries.set(key, entry);
+      current = entry;
     }
-    const active=current;
-    const listener:Notify=(...values)=>callback(...values);
+    const active = current;
+    const listener: Notify = (...values) => callback(...values);
     active.listeners.add(listener);
-    if(active.latest)listener(...active.latest);
-    return ()=>{
-      if(active.listeners.delete(listener)&&!active.listeners.size){
-        entries.delete(key);active.stop();
+    if (active.latest) listener(...active.latest);
+    return () => {
+      if (active.listeners.delete(listener) && !active.listeners.size) {
+        entries.delete(key);
+        active.stop();
       }
     };
-  }
+  };
 }
-const likes=share<[number,boolean]>(),comments=share<[EliseoComment[]]>();
-export function listenToPostLikes(postId:string,uid:string,callback:(n:number,mine:boolean)=>void){
-  return likes(JSON.stringify([uid,postId]),notify=>watchLikes(postId,uid,notify),callback);
+const likes = share<[number, boolean]>(),
+  comments = share<[EliseoComment[]]>();
+export function listenToPostLikes(
+  postId: string,
+  uid: string,
+  callback: (n: number, mine: boolean) => void
+) {
+  return likes(JSON.stringify([uid, postId]), (notify) => watchLikes(postId, uid, notify), callback);
 }
-export function listenToComments(postId:string,callback:(items:EliseoComment[])=>void){
-  return comments(postId,notify=>watchComments(postId,notify),callback);
+export function listenToComments(postId: string, callback: (items: EliseoComment[]) => void) {
+  return comments(postId, (notify) => watchComments(postId, notify), callback);
 }

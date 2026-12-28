@@ -4,3 +4,6 @@ extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autoli
 rootProject.name = 'com.eliseo.app'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')
+
+// Keep the instrumentation project out of ordinary app builds.
+if (providers.gradleProperty("plumsMeasure").orNull == "true") include(":benchmark")

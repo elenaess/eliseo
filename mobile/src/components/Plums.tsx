@@ -15,7 +15,7 @@ export function MenuButton(){
 }
 export function Touch(props:React.ComponentProps<typeof Pressable>){
  const v=React.useRef(new Animated.Value(1)).current;
- const scale=(toValue:number)=>Animated.spring(v,{toValue,damping:27,stiffness:950,mass:.34,useNativeDriver:true}).start();
+ const scale=(toValue:number)=>Animated.spring(v,{toValue,damping:27,stiffness:950,mass:.34,useNativeDriver:true,isInteraction:false}).start();
  return <Animated.View style={{transform:[{scale:v}]}}><Pressable {...props} onPressIn={()=>scale(.94)} onPressOut={()=>scale(1)}/></Animated.View>
 }
 export function usePlums() {
@@ -88,7 +88,7 @@ export function Sections({items,index,onChange}:{items:string[];index:number;onC
   const p=usePlums();
   const still=useStill();
   const [width,measure]=React.useState(0),x=React.useRef(new Animated.Value(index)).current;
-  React.useEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:185,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
+  React.useLayoutEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:185,isInteraction:false,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
   const slot=Math.max(width-8,0)/items.length;
   return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',marginHorizontal:16,marginVertical:7,padding:4,borderRadius:26,backgroundColor:p.panel}}>
     {items.map((label,i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:index===i}}

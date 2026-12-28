@@ -9,12 +9,15 @@ import {db, auth} from '../services/firebase';
 import {Text, ProfileText} from './Typography';
 import {usePlums} from './Plums';
 
+import {forgetOnLogout,pool} from '../services/flow';
+const schedule=pool(4);
 const cache = new Map<string, {until: number; value: Promise<string | undefined>}>();
+forgetOnLogout(()=>cache.clear());
 function lookup(handle: string) {
   const key = auth.currentUser?.uid + '/' + handle;
   const item = cache.get(key);
   if (item && item.until > Date.now()) return item.value;
-  const value = getDocs(query(collection(db, 'users'), where('username', '==', handle), limit(2)))
+  const value = schedule(()=>getDocs(query(collection(db, 'users'), where('username', '==', handle), limit(2))))
     .then((s) =>
       s.docs.length === 1 && s.docs[0].data()?.username === handle ? s.docs[0].id : undefined
     )

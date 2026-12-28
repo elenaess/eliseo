@@ -1,3 +1,4 @@
+import {useLiveScreen,useWarmSubscription} from '../components/useStill';
 import {buildFileViewerParams,isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import {Action,IconButton,ui,usePlums} from '../components/Plums';
 import {KeyboardSheet as Modal} from '../components/KeyboardSheet';
@@ -25,9 +26,7 @@ import {
 
 import LinearGradient from 'react-native-linear-gradient';
 
-import Animated, {
-  FadeInDown,
-} from 'react-native-reanimated';
+
 
 import {
   useSafeAreaInsets,
@@ -113,7 +112,7 @@ function getAccent(
   ];
 }
 
-function ChannelRow({
+const ChannelRow=React.memo(function ChannelRow({
   serverId,
   channel,
   navigation,
@@ -136,8 +135,9 @@ function ChannelRow({
       EliseoCallPresence | null
     >(null);
 
+  const live=useLiveScreen();
   useEffect(() => {
-    if(channel.type!=='voice')return;
+    if(!live||channel.type!=='voice')return;
     return listenToChannelCallPresence(
       serverId,
       channel.id,
@@ -145,7 +145,7 @@ function ChannelRow({
     );
   }, [
     serverId,
-    channel.id,channel.type,
+    channel.id,channel.type,live,
   ]);
 
   const KindIcon=channel.type==='voice'?Phone:Hash;
@@ -191,12 +191,7 @@ function ChannelRow({
   }
 
   return (
-    <Animated.View
-      entering={FadeInDown
-        .duration(225)
-        .delay(
-          Math.min(index,3) * 7,
-        )}
+    <View
       style={
         styles.channelRow
       }
@@ -312,9 +307,9 @@ function ChannelRow({
         </View>
       </NativePressable>
 
-    </Animated.View>
+    </View>
   );
-}
+});
 
 export function ServerScreen({
   navigation,
@@ -376,7 +371,9 @@ export function ServerScreen({
   ] =
     useState('');
 
+  const warm=useWarmSubscription();
   useEffect(() => {
+    if(!warm)return;
     const unsubscribe =
       listenToServer(
         serverId,
@@ -394,10 +391,11 @@ export function ServerScreen({
 
     return unsubscribe;
   }, [
-    serverId,
+    serverId,warm,
   ]);
 
   useEffect(() => {
+    if(!warm)return;
     const unsubscribe =
       listenToServerChannels(
         serverId,
@@ -411,7 +409,7 @@ export function ServerScreen({
 
     return unsubscribe;
   }, [
-    serverId,
+    serverId,warm,
   ]);
 
   const currentUid =
@@ -708,7 +706,7 @@ export function ServerScreen({
         )}
       </View>
 
-      <FlatList
+      <FlatList initialNumToRender={10} maxToRenderPerBatch={6} windowSize={7}
         data={
           channels
         }

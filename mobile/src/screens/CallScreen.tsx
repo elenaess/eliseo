@@ -1,4 +1,5 @@
-﻿import React, {
+import {useLiveScreen} from '../components/useStill';
+import React, {
   useCallback,
   useEffect,
   useMemo,
@@ -654,6 +655,18 @@ function Control({
    CALL SCREEN
    ========================================================= */
 
+function CallClock({since}:{since:number}){
+  const [now,tick]=useState(Date.now);
+  const live=useLiveScreen();
+  useEffect(()=>{
+    if(!live)return;
+    tick(Date.now());
+    const timer=setInterval(()=>tick(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[live]);
+  return <Text style={styles.subtitle}>{formatDuration((now-since)/1000)}</Text>;
+}
+
 export function CallScreen({
   navigation,
   route,
@@ -885,14 +898,6 @@ export function CallScreen({
     );
 
   const [
-    nowMs,
-    setNowMs,
-  ] =
-    useState(
-      Date.now(),
-    );
-
-  const [
     connecting,
     setConnecting,
   ] =
@@ -994,28 +999,6 @@ export function CallScreen({
   }, [
     participants,
   ]);
-
-  /* =======================================================
-     CLOCK
-     ======================================================= */
-
-  useEffect(() => {
-    const timer =
-      setInterval(
-        () => {
-          setNowMs(
-            Date.now(),
-          );
-        },
-        1000,
-      );
-
-    return () => {
-      clearInterval(
-        timer,
-      );
-    };
-  }, []);
 
   /* =======================================================
      CLOSE PEER
@@ -2939,7 +2922,9 @@ export function CallScreen({
      VOICE DETECTION
      ======================================================= */
 
+  const showLevels=useLiveScreen();
   useEffect(() => {
+    if(!showLevels)return;
     let busy =
       false;
 
@@ -3140,7 +3125,7 @@ export function CallScreen({
       );
     };
   }, [
-    currentUid,
+    currentUid,showLevels,
   ]);
 
 
@@ -3912,15 +3897,6 @@ export function CallScreen({
       ],
     );
 
-  const duration =
-    formatDuration(
-      (
-        nowMs -
-        createdAtMs
-      ) /
-        1000,
-    );
-
   /* =======================================================
      UI
      ======================================================= */
@@ -3988,7 +3964,7 @@ export function CallScreen({
               ? 'participante'
               : 'participantes'}
             {' · '}
-            {duration}
+            <CallClock since={createdAtMs}/>
           </Text>
 
           <Text

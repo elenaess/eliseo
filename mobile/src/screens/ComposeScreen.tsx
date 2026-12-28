@@ -1,3 +1,4 @@
+import {useLiveScreen} from '../components/useStill';
 import React, {useEffect, useRef, useState} from 'react';
 import {Alert, Keyboard, Pressable, ScrollView, View} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
@@ -95,10 +96,9 @@ export function ComposeScreen({navigation}: BottomTabScreenProps<MainTabParamLis
     setPreview(false);
     setError('');
   }
-  useEffect(() => {
-    clear();
-    if (uid) return listenToUserProfile(uid, setUser);
-  }, [uid]);
+  const live=useLiveScreen(), previewText=React.useDeferredValue(text);
+  useEffect(()=>{clear()},[uid]);
+  useEffect(()=>{if(live&&uid)return listenToUserProfile(uid,setUser)},[uid,live]);
   async function choose() {
     try {
       const image = await pickSingleImage();
@@ -264,7 +264,7 @@ export function ComposeScreen({navigation}: BottomTabScreenProps<MainTabParamLis
                   </View>
                 </View>
               )}
-              <Embeds text={text} />
+              <Embeds text={previewText} active={live} />
               <View
                 style={[
                   ui.row,

@@ -1,5 +1,6 @@
 import React from 'react';
-import {Animated, Keyboard, Pressable, View} from 'react-native';
+import {Animated, Easing, Keyboard, Pressable, View} from 'react-native';
+import {useForeground} from './useStill';
 import {Orbit, useStill} from './Motion';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -21,6 +22,45 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
   useI18nVersion();
   const p = usePlums(),
     insets = useSafeAreaInsets();
+  const foreground = useForeground();
+  const warmed = React.useRef(new Set<string>());
+  React.useEffect(() => {
+    const {requestIdleCallback, cancelIdleCallback} = globalThis as typeof globalThis & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (
+      !foreground ||
+      typeof requestIdleCallback !== 'function' ||
+      typeof cancelIdleCallback !== 'function'
+    )
+      return;
+    const next = ['Messages', 'Communities', 'Nano', 'Profile'].find((name) => {
+      const r = state.routes.find((route) => route.name === name);
+      return (
+        r && !warmed.current.has(name) && !state.history.some((h) => h.type === 'route' && h.key === r.key)
+      );
+    });
+    if (!next) return;
+    let job: number | undefined;
+    const timer = setTimeout(() => {
+      job = requestIdleCallback(() => {
+        warmed.current.add(next);
+        const route = state.routes.find((r) => r.name === next);
+        if (!route || navigation.getState().index !== state.index) return;
+        if (
+          route.key !== state.routes[state.index].key &&
+          !state.history.some((h) => h.type === 'route' && h.key === route.key)
+        ) {
+          navigation.preload(next);
+        }
+      });
+    }, 550);
+    return () => {
+      clearTimeout(timer);
+      if (job !== undefined) cancelIdleCallback(job);
+    };
+  }, [navigation, state, foreground]);
   const [typing, setTyping] = React.useState(Keyboard.isVisible());
   React.useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
@@ -44,7 +84,8 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
       else
         Animated.timing(x, {
           toValue: target,
-          duration: 185,
+          duration: 195,
+          easing: Easing.bezier(0.22, 0.64, 0.25, 1),
           useNativeDriver: true,
           isInteraction: false,
         }).start();
@@ -107,16 +148,7 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
               accessibilityRole="tab"
               accessibilityState={{selected: active}}
               accessibilityLabel={label}
-              onPressIn={() => {
-                if (!active) slide(i > 3 ? i - 1 : i);
-              }}
-              onPressOut={() => {
-                if (!active)
-                  requestAnimationFrame(() => {
-                    const current = navigation.getState().index;
-                    slide(current > 3 ? current - 1 : current);
-                  });
-              }}
+              android_ripple={{color: p.wash, borderless: false, radius: 21}}
               onPress={() => {
                 const e = navigation.emit({
                   type: 'tabPress',

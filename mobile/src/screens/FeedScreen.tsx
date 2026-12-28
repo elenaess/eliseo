@@ -24,8 +24,7 @@ export function FeedScreen({navigation, route}: Props) {
   const [index, setIndex] = useState(0),
     [search, setSearch] = useState(false),
     [query, setQuery] = useState('');
-  const deferred = React.useDeferredValue(index),
-    filter = React.useDeferredValue(query);
+  const filter = React.useDeferredValue(query);
   const focused = useIsFocused(),
     still = useStill();
   const v = React.useRef(new Animated.Value(0)).current;
@@ -47,7 +46,7 @@ export function FeedScreen({navigation, route}: Props) {
     if (search) mount(true);
     const a = Animated.timing(v, {
       toValue: search ? 1 : 0,
-      duration: still ? 0 : 235,
+      duration: still ? 0 : 195,isInteraction:false,
       useNativeDriver: true,
     });
     a.start(({finished}) => {
@@ -122,7 +121,7 @@ export function FeedScreen({navigation, route}: Props) {
         />
       </View>
       <Timeline
-        mode={deferred === 0 ? 'latest' : deferred === 1 ? 'popular' : 'media'}
+        mode={index === 0 ? 'latest' : index === 1 ? 'popular' : 'media'}
         query={filter}
         reset={reset}
         create={create}

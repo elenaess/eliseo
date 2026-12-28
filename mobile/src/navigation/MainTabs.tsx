@@ -45,7 +45,6 @@ export function MainTabs() {
           }}
         >
           {children}
-
         </Drawer>
       )}
       initialRouteName="Feed"
@@ -58,15 +57,23 @@ export function MainTabs() {
         sceneStyle: {backgroundColor: p.bg, overflow: 'hidden'},
         transitionSpec: {
           animation: 'timing',
-          config: {duration: still ? 0 : 195, easing: Easing.out(Easing.quad)},
+          config: {
+            duration: still ? 0 : 195,
+            easing: Easing.bezier(0.22, 0.64, 0.25, 1),
+            isInteraction: false,
+          },
         },
         sceneStyleInterpolator: ({current}) => ({
           sceneStyle: {
-            transform: [{translateX: current.progress.interpolate({
-              inputRange: [-1, 0, 1],
-              outputRange: [-width, 0, width],
-              extrapolate: 'clamp',
-            })}],
+            transform: [
+              {
+                translateX: current.progress.interpolate({
+                  inputRange: [-1, 0, 1],
+                  outputRange: [-width, 0, width],
+                  extrapolate: 'clamp',
+                }),
+              },
+            ],
           },
         }),
       })}
@@ -77,18 +84,12 @@ export function MainTabs() {
         getComponent={() => require('../screens/CommunitiesScreen').CommunitiesScreen}
       />
       <Tab.Screen name="Nano" getComponent={() => require('../screens/NanoScreen').NanoScreen} />
-      <Tab.Screen
-        name="Compose"
-        getComponent={() => require('../screens/ComposeScreen').ComposeScreen}
-      />
+      <Tab.Screen name="Compose" getComponent={() => require('../screens/ComposeScreen').ComposeScreen} />
       <Tab.Screen
         name="Messages"
         getComponent={() => require('../screens/MessagesScreen').MessagesScreen}
       />
-      <Tab.Screen
-        name="Profile"
-        getComponent={() => require('../screens/ProfileScreen').ProfileScreen}
-      />
+      <Tab.Screen name="Profile" getComponent={() => require('../screens/ProfileScreen').ProfileScreen} />
     </Tab.Navigator>
   );
 }

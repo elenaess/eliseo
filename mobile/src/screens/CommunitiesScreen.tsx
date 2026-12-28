@@ -1,3 +1,4 @@
+import {useWarmSubscription} from '../components/useStill';
 import {Orbit} from "../components/Motion";
 import {ChevronRight,Plus,UsersRound,LogIn,X} from 'lucide-react-native';
 import {Header,SearchBox,Empty,Action,IconButton,ui,usePlums} from '../components/Plums';
@@ -102,7 +103,9 @@ export function CommunitiesScreen({
   ] =
     useState('');
 
+  const warm=useWarmSubscription();
   useEffect(() => {
+    if(!warm)return;
     const user =
       auth.currentUser;
 
@@ -126,7 +129,7 @@ export function CommunitiesScreen({
       );
 
     return unsubscribe;
-  }, []);
+  }, [warm]);
 
   function openCreate() {
     setServerName('');
@@ -231,14 +234,15 @@ export function CommunitiesScreen({
 
   useI18nVersion();
   const p=usePlums(),[query,setQuery]=useState('');
-  const data=servers.filter(s=>s.name.toLowerCase().includes(query.toLowerCase().trim()));
+  const term=React.useDeferredValue(query.toLowerCase().trim());
+  const data=React.useMemo(()=>!term?servers:servers.filter(s=>s.name.toLowerCase().includes(term)),[servers,term]);
   return <View style={[ui.fill,{backgroundColor:p.bg}]}>
     <Header title={t('navigation.communities')} actions={<IconButton icon={Plus} label={t('navigation.communities')} active onPress={()=>Alert.alert(t('navigation.communities'),undefined,[
         {text:t('servers.createServer'),onPress:openCreate},{text:t('servers.joinServer'),onPress:openJoin},{text:t('common.cancel'),style:'cancel'}])}/>}>
       <SearchBox value={query} onChange={setQuery} placeholder={t('plums.findCommunity')}/>
     </Header>
     {loading?<View style={[ui.fill,ui.center]}><Orbit/></View>:
-      <FlatList data={data} keyExtractor={x=>x.id} keyboardShouldPersistTaps="handled"
+      <FlatList initialNumToRender={9} maxToRenderPerBatch={5} windowSize={7} data={data} keyExtractor={x=>x.id} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{gap:10,paddingHorizontal:15,paddingTop:5,paddingBottom:24}}
         renderItem={({item:s})=><Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Server',{serverId:s.id})}
           style={({pressed})=>[ui.card,ui.row,{backgroundColor:pressed?p.wash:p.panel,borderColor:"transparent",padding:16,gap:14}]}>

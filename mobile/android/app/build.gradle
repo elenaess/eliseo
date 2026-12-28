@@ -89,9 +89,8 @@ android {
         applicationId "com.eliseo.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Rebuild the same Android release after the cancelled build.
-        versionCode 45
-        versionName "0.2.0-alpha-plums.45"
+        versionCode 46
+        versionName "0.2.0-alpha-plums.46"
     }
     signingConfigs {
         debug {
@@ -125,10 +124,22 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+        if (project.findProperty("plumsMeasure") == "true") {
+            benchmark {
+                initWith release
+                signingConfig signingConfigs.debug
+                matchingFallbacks = ["release"]
+                debuggable false
+            }
+        }
     }
 }
 
 dependencies {
+    if (project.findProperty("plumsMeasure") == "true") {
+        benchmarkImplementation("androidx.metrics:metrics-performance:1.0.0")
+        benchmarkImplementation("androidx.startup:startup-runtime:1.2.0")
+    }
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
     // Exact versions recovered from APK 36 dependency properties.
