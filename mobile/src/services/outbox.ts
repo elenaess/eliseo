@@ -1,5 +1,5 @@
 import {auth} from './firebase';
-import {commitMessage, type Destination} from './media';
+import {commitMessage, type Destination, type MessageReply} from './media';
 import {notifyServerMessage, notifyDmMessage} from './push';
 import {forgetOnLogout, Lru, sessionGeneration} from './flow';
 import type {UploadedFile} from './storage';
@@ -12,6 +12,7 @@ export type Outgoing = {
   id: string;
   text: string;
   media?: UploadedFile;
+  reply?: MessageReply;
 };
 const failed = new Map<string, Outgoing>();
 const committed = new Lru<boolean>(256);
@@ -54,7 +55,7 @@ export function dispatchMessage(message: Outgoing) {
   const token = sessionGeneration();
   sending.add(id);
   if (failed.delete(id)) changed();
-  void commitMessage(dst, uid, id, text, media)
+  void commitMessage(dst, uid, id, text, media, message.reply)
     .then(
       () => {
         if (token !== sessionGeneration() || auth.currentUser?.uid !== uid) return;

@@ -1,5 +1,5 @@
 import {Drawer} from '../components/Drawer';
-import {Easing, useWindowDimensions} from 'react-native';
+import {Easing} from 'react-native';
 import {useStill} from '../components/Motion';
 import React from 'react';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
@@ -10,8 +10,7 @@ import {usePlums} from '../components/Plums';
 const Tab = createBottomTabNavigator<MainTabParamList>();
 export function MainTabs() {
   const p = usePlums(),
-    still = useStill(),
-    {width} = useWindowDimensions();
+    still = useStill();
   React.useEffect(() => {
     const modules = [
       () => require('../screens/CommunitiesScreen'),
@@ -55,27 +54,8 @@ export function MainTabs() {
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: {backgroundColor: p.bg, overflow: 'hidden'},
-        transitionSpec: {
-          animation: 'timing',
-          config: {
-            duration: still ? 0 : 195,
-            easing: Easing.bezier(0.22, 0.64, 0.25, 1),
-            isInteraction: false,
-          },
-        },
-        sceneStyleInterpolator: ({current}) => ({
-          sceneStyle: {
-            transform: [
-              {
-                translateX: current.progress.interpolate({
-                  inputRange: [-1, 0, 1],
-                  outputRange: [-width, 0, width],
-                  extrapolate: 'clamp',
-                }),
-              },
-            ],
-          },
-        }),
+        animation: still ? 'none' : 'shift',
+        transitionSpec: {animation: 'timing', config: {duration: still ? 0 : 110, easing: Easing.out(Easing.cubic), isInteraction: false}},
       })}
     >
       <Tab.Screen name="Feed" getComponent={() => require('../screens/FeedScreen').FeedScreen} />

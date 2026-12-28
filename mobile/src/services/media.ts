@@ -25,7 +25,10 @@ import type {EliseoUploadFile, UploadedFile} from './storage';
 
 export type EliseoMediaType = 'image';
 
+export type MessageReply = {id: string; senderId: string; text: string};
+
 export type EliseoMediaMessage = {
+  reply?: MessageReply;
   pending?: boolean;
   id: string;
   senderId: string;
@@ -171,6 +174,7 @@ export function chatPages(
         mediaUrl: typeof data.mediaUrl === 'string' ? data.mediaUrl : '',
         mediaKey: data.mediaKey,
         mediaType: data.mediaType,
+        reply: typeof data.reply?.id === 'string' && typeof data.reply?.senderId === 'string' && typeof data.reply?.text === 'string' ? {id: data.reply.id, senderId: data.reply.senderId, text: data.reply.text.slice(0, 240)} : undefined,
       };
     },
     receive: (page) => {
@@ -190,7 +194,8 @@ export async function commitMessage(
   senderId: string,
   id: string,
   text: string,
-  media?: UploadedFile
+  media?: UploadedFile,
+  reply?: MessageReply
 ) {
   if (auth.currentUser?.uid !== senderId) throw Error('Sessão encerrada.');
   const target = doc(thread(dst), id);
@@ -199,6 +204,7 @@ export async function commitMessage(
     senderId,
     text,
     createdAt: serverTimestamp(),
+    ...(reply ? {reply} : {}),
     ...(media ? {mediaUrl: media.url, mediaType: 'image', mediaKey: media.key} : {}),
   };
   if (!dst.channelId) {

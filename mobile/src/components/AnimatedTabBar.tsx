@@ -84,7 +84,7 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
       else
         Animated.timing(x, {
           toValue: target,
-          duration: 195,
+          duration: 110,
           easing: Easing.bezier(0.22, 0.64, 0.25, 1),
           useNativeDriver: true,
           isInteraction: false,

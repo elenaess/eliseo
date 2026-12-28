@@ -6,6 +6,10 @@ import {dispatchMessage, discard, outboxVersion, subscribeOutbox, failedMessages
 import {LinkedText} from '../components/LinkedText';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import {Alert} from 'react-native';
+import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import type {SwipeableMethods} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import {Reply} from 'lucide-react-native';
+import type {MessageReply} from '../services/media';
 import {Aurora, IconButton, ui, usePlums} from '../components/Plums';
 import {t, useI18nVersion} from '../i18n';
 import React, {useEffect, useMemo, useState} from 'react';
@@ -126,6 +130,11 @@ function Conversation({navigation, route}: Props) {
   const [callPresence, setCallPresence] = useState<EliseoCallPresence | null>(null);
 
   const [pixOpen, setPixOpen] = useState(false);
+  const [reply, setReply] = useState<MessageReply>();
+  const selectReply = React.useCallback((item: EliseoMediaMessage) => {
+    setReply({id: item.id, senderId: item.senderId, text: (item.text || "Foto").slice(0, 240)});
+  }, []);
+  const clearReply = React.useCallback(() => setReply(undefined), []);
 
   const serverId = route.params.serverId;
 
@@ -397,6 +406,7 @@ function Conversation({navigation, route}: Props) {
         renderItem={({item, index}) => (
           <Bubble
             item={item}
+            onReply={selectReply}
             previous={reversed[index + 1]}
             currentUid={currentUid}
             name={name}
@@ -415,6 +425,8 @@ function Conversation({navigation, route}: Props) {
         </Pressable>
       )}
       <Composer
+        reply={reply}
+        clearReply={clearReply}
         route={route}
         pixContext={pixContext}
         pixOpen={pixOpen}
@@ -441,6 +453,7 @@ type Palette = ReturnType<typeof usePlums>;
 type Styles = ReturnType<typeof makeStyles>;
 const Bubble = React.memo(function Bubble({
   item,
+  onReply,
   previous,
   currentUid,
   author,
@@ -450,6 +463,7 @@ const Bubble = React.memo(function Bubble({
   p,
 }: {
   item: EliseoMediaMessage;
+  onReply: (item: EliseoMediaMessage) => void;
   previous?: EliseoMediaMessage;
   currentUid: string;
   author?: EliseoUser;
@@ -458,6 +472,7 @@ const Bubble = React.memo(function Bubble({
   styles: Styles;
   p: Palette;
 }) {
+  const swipe = useRef<SwipeableMethods>(null);
   const elapsed = item.createdAt?.toMillis?.() - previous?.createdAt?.toMillis?.();
   const date = item.createdAt?.toDate?.() ?? new Date();
   const dayStart =
@@ -485,6 +500,9 @@ const Bubble = React.memo(function Bubble({
           </Text>
         </View>
       )}
+      <Swipeable ref={swipe} enabled={!item.pending} friction={1.5} leftThreshold={40} overshootLeft={false}
+        renderLeftActions={() => <View style={{width: 64, justifyContent: "center", alignItems: "center"}}><Reply size={22} color={p.accent}/></View>}
+        onSwipeableOpen={() => {swipe.current?.close(); onReply(item);}}>
       <View style={[styles.messageRow, mine && styles.messageRowMine, grouped && {marginTop: -5}]}>
         {!mine && grouped && <View style={{width: 32}} />}
         {!mine && !grouped && (
@@ -497,6 +515,12 @@ const Bubble = React.memo(function Bubble({
         <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
           {!mine && !grouped && <Text style={styles.author}>{authorName}</Text>}
 
+          {!!item.reply && (
+            <View style={{borderLeftWidth: 3, borderLeftColor: mine ? "#D1E8E4" : p.accent, paddingLeft: 8, marginBottom: 6}}>
+              <Text style={{color: mine ? "#D1E8E4" : p.accent, fontSize: 12}}>Em resposta</Text>
+              <Text numberOfLines={2} style={{color: mine ? "#FFFFFF" : p.textSoft, fontSize: 13}}>{item.reply.text}</Text>
+            </View>
+          )}
           {!!item.text && (
             <LinkedText
               mine={mine}
@@ -534,10 +558,12 @@ const Bubble = React.memo(function Bubble({
           </Text>
         </View>
       </View>
+      </Swipeable>
     </>
   );
 });
 function Composer({
+  reply, clearReply,
   route,
   currentUid,
   p,
@@ -547,6 +573,8 @@ function Composer({
   setPixOpen,
   latest,
 }: {
+  reply?: MessageReply;
+  clearReply: () => void;
   route: Props['route'];
   currentUid: string;
   p: Palette;
@@ -639,7 +667,8 @@ function Composer({
         ? await (isChannel ? uploadCommunityImage : uploadChatImage)(currentUid, selectedImage)
         : undefined;
       if (auth.currentUser?.uid !== currentUid) return;
-      dispatchMessage({uid: currentUid, destination: route.params, id, text: clean, media});
+      dispatchMessage({uid: currentUid, destination: route.params, id, text: clean, media, reply});
+      clearReply();
       setText('');
       setSelectedImage(null);
       latest();
@@ -673,6 +702,12 @@ function Composer({
           },
         ]}
       >
+        {!!reply && (
+          <View style={[ui.row, {backgroundColor: p.panel, borderLeftWidth: 3, borderLeftColor: p.accent, padding: 8, marginBottom: 6, borderRadius: 10}]}>
+            <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
+            <IconButton plain icon={X} label="Cancelar resposta" onPress={clearReply}/>
+          </View>
+        )}
         {!!selectedImage && (
           <View style={styles.pendingMedia}>
             <Image
