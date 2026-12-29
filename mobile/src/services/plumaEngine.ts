@@ -39,7 +39,8 @@ async function ask(
       let url: URL;
       try { url = new URL(runtime.KADO_API_URL); } catch { throw Error('Kado · URL inválida na Cloudflare.'); }
       if (url.protocol !== 'https:') throw Error('Kado · A URL precisa usar HTTPS.');
-      endpoint = url.toString();
+      const path = url.pathname.replace(/\\/+$/, '');
+      endpoint = (path.endsWith('/chat/completions') ? url : new URL(path + '/chat/completions', url.origin)).toString();
       body = {
         model: runtime.KADO_MODEL,
         messages: [{role: 'system', content: system}, ...messages],
