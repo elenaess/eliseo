@@ -1,4 +1,5 @@
 import React from 'react';
+import {usePlums} from './Plums';
 import {
   Image,
   ImageStyle,
@@ -16,6 +17,8 @@ export function LogoMark({
   style,
   tintColor = '#FFFFFF',
 }: Props) {
+  const p = usePlums();
+  const tint = tintColor || (p.light ? '#171614' : '#FFFFFF');
   return (
     <Image
       source={require('../assets/butterfly.png')}
@@ -23,7 +26,7 @@ export function LogoMark({
       style={[
         {
           width: size,
-          height: size, tintColor,
+          height: size, tintColor: tint,
         },
         style,
       ]}
