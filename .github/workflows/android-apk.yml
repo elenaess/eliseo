@@ -34,7 +34,9 @@ jobs:
           java-version: 17
 
       - name: Testar roteador da Pluma
-        run: node --test pluma-cloud/test.mjs
+        run: |
+          node --test pluma-cloud/test.mjs
+          bash -n pluma-cloud/setup.sh pluma-cloud/debian.sh
 
       - name: Instalar dependencias
         working-directory: mobile
