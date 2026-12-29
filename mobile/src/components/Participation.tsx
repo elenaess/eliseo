@@ -21,7 +21,6 @@ import {Text} from './Typography';
 export function Participation({
   post,
   id,
-  active,
 }: {
   post: Extract<RecoveredRichPost, {kind: 'event' | 'poll' | 'quiz'}>;
   id?: string;
@@ -35,7 +34,7 @@ export function Participation({
     [error, warn] = useState(''),
     [loaded, load] = useState(false);
   useEffect(() => {
-    if (!active || !id || !uid) return;
+    if (!id || !uid) return;
     load(false);
     return onSnapshot(
       collection(db, 'posts', id, event ? 'interests' : 'votes'),
@@ -49,9 +48,9 @@ export function Participation({
         warn('Não foi possível carregar a participação.');
       }
     );
-  }, [id, active, uid, event]);
+  }, [id, uid, event]);
   const interested = votes.some((x) => x.id === uid);
-  const disabled = !id || !loaded || busy || !active;
+  const disabled = !id || !loaded || busy;
   async function submit(option = '') {
     if (disabled || !id || !uid) return;
     wait(true);
@@ -67,7 +66,7 @@ export function Participation({
       else await setDoc(ref, intent.data);
     } catch(e) {
       const code=(e as {code?:string})?.code;
-      warn(code?.includes('permission-denied')?'O servidor recusou esta alteração. Confira as permissões da publicação.':'Não foi possível salvar. Tente de novo.');
+      warn(code?.includes('permission-denied')?'O Firestore recusou a participação. As regras de votação/eventos precisam estar publicadas.':'Não foi possível salvar. Tente de novo.');
     } finally {
       wait(false);
     }
