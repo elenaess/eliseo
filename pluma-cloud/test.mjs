@@ -35,6 +35,31 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
   assert.equal((await req({mode:'Mistral'})).status,400);
   assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
 });
+test('Kado is accepted and receives only Cloudflare-side configuration', async () => {
+  const kadoEnv = {
+    ...env,
+    KADO_API_KEY: 'kado-server-key',
+    KADO_API_URL: 'https://api.kado.example/v1/chat/completions',
+    KADO_MODEL: 'kado-main',
+  };
+  const kado = handler(
+    async () => 'uid',
+    async (config, question, past, signal, runtime) => {
+      assert.equal(config.keys.Kado, 'kado-server-key');
+      assert.equal(runtime.KADO_MODEL, 'kado-main');
+      assert.equal(runtime.KADO_API_URL, kadoEnv.KADO_API_URL);
+      return {answer: question, source: 'Kado'};
+    }
+  );
+  const response = await kado(new Request('https://test/chat', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer good', 'Content-Type': 'application/json'},
+    body: JSON.stringify({mode: 'Kado', question: 'oi'}),
+  }), kadoEnv);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {answer: 'oi', source: 'Kado'});
+});
+
 test('Rules preserve other matches and work with a renamed database variable', () => {
   const file = fs.readFileSync('plums.rules', 'utf8');
   const original =
