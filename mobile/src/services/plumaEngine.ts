@@ -135,7 +135,7 @@ export async function consult(
       return {answer: await ask(name, key, messages, signal, runtime), source: name};
     } catch (error) {
       if (signal.aborted) throw error;
-      failures.push(name);
+      failures.push(name + ': ' + (error instanceof Error ? error.message : 'falha desconhecida'));
     }
   }
   if (!order.some((name) => config.keys[name])) throw Error('Nenhum modelo está configurado na Cloudflare.');
