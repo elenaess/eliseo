@@ -4,7 +4,7 @@ import {House,UsersRound,MessageCircle,Settings,Bell,SquarePen,Feather,LogOut} f
 import {signOut} from '@react-native-firebase/auth';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MenuContext,IconButton,ui,usePlums} from './Plums';
-import {LogoMark} from './LogoMark';
+import {Orbit} from './Motion';
 import {Avatar} from './Avatar';
 import {Text} from './Typography';
 import {useStill} from './Motion';
@@ -70,10 +70,10 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
          {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
        </View>
      </Pressable>
-     <View style={{width:48,alignItems:'flex-end',paddingTop:2}}><LogoMark size={40}/></View>
+     <View style={{width:48,alignItems:'flex-end',paddingTop:2}}><Orbit orb size={40}/></View>
    </View>
    <View style={{height:StyleSheet.hairlineWidth,backgroundColor:p.border,marginBottom:12}}/>
-   <ScrollView style={ui.fill} showsVerticalScrollIndicator={false}>
+   <ScrollView style={ui.fill} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} showsVerticalScrollIndicator={false}>
     {rows.map(([key,Icon,label])=>
      <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
       style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
