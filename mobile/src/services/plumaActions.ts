@@ -37,7 +37,9 @@ export async function executePlumaAction(uid:string,action:PlumaAction){
       const users=await searchUsers(handle,uid);
       if(!users.some(user=>user.username.toLowerCase()===handle.toLowerCase()))throw Error('Não encontrei @'+handle+'. Confira o username e tente novamente.');
     }
-    const text=[action.text,...handles.map(handle=>'@'+handle)].join(' ').trim();
+    const lower=action.text.toLowerCase();
+    const missing=handles.filter(handle=>!lower.includes('@'+handle.toLowerCase()));
+    const text=[action.text,...missing.map(handle=>'@'+handle)].join(' ').trim();
     await createPost(uid,text);
     return 'Publicação criada.';
   }
