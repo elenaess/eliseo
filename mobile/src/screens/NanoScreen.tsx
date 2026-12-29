@@ -350,7 +350,7 @@ function PlumaActionCard({action,status,error,onConfirm,onCancel}:{action:PlumaA
   const p=usePlums();
   const [busy,setBusy]=useState(false);
   const title=action.type==='post'?'Publicar post':action.type==='poll'?'Criar enquete':'Criar evento';
-  const details=action.type==='post'?action.text:action.type==='poll'?action.question+' · '+action.options.join(' / '):action.title+' · '+action.startsAt+' · '+action.location;
+  const details=action.type==='post'?action.text:action.type==='poll'?action.question+'\n'+action.options.map((x,i)=>(i+1)+'. '+x).join('\n'):action.title+'\n'+action.description+'\n'+action.startsAt+'\n'+action.location;
   return <View style={{backgroundColor:p.panel,borderColor:p.border,borderWidth:1,borderRadius:18,padding:14,gap:9}}>
     <Text style={{color:p.text,fontWeight:'700'}}>{status==='done'?'✓ '+title+' concluído':status==='cancelled'?title+' cancelado':'Confirma esta ação?'}</Text>
     <Text style={{color:p.text}}>{details}</Text>
