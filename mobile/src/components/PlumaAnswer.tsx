@@ -34,7 +34,7 @@ function inline(text: string, accent: string) {
             code
               ? {fontFamily: 'monospace', color: accent}
               : bold
-              ? {fontFamily: 'GoogleSans'}
+              ? {fontFamily: 'GoogleSans', fontWeight: '700'}
               : strike
               ? {textDecorationLine: 'line-through'}
               : {fontStyle: 'italic'}
