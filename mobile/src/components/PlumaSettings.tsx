@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Pressable, ScrollView, View} from 'react-native';
 import {X} from 'lucide-react-native';
 import {Action, Header, IconButton, ui, usePlums} from './Plums';
-import {Text, TextInput} from './Typography';
+import {Text} from './Typography';
 import {writeConfig, type Config, type Mode} from '../services/pluma';
 
 export function PlumaSettings({
