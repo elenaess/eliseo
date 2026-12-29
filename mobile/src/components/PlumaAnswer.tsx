@@ -34,7 +34,7 @@ function inline(text: string, accent: string) {
             code
               ? {fontFamily: 'monospace', color: accent}
               : bold
-              ? {fontFamily: 'ArimoBold'}
+              ? {fontFamily: 'GoogleSans'}
               : strike
               ? {textDecorationLine: 'line-through'}
               : {fontStyle: 'italic'}
@@ -80,7 +80,7 @@ export const PlumaAnswer = React.memo(function PlumaAnswer({text}: {text: string
                 key={i}
                 selectable
                 style={{
-                  fontFamily: heading ? 'ArimoBold' : 'ArimoRegular',
+                  fontFamily: heading ? 'GoogleSans' : 'GoogleSans',
                   fontSize: heading ? 19 : 16,
                   lineHeight: heading ? 27 : 24,
                   color: quote ? p.textSoft : p.text,
