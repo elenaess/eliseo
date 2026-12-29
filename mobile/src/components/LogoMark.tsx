@@ -14,6 +14,7 @@ type Props = {
 export function LogoMark({
   size = 46,
   style,
+  tintColor = '#FFFFFF',
 }: Props) {
   return (
     <Image
