@@ -48,6 +48,7 @@ test('Kado is accepted and receives only Cloudflare-side configuration', async (
       assert.equal(config.keys.Kado, 'kado-server-key');
       assert.equal(runtime.KADO_MODEL, 'kado-main');
       assert.equal(runtime.KADO_API_URL, kadoEnv.KADO_API_URL);
+      assert.match(runtime.KADO_SAFETY_IDENTIFIER, /^usr_[a-f0-9]{32}$/);
       return {answer: question, source: 'Kado'};
     }
   );
