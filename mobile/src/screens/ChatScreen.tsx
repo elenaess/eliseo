@@ -699,7 +699,7 @@ function Composer({
       >
         {!!reply && (
           <View style={[ui.row, {backgroundColor: p.panel, borderLeftWidth: 3, borderLeftColor: p.accent, padding: 8, marginBottom: 6, borderRadius: 10}]}>
-            <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
+            <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo a {replyLabel}</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
             <IconButton plain icon={X} label="Cancelar resposta" onPress={clearReply}/>
           </View>
         )}
