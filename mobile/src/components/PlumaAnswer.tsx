@@ -8,12 +8,13 @@ function escapeHtml(value:string){
 }
 function MathBlock({tex}:{tex:string}){
   const p=usePlums(),[height,setHeight]=React.useState(76);
-  const html=\`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><style>
-    html,body{margin:0;padding:0;background:transparent;color:${p.text};font-family:Google Sans,Arial,sans-serif;overflow:hidden}
-    #math{padding:7px 2px;text-align:center;font-size:19px;overflow-wrap:anywhere}
-  </style><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\\\(','\\\\)']],displayMath:[['\\\\[','\\\\]'],['$$','$$']],processEscapes:true},startup:{typeset:true,pageReady:()=>MathJax.startup.defaultPageReady().then(()=>{setTimeout(()=>window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight)),30)})}};</script>
-    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head>
-    <body><div id="math">\\\\[\${escapeHtml(tex)}\\\\]</div><script>setTimeout(()=>window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight)),900)</script></body></html>\`.replace('${p.text}',p.text);
+  const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><style>' +
+    'html,body{margin:0;padding:0;background:transparent;color:' + p.text + ';font-family:Google Sans,Arial,sans-serif;overflow:hidden}' +
+    '#math{padding:7px 2px;text-align:center;font-size:19px;overflow-wrap:anywhere}' +
+    '</style><script>window.MathJax={tex:{inlineMath:[["$","$"],["\\\\\\\\(","\\\\\\\\)"]],displayMath:[["\\\\\\\\[","\\\\\\\\]"],["$$","$$"]],processEscapes:true}};</script>' +
+    '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head><body>' +
+    '<div id="math">\\\\[' + escapeHtml(tex) + '\\\\]</div>' +
+    '<script>setTimeout(()=>window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight)),900)</script></body></html>';
   return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled scrollEnabled={false}
     onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(52,Math.min(420,n+4)))}}
     style={{height,backgroundColor:'transparent'}}/>;
@@ -36,7 +37,7 @@ export const PlumaAnswer=React.memo(function PlumaAnswer({text}:{text:string}){
     return <View key={key} style={{gap:5}}>
       {parts.map((part,i)=>{
         if((part.startsWith('\\[')&&part.endsWith('\\]'))||(part.startsWith('$$')&&part.endsWith('$$')))
-          return <MathBlock key={i} tex={part.startsWith('$$')?part.slice(2,-2):part.slice(2,-2)}/>;
+          return <MathBlock key={i} tex={part.slice(2,-2)}/>;
         if(!part.trim())return null;
         return <Text key={i} selectable style={{fontFamily:'GoogleSans',fontSize:16,lineHeight:24,color:p.text}}>
           {inline(part.replace(/^(#{1,6}\s+|> )/,'').replace(/^\s*[-*+]\s+/,'•  '),p.accent)}
