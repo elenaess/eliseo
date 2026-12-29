@@ -1,6 +1,4 @@
 import {Drawer} from '../components/Drawer';
-import {Easing} from 'react-native';
-import {useStill} from '../components/Motion';
 import React from 'react';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {AnimatedTabBar} from '../components/AnimatedTabBar';
@@ -9,8 +7,7 @@ import {usePlums} from '../components/Plums';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 export function MainTabs() {
-  const p = usePlums(),
-    still = useStill();
+  const p = usePlums();
   React.useEffect(() => {
     const modules = [
       () => require('../screens/CommunitiesScreen'),
@@ -54,8 +51,7 @@ export function MainTabs() {
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: {backgroundColor: p.bg, overflow: 'hidden'},
-        animation: still ? 'none' : 'shift',
-        transitionSpec: {animation: 'timing', config: {duration: still ? 0 : 110, easing: Easing.out(Easing.cubic), isInteraction: false}},
+        animation: 'none',
       })}
     >
       <Tab.Screen name="Feed" getComponent={() => require('../screens/FeedScreen').FeedScreen} />
