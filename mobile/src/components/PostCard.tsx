@@ -5,7 +5,7 @@ import {Alert, Image, Keyboard, Pressable, Share, View, StyleSheet, FlatList} fr
 import {Text, TextInput} from './Typography';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Heart, MessageCircle, Repeat2, Send, Share2, Trash2} from 'lucide-react-native';
+import {Heart, MessageCircle, Repeat2, Send, Share2, Trash2, X} from 'lucide-react-native';
 import {t, useI18nVersion, formatDate} from '../i18n';
 import type {RootStackParamList} from '../types/navigation';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
