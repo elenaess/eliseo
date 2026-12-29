@@ -41,7 +41,7 @@ export function handler(authenticate, consult) {
     }
     const {mode, question, past = []} = data || {};
     if (
-      !['Kado', 'Groq', 'Gemini'].includes(mode) ||
+      !['Fast', 'Medium', 'High', 'Kado', 'Groq', 'Gemini'].includes(mode) ||
       !valid(question, 1500) ||
       !Array.isArray(past) ||
       past.length > 2 ||
