@@ -193,7 +193,7 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
     name = person?.socialName || person?.username || t('plums.member');
   return (
     <View style={ui.row}>
-      <Avatar name={name} uri={person?.avatar} size={42} />
+      <Avatar name={name} uri={person?.avatar} size={42} shape="rounded-square" />
       <View style={{flex: 1, gap: 2}}>
         <Text numberOfLines={1} style={{color: p.text, fontWeight: '700', fontSize: 16}}>
           {name}
@@ -214,7 +214,7 @@ export function Photo({uri, onOpen}: {uri: string; onOpen?: () => void}) {
       disabled={!onOpen}
       onPress={onOpen}
       accessibilityLabel={t('common.image')}
-      style={{backgroundColor: p.panel2, borderRadius: 16, overflow: 'hidden'}}
+      style={{backgroundColor: p.panel2, borderRadius: 0, overflow: 'hidden', marginHorizontal: -18}}
     >
       <Image
         source={{uri}}
