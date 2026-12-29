@@ -35,8 +35,7 @@ export function Avatar({
         style={{
           width: size,
           height: size,
-          borderRadius:
-            size / 2,
+          borderRadius: size * 0.27,
         }}
         resizeMode="cover" resizeMethod="resize" fadeDuration={0}
       />
@@ -51,8 +50,7 @@ export function Avatar({
           width: size,
           height: size,
 
-          borderRadius:
-            size / 2,
+          borderRadius: size * 0.27,
 
           backgroundColor:
             accent,
