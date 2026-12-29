@@ -2,7 +2,7 @@ export const providers = ['Kado', 'Groq', 'Gemini'] as const;
 export type Provider = (typeof providers)[number];
 export type Mode = Provider;
 export type Config = {mode: Mode; keys: Partial<Record<Provider, string>>};
-export type RuntimeConfig = {KADO_API_URL?: string; KADO_MODEL?: string};
+export type RuntimeConfig = {KADO_API_URL?: string; KADO_MODEL?: string; KADO_SAFETY_IDENTIFIER?: string};
 
 export const models = {
   Kado: 'Modelo principal · Cloudflare',
@@ -45,6 +45,7 @@ async function ask(
         model: runtime.KADO_MODEL,
         messages: [{role: 'system', content: system}, ...messages],
         max_tokens: 2200,
+        ...(runtime.KADO_SAFETY_IDENTIFIER ? {safety_identifier: runtime.KADO_SAFETY_IDENTIFIER} : {}),
       };
     } else {
       body = gemini
