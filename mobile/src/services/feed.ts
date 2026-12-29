@@ -40,6 +40,7 @@ export type EliseoComment = {
   authorId: string;
   text: string;
   createdAt: any;
+  parentId?: string;
 };
 
 /* =========================================================
@@ -91,7 +92,7 @@ export function listenToPosts(callback: (posts: EliseoPost[]) => void) {
           authorId: data?.authorId ?? '',
 
           text: data?.text ?? '',
-
+          parentId: typeof data?.parentId === 'string' ? data.parentId : undefined,
           createdAt: data?.createdAt ?? null,
 
           repostOf: data?.repostOf ?? null,
@@ -232,7 +233,7 @@ function watchLikes(
    COMENTÁRIOS
    ========================================================= */
 
-export async function createComment(postId: string, authorId: string, text: string) {
+export async function createComment(postId: string, authorId: string, text: string, parentId?: string) {
   const cleanText = text.trim();
 
   if (!cleanText) {
@@ -246,7 +247,7 @@ export async function createComment(postId: string, authorId: string, text: stri
       authorId,
 
       text: cleanText,
-
+      ...(parentId ? {parentId} : {}),
       createdAt: serverTimestamp(),
     }
   );
@@ -265,6 +266,7 @@ export function commentPages(postId: string, receive: (page: Page<EliseoComment>
         id: row.id,
         authorId: data.authorId ?? '',
         text: typeof data.text === 'string' ? data.text : '',
+        parentId: typeof data.parentId === 'string' ? data.parentId : undefined,
         createdAt: data.createdAt ?? null,
       };
     },
