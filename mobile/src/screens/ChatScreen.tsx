@@ -6,9 +6,6 @@ import {dispatchMessage, discard, outboxVersion, subscribeOutbox, failedMessages
 import {LinkedText} from '../components/LinkedText';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import {Alert} from 'react-native';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import type {SwipeableMethods} from 'react-native-gesture-handler/ReanimatedSwipeable';
-import {Reply} from 'lucide-react-native';
 import type {MessageReply} from '../services/media';
 import {Aurora, IconButton, ui, usePlums} from '../components/Plums';
 import {t, useI18nVersion} from '../i18n';
@@ -472,7 +469,6 @@ const Bubble = React.memo(function Bubble({
   styles: Styles;
   p: Palette;
 }) {
-  const swipe = useRef<SwipeableMethods>(null);
   const elapsed = item.createdAt?.toMillis?.() - previous?.createdAt?.toMillis?.();
   const date = item.createdAt?.toDate?.() ?? new Date();
   const dayStart =
@@ -484,25 +480,8 @@ const Bubble = React.memo(function Bubble({
 
   return (
     <>
-      {dayStart && (
-        <View
-          style={{
-            alignSelf: 'center',
-            marginVertical: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 6,
-            borderRadius: 16,
-            backgroundColor: p.panel,
-          }}
-        >
-          <Text style={[ui.hint, {color: p.textSoft}]}>
-            {date.toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}
-          </Text>
-        </View>
-      )}
-      <Swipeable ref={swipe} enabled={!item.pending} friction={1.5} leftThreshold={40} overshootLeft={false}
-        renderLeftActions={() => <View style={{width: 64, justifyContent: "center", alignItems: "center"}}><Reply size={22} color={p.accent}/></View>}
-        onSwipeableOpen={() => {swipe.current?.close(); onReply(item);}}>
+      <Pressable onLongPress={() => onReply(item)} delayLongPress={350} disabled={item.pending}
+        accessibilityRole="button" accessibilityHint="Toque e segure para responder">
       <View style={[styles.messageRow, mine && styles.messageRowMine, grouped && {marginTop: -5}]}>
         {!mine && grouped && <View style={{width: 32}} />}
         {!mine && !grouped && (
@@ -558,7 +537,14 @@ const Bubble = React.memo(function Bubble({
           </Text>
         </View>
       </View>
-      </Swipeable>
+      </Pressable>
+      {dayStart && (
+        <View style={{alignSelf: 'center', marginVertical: 12, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: p.panel}}>
+          <Text style={[ui.hint, {color: p.textSoft}]}>
+            {date.toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}
+          </Text>
+        </View>
+      )}
     </>
   );
 });
