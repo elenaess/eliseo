@@ -23,16 +23,24 @@ export async function sharedPluma(
     }),
     signal,
   });
-  if (!result.ok)
+  if (!result.ok) {
+    let detail = '';
+    if (result.status === 502) {
+      try {
+        const body = await result.json();
+        if (typeof body?.error === 'string') detail = body.error.slice(0, 240);
+      } catch {}
+    }
     throw Error(
       result.status === 429
         ? 'Muitas perguntas. Aguarde um minuto.'
         : result.status === 401
         ? 'Entre novamente na sua conta.'
         : result.status === 503
-        ? 'Modelo indisponível. Selecione outro modelo.'
-        : 'Não foi possível consultar a Pluma. Tente novamente.'
+        ? 'Nenhum provedor está configurado no Worker. Configure os Secrets da Cloudflare.'
+        : detail || 'Não foi possível consultar a Pluma. Tente novamente.'
     );
+  }
   const {answer, source} = await result.json();
   if (typeof answer !== 'string' || !answer.trim() || typeof source !== 'string')
     throw Error('Resposta inválida.');
