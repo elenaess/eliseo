@@ -3,7 +3,7 @@ match /plumaUsers/{uid}/chats/{chat} {
   allow read, delete: if request.auth != null && request.auth.uid == uid;
   allow create, update: if request.auth != null && request.auth.uid == uid
     && request.resource.data.keys().hasOnly(['mode','turns','updatedAt'])
-    && request.resource.data.mode in ['Groq','Gemini','Mistral','Fusão']
+    && request.resource.data.mode in ['Kado','Groq','Gemini','Mistral','Fusão']
     && request.resource.data.turns is list && request.resource.data.turns.size() <= 24
     && request.resource.data.updatedAt == request.time;
 }
