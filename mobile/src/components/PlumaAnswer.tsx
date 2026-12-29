@@ -6,22 +6,6 @@ import {usePlums} from './Plums';
 function escapeHtml(value:string){
   return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-function MathBlock({tex,display=true}:{tex:string;display?:boolean}){
-  const p=usePlums(),[height,setHeight]=React.useState(display?76:38);
-  const delimiter=display?'$$':'\\(';
-  const closing=display?'$$':'\\)';
-  const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><style>'+
-    'html,body{margin:0;padding:0;background:transparent;color:'+p.text+';font-family:Arial,sans-serif;overflow:hidden}'+
-    '#math{padding:7px 2px;text-align:'+(display?'center':'left')+';font-size:19px;overflow-wrap:anywhere}'+
-    '</style>'+
-    '<script>window.MathJax={startup:{typeset:false},tex:{inlineMath:[["\\\\(","\\\\)"]],displayMath:[["$$","$$"],["\\\\[","\\\\]"]],processEscapes:true},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'+
-    '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>'+
-    '<script>window.addEventListener("load",function(){var tries=0;function render(){if(window.MathJax&&window.MathJax.startup&&window.MathJax.startup.promise){window.MathJax.startup.promise.then(function(){return window.MathJax.typesetPromise();}).then(function(){requestAnimationFrame(function(){window.ReactNativeWebView.postMessage(String(Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)));});}).catch(function(){window.ReactNativeWebView.postMessage("MATH_ERROR");});}else if(tries++<80){setTimeout(render,100);}else{window.ReactNativeWebView.postMessage("MATH_TIMEOUT");}}render();});</script>'+
-    '</head><body><div id="math">'+delimiter+escapeHtml(tex)+closing+'</div></body></html>';
-  return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled domStorageEnabled scrollEnabled={false}
-    onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(36,Math.min(520,n+8)));else if(e.nativeEvent.data==='MATH_ERROR'||e.nativeEvent.data==='MATH_TIMEOUT')setHeight(display?76:38)}}
-    style={{height,backgroundColor:'transparent'}}/>;
-}
 function MathParagraph({value,color}:{value:string;color:string}){
   const [height,setHeight]=React.useState(34);
   const pieces=value.split(/(\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
