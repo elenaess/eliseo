@@ -4,8 +4,8 @@ import {Text as SystemText, TextInput as SystemInput, StyleSheet, type TextProps
 function face(style?: Pick<TextStyle,'fontWeight'> | null): TextStyle {
   const weight = style?.fontWeight;
   return {
-    fontFamily: weight === 'bold' || Number(weight) >= 600 ? 'ArimoBold' : 'ArimoRegular',
-    fontWeight: 'normal',
+    fontFamily: 'GoogleSans',
+    fontWeight: weight === 'bold' ? '700' : (weight ?? '400'),
   };
 }
 export const Text = forwardRef<React.ComponentRef<typeof SystemText>,TextProps>(({style,...props},ref) =>
@@ -16,5 +16,5 @@ export const TextInput = forwardRef<TextInput,TextInputProps>(({style,...props},
 
 export function ProfileText({style,...props}:TextProps){
  const weight=StyleSheet.flatten(style)?.fontWeight;
- return <SystemText {...props} style={[style,{fontFamily:weight==='bold'||Number(weight)>=600?'sans-serif-medium':'sans-serif',fontWeight:'normal'}]}/>;
+ return <SystemText {...props} style={[style,{fontFamily:'GoogleSans',fontWeight:weight==='bold'?'700':(weight??'400')}]}/>;
 }
