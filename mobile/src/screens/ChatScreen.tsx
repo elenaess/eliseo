@@ -403,6 +403,7 @@ function Conversation({navigation, route}: Props) {
         renderItem={({item, index}) => (
           <Bubble
             item={item}
+            replyLabel={item.reply ? (item.reply.senderId===currentUid ? 'você' : '@'+(isChannel ? authors[item.reply.senderId]?.username || peekPerson(item.reply.senderId)?.username || route.params.name : otherUser?.username || name)) : ''}
             onReply={selectReply}
             previous={reversed[index + 1]}
             currentUid={currentUid}
@@ -451,6 +452,7 @@ type Palette = ReturnType<typeof usePlums>;
 type Styles = ReturnType<typeof makeStyles>;
 const Bubble = React.memo(function Bubble({
   item,
+  replyLabel,
   onReply,
   previous,
   currentUid,
@@ -461,6 +463,7 @@ const Bubble = React.memo(function Bubble({
   p,
 }: {
   item: EliseoMediaMessage;
+  replyLabel: string;
   onReply: (item: EliseoMediaMessage) => void;
   previous?: EliseoMediaMessage;
   currentUid: string;
@@ -478,7 +481,6 @@ const Bubble = React.memo(function Bubble({
   const mine = item.senderId === currentUid;
 
   const authorName = mine ? 'Você' : author?.socialName || author?.username || name;
-  const replyLabel = item.reply ? (item.reply.senderId === currentUid ? 'você' : '@' + (author?.username || authorName)) : '';
   const swipe = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
     onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 48) onReply(item); },
