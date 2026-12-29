@@ -22,6 +22,28 @@ function MathBlock({tex,display=true}:{tex:string;display?:boolean}){
     onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(36,Math.min(520,n+8)));else if(e.nativeEvent.data==='MATH_ERROR'||e.nativeEvent.data==='MATH_TIMEOUT')setHeight(display?76:38)}}
     style={{height,backgroundColor:'transparent'}}/>;
 }
+function MathParagraph({value,color}:{value:string;color:string}){
+  const [height,setHeight]=React.useState(34);
+  const pieces=value.split(/(\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
+  const content=pieces.map((part)=>{
+    if(part.startsWith('\\[')&&part.endsWith('\\]'))return '<div class="display-math">\\['+escapeHtml(part.slice(2,-2))+'\\]</div>';
+    if(part.startsWith('$$')&&part.endsWith('$$'))return '<div class="display-math">\\['+escapeHtml(part.slice(2,-2))+'\\]</div>';
+    if(part.startsWith('\\(')&&part.endsWith('\\)'))return '\\('+escapeHtml(part.slice(2,-2))+'\\)';
+    if(part.startsWith('$')&&part.endsWith('$'))return '\\('+escapeHtml(part.slice(1,-1))+'\\)';
+    return escapeHtml(part).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>');
+  }).join('');
+  const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+
+    'html,body{margin:0;padding:0;background:transparent;color:'+color+';font-family:Arial,sans-serif}'+
+    '#content{font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}'+
+    '.display-math{display:block;text-align:center;margin:8px 0;white-space:normal}'+
+    '</style><script>window.MathJax={startup:{typeset:false},tex:{inlineMath:[["\\\\(","\\\\)"]],displayMath:[["\\\\[","\\\\]"]],processEscapes:true},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'+
+    '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>'+
+    '<script>window.addEventListener("load",function(){var n=0;function go(){if(window.MathJax&&window.MathJax.startup&&window.MathJax.startup.promise){window.MathJax.startup.promise.then(function(){return window.MathJax.typesetPromise();}).then(function(){requestAnimationFrame(function(){window.ReactNativeWebView.postMessage(String(Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)));});}).catch(function(){window.ReactNativeWebView.postMessage("MATH_ERROR");});}else if(n++<80)setTimeout(go,100);else window.ReactNativeWebView.postMessage("MATH_TIMEOUT");}go();});</script>'+
+    '</head><body><div id="content">'+content+'</div></body></html>';
+  return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled domStorageEnabled scrollEnabled={false}
+    onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(30,Math.min(520,n+6)));else if(e.nativeEvent.data==='MATH_ERROR'||e.nativeEvent.data==='MATH_TIMEOUT')setHeight(60)}}
+    style={{height,backgroundColor:'transparent'}}/>;
+}
 function inline(text:string,accent:string){
   return text.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__|\x60[^\x60\n]+\x60|\*[^*\n]+\*|_[^_\n]+_|~~[^~\n]+~~|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g).map((s,i)=>{
     if(i%2===0)return s;
@@ -34,17 +56,11 @@ function inline(text:string,accent:string){
 export const PlumaAnswer=React.memo(function PlumaAnswer({text}:{text:string}){
   const p=usePlums();
   const renderParagraph=(value:string,key:string)=>{
-    const parts=value.split(/(\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\$[^$\n]+\$)/g);
+    if(/\\\[|\\\(|\$\$|\$[^$\n]+\$/.test(value))return <MathParagraph key={key} value={value.replace(/^(#{1,6}\s+|> )/,'').replace(/^\s*[-*+]\s+/,'•  ')} color={p.text}/>;
     return <View key={key} style={{gap:5}}>
-      {parts.map((part,i)=>{
-        if((part.startsWith('\\[')&&part.endsWith('\\]'))||(part.startsWith('$$')&&part.endsWith('$$'))||(part.startsWith('\\(')&&part.endsWith('\\)')))
-          return <MathBlock key={i} tex={part.slice(2,-2)} display={!part.startsWith('\\(')}/>;
-        if(part.startsWith('$')&&part.endsWith('$'))return <MathBlock key={i} tex={part.slice(1,-1)}/>;
-        if(!part.trim())return null;
-        return <Text key={i} selectable style={{fontSize:16,lineHeight:24,color:p.text}}>
-          {inline(part.replace(/^(#{1,6}\s+|> )/,'').replace(/^\s*[-*+]\s+/,'•  '),p.accent)}
-        </Text>;
-      })}
+      <Text selectable style={{fontSize:16,lineHeight:24,color:p.text}}>
+        {inline(value.replace(/^(#{1,6}\s+|> )/,'').replace(/^\s*[-*+]\s+/,'•  '),p.accent)}
+      </Text>
     </View>;
   };
   return <View style={{gap:8}}>
