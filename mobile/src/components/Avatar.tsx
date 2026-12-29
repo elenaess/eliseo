@@ -12,6 +12,7 @@ type Props = {
   size?: number;
   accent?: string;
   uri?: string;
+  shape?: 'circle' | 'rounded-square';
 };
 
 export function Avatar({
@@ -19,6 +20,7 @@ export function Avatar({
   size = 46,
   accent = colors.purple,
   uri,
+  shape = 'circle',
 }: Props) {
   const initial =
     (typeof name==='string'?name:'')
@@ -35,7 +37,7 @@ export function Avatar({
         style={{
           width: size,
           height: size,
-          borderRadius: size * 0.27,
+          borderRadius: shape === 'rounded-square' ? size * 0.25 : size / 2,
         }}
         resizeMode="cover" resizeMethod="resize" fadeDuration={0}
       />
@@ -50,7 +52,7 @@ export function Avatar({
           width: size,
           height: size,
 
-          borderRadius: size * 0.27,
+          borderRadius: shape === 'rounded-square' ? size * 0.25 : size / 2,
 
           backgroundColor:
             accent,
