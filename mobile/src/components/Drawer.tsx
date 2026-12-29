@@ -63,29 +63,29 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
    pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+12,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
+   <View style={[ui.row,{justifyContent:'space-between',alignItems:'center',paddingHorizontal:2,paddingBottom:14,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:p.border}]}>
+    <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
+     <Avatar size={52} name={name} uri={profile?.avatar}/>
+     <View style={{flex:1,gap:3}}>
+      <Text numberOfLines={1} style={{fontSize:17,fontWeight:'700',color:p.text}}>{name}</Text>
+      {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
+     </View>
+    </Pressable>
+    <LogoMark size={42} tintColor={p.light?'#171614':'#FFFFFF'}/>
+   </View>
    <ScrollView style={ui.fill} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} showsVerticalScrollIndicator={false}>
     {rows.map(([key,Icon,label])=>
      <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
       style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
-      {key==='Nano'?<Orbit orb size={27}/>:Icon?<Icon size={22} color={p.text} strokeWidth={1.8}/>:null}
+      <View style={[ui.center,{width:22,height:22}]}>
+       {key==='Nano'?<Orbit orb size={22}/>:Icon?<Icon size={22} color={p.text} strokeWidth={1.8}/>:null}
+      </View>
       <Text style={{fontSize:16,color:p.text,fontWeight:active===key?'700':'500'}}>{label}</Text>
      </Pressable>)}
      <Pressable accessibilityRole="button" onPress={()=>void logout()} style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed?p.panel3:'transparent'}]}>
-       <LogOut size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text}}>Sair</Text>
+       <View style={[ui.center,{width:22,height:22}]}><LogOut size={22} color={p.text} strokeWidth={1.8}/></View><Text style={{fontSize:16,color:p.text}}>Sair</Text>
      </Pressable>
    </ScrollView>
-   <View style={{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:14,gap:14}}>
-    <View style={[ui.row,{justifyContent:'space-between',alignItems:'center'}]}>
-     <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
-       <Avatar size={52} name={name} uri={profile?.avatar}/>
-       <View style={{flex:1,gap:3}}>
-         <Text numberOfLines={1} style={{fontSize:17,fontWeight:'700',color:p.text}}>{name}</Text>
-         {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
-       </View>
-     </Pressable>
-     <LogoMark size={42}/>
-    </View>
-   </View>
    <View style={[ui.row,{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:12}]}>
     <Pressable accessibilityRole="button" onPress={()=>visit('Settings')} style={[ui.row,ui.fill,{paddingLeft:12,minHeight:48}]}>
      <Settings size={21} color={p.text}/><Text style={{fontSize:16,color:p.text}}>Configurações</Text>
