@@ -1,4 +1,10 @@
 const fail = (status) => new Response(null, {status});
+async function kadoSafetyIdentifier(uid) {
+  const input = new TextEncoder().encode('plums-kado-v1:' + uid);
+  const digest = await crypto.subtle.digest('SHA-256', input);
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return 'usr_' + hex.slice(0, 32);
+}
 const valid = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
 export function handler(authenticate, consult) {
   return async (req, env) => {
@@ -46,7 +52,12 @@ export function handler(authenticate, consult) {
     if (!Object.values(keys).some(Boolean)) return fail(503);
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
-      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {KADO_API_URL: env.KADO_API_URL, KADO_MODEL: env.KADO_MODEL});
+      const safetyIdentifier = await kadoSafetyIdentifier(uid);
+      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {
+        KADO_API_URL: env.KADO_API_URL,
+        KADO_MODEL: env.KADO_MODEL,
+        KADO_SAFETY_IDENTIFIER: safetyIdentifier,
+      });
       return Response.json({answer, source}, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
       const message = String(error?.message || '');
