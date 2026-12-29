@@ -16,10 +16,6 @@ import {
 import {
   collection,
   doc,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
   setDoc,
   deleteDoc,
   serverTimestamp,
