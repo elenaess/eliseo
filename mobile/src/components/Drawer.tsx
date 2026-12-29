@@ -1,21 +1,30 @@
 import React from 'react';
 import {Animated,BackHandler,Keyboard,PanResponder,Pressable,ScrollView,StyleSheet,useWindowDimensions,View} from 'react-native';
-import {House,UsersRound,MessageCircle,UserRound,Settings,Bell,SquarePen,X,Sparkles} from 'lucide-react-native';
+import {House,UsersRound,MessageCircle,Settings,Bell,SquarePen,Feather,LogOut} from 'lucide-react-native';
+import {signOut} from '@react-native-firebase/auth';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MenuContext,IconButton,ui,usePlums} from './Plums';
-import {Wordmark} from './LogoMark';
+import {LogoMark} from './LogoMark';
+import {Avatar} from './Avatar';
 import {Text} from './Typography';
 import {useStill} from './Motion';
 import {t,useI18nVersion} from '../i18n';
+import {auth,listenToUserProfile,type EliseoUser} from '../services/firebase';
+import {unregisterPushForUser} from '../services/push';
 import type {MainTabParamList} from '../types/navigation';
 
 type Route=keyof MainTabParamList|'Settings'|'Notifications';
 export function Drawer({active,go,children}:{active:string;go:(route:Route)=>void;children:React.ReactNode}){
  useI18nVersion();
  const p=usePlums(),safe=useSafeAreaInsets(),still=useStill();
- const width=Math.min(useWindowDimensions().width*.84,380);
+ const width=Math.min(useWindowDimensions().width*.86,390);
  const x=React.useRef(new Animated.Value(0)).current;
- const [open,setOpen]=React.useState(false);
+ const [open,setOpen]=React.useState(false),[profile,setProfile]=React.useState<EliseoUser|null>(null);
+ React.useEffect(()=>{
+   const uid=auth.currentUser?.uid;
+   if(!uid){setProfile(null);return}
+   return listenToUserProfile(uid,setProfile);
+ },[]);
  const show=React.useCallback((next:boolean)=>{
    Keyboard.dismiss();
    if(next)setOpen(true);
@@ -37,26 +46,46 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
    onPanResponderTerminate:()=>show(open),
  }),[open,width,show,active,x]);
  const rows=[
-  ['Feed',House,t('navigation.home')],['Communities',UsersRound,t('navigation.communities')],
-  ['Nano',Sparkles,'Pluma'],['Messages',MessageCircle,t('navigation.messages')],
-  ['Notifications',Bell,t('plums.notifications')],['Profile',UserRound,t('navigation.profile')]
+  ['Feed',House,'Início'],['Communities',UsersRound,'Comunidades'],
+  ['Messages',MessageCircle,'Mensagens'],['Notifications',Bell,'Notificações'],
+  ['Nano',Feather,'Pluma']
  ] as const;
  function visit(route:Route){show(false);if(route!==active)go(route)}
+ async function logout(){
+   const uid=auth.currentUser?.uid;
+   show(false);
+   if(uid)await unregisterPushForUser(uid).catch(()=>{});
+   await signOut(auth);
+ }
+ const name=profile?.socialName||profile?.username||auth.currentUser?.displayName||'Sua conta';
+ const handle=profile?.username?'@'+profile.username:'';
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
-   pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:14,paddingTop:safe.top+10,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
-   <View style={[ui.row,{marginBottom:22}]}><View style={[ui.fill,{paddingLeft:9,minHeight:49,justifyContent:'center'}]}>
-     <Wordmark width={Math.min(width-95,132)} tintColor={p.light?'#000000':'#FFFFFF'}/>
-    </View>
-    <IconButton plain icon={X} label={t('common.close')} onPress={()=>show(false)}/></View>
-   <ScrollView style={ui.fill}>{rows.map(([key,Icon,label])=>
-    <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
-     style={({pressed})=>[ui.row,{gap:16,minHeight:52,paddingHorizontal:15,borderRadius:18,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
-      <Icon size={22} color={key==='Nano'?p.accent:p.text} strokeWidth={1.7}/><Text style={{fontSize:16,color:p.text}}>{label}</Text>
-    </Pressable>)}</ScrollView>
-   <View style={[ui.row,{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:14}]}>
-    <Pressable accessibilityRole="button" onPress={()=>visit('Settings')} style={[ui.row,ui.fill,{paddingLeft:14,minHeight:48}]}>
-     <Settings size={21} color={p.text}/><Text style={{fontSize:16,color:p.text}}>{t('settings.title')}</Text>
+   pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+12,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
+   <View style={[ui.row,{justifyContent:'space-between',alignItems:'flex-start',marginBottom:22}]}>
+     <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
+       <Avatar size={52} name={name} uri={profile?.avatar}/>
+       <View style={{flex:1,gap:3}}>
+         <Text numberOfLines={1} style={{fontSize:17,fontWeight:'700',color:p.text}}>{name}</Text>
+         {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
+       </View>
+     </Pressable>
+     <View style={{width:48,alignItems:'flex-end',paddingTop:2}}><LogoMark size={40}/></View>
+   </View>
+   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:p.border,marginBottom:12}}/>
+   <ScrollView style={ui.fill} showsVerticalScrollIndicator={false}>
+    {rows.map(([key,Icon,label])=>
+     <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
+      style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
+      <Icon size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text,fontWeight:active===key?'700':'500'}}>{label}</Text>
+     </Pressable>)}
+     <Pressable accessibilityRole="button" onPress={()=>void logout()} style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed?p.panel3:'transparent'}]}>
+       <LogOut size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text}}>Sair</Text>
+     </Pressable>
+   </ScrollView>
+   <View style={[ui.row,{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:12}]}>
+    <Pressable accessibilityRole="button" onPress={()=>visit('Settings')} style={[ui.row,ui.fill,{paddingLeft:12,minHeight:48}]}>
+     <Settings size={21} color={p.text}/><Text style={{fontSize:16,color:p.text}}>Configurações</Text>
     </Pressable>
     <IconButton active icon={SquarePen} label={t('feed.createTitle')} onPress={()=>visit('Compose')}/>
    </View>

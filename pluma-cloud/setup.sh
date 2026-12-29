@@ -9,35 +9,61 @@ fi
 npm install --no-fund --no-audit
 export PATH="$PWD/node_modules/.bin:$PATH"
 node --test test.mjs
+if [[ ${1:-} == --prepare ]]; then
+ echo "Ambiente Debian preparado; dependências instaladas e testes concluídos. Nenhum login ou deploy foi executado."
+ exit 0
+fi
 if [[ ${1:-} != --cloud-only && ${1:-} != --device && ${1:-} != --refresh ]]; then
  firebase login --no-localhost
  node publish.cjs
 fi
 if [[ ${1:-} == --rules-only ]]; then exit 0; fi
-if [[ ${1:-} == --refresh && -n ${CLOUDFLARE_ACCOUNT_ID:-} ]]; then
- echo "Atualizando somente o Worker da Pluma."
-else
- read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
-fi
-[[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
-export CLOUDFLARE_ACCOUNT_ID
-if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
+if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; then
   unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
+  if [[ ${1:-} == --refresh && -n ${CLOUDFLARE_ACCOUNT_ID:-} ]]; then
+    echo "Atualizando somente o Worker da Pluma."
+  fi
+else
+  read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
+  [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
+  export CLOUDFLARE_ACCOUNT_ID
+fi
+if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; then
   if [[ ${1:-} == --refresh ]]; then
-    if ! wrangler secret list > /dev/null 2>&1; then
+    if ! wrangler whoami > /dev/null 2>&1; then
       wrangler login --device --browser=false
     fi
+    echo "Atualizando a configuração do Kado (modelo principal)."
+    read -rp 'Endpoint HTTPS OpenAI-compatible [https://api.kado.so/v1]: ' KADO_API_URL
+    KADO_API_URL="${KADO_API_URL:-https://api.kado.so/v1}"
+    read -rp 'ID do modelo Kado [kado]: ' KADO_MODEL
+    KADO_MODEL="${KADO_MODEL:-kado}"
+    node -e 'const u=new URL(process.argv[1]);process.exit(u.protocol==="https:"?0:1)' "$KADO_API_URL" || { echo 'A URL precisa ser HTTPS.'; exit 1; }
+    read -rsp 'Chave da API Kado (oculta): ' KADO_API_KEY; echo
+    [[ "$KADO_API_KEY" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida'; exit 1; }
+    for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
+      printf '%s' "${!name}" | wrangler secret put "$name"
+    done
+    unset KADO_API_KEY KADO_API_URL KADO_MODEL
     secrets=$(wrangler secret list)
     for name in GROQ_API_KEY GEMINI_API_KEY; do
-      if ! grep -qw "$name" <<< "$secrets"; then wrangler secret put "$name"; fi
+      if ! grep -qw "$name" <<< "$secrets"; then
+        echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
+        wrangler secret put "$name"
+      fi
     done
     unset secrets
+  elif [[ ${1:-} == --cloud-only ]]; then
+    echo "Abrindo autenticação da Cloudflare no navegador..."
+    wrangler login
+    wrangler whoami > /dev/null
   else
     wrangler login --device --browser=false
+    wrangler whoami > /dev/null
   fi
   node deploy.mjs --device
   if [[ ${1:-} == --refresh ]]; then
-    echo 'Agora teste GPT e Gemini no Plums.'
+    echo 'Segredos do Kado atualizados e Worker publicado. Teste Kado no Plums.'
     exit 0
   fi
 else
@@ -48,15 +74,24 @@ read -rp "Subdomínio da conta em Workers & Pages (ex. eliseeo.workers.dev): " P
 export PLUMA_CONFIRMED_HOST
 node deploy.mjs
 fi
-read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible
-for name in GROQ_API_KEY GEMINI_API_KEY; do
- if [[ "$visible" == [sS] ]]; then read -rp "$name: " key; else read -rsp "$name: " key; echo; fi
- [[ "$key" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida';exit 1; }
- printf -v "$name" '%s' "$key"
+KADO_API_URL="${KADO_API_URL:-https://api.kado.so/v1}"
+KADO_MODEL="${KADO_MODEL:-kado}"
+node -e 'const u=new URL(process.argv[1]);process.exit(u.protocol==="https:"?0:1)' "$KADO_API_URL" || { echo 'A URL precisa ser HTTPS.'; exit 1; }
+printf 'Kado configurado: %s · modelo %s\\n' "$KADO_API_URL" "$KADO_MODEL"
+read -rsp 'Chave da API Kado (oculta): ' KADO_API_KEY; echo
+[[ "$KADO_API_KEY" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida'; exit 1; }
+for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
+  printf '%s' "${!name}" | wrangler secret put "$name"
 done
-unset key
-printf '%s\n' "$GROQ_API_KEY" "$GEMINI_API_KEY" | node -e 'const [GROQ_API_KEY,GEMINI_API_KEY]=require("fs").readFileSync(0,"utf8").split("\n");process.stdout.write(JSON.stringify({GROQ_API_KEY,GEMINI_API_KEY}))' | wrangler secret bulk
-unset GROQ_API_KEY GEMINI_API_KEY CLOUDFLARE_API_TOKEN
+unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
+secrets=$(wrangler secret list)
+for name in GROQ_API_KEY GEMINI_API_KEY; do
+  if ! grep -qw "$name" <<< "$secrets"; then
+    echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
+    wrangler secret put "$name"
+  fi
+done
+unset secrets
 node --input-type=module <<'JS'
 for(let i=0;i<8;i++){
  const r=await fetch('https://pluma-plums.eliseeo.workers.dev/chat',{method:'POST'}).catch(()=>null);

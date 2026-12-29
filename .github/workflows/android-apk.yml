@@ -1,10 +1,12 @@
-name: Elíseo
+name: Plums Android
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - feature/plums
+      - 'plums/**'
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -31,9 +33,24 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Testar roteador da Pluma
+        run: |
+          node --test pluma-cloud/test.mjs
+          bash -n pluma-cloud/setup.sh && bash -n pluma-cloud/debian.sh
+
       - name: Instalar dependencias
         working-directory: mobile
         run: npm ci
+
+      - name: Verificar tipos TypeScript
+        working-directory: mobile
+        run: npx --no-install tsc --noEmit --pretty false
+
+      - name: Baixar fonte Google Sans
+        run: |
+          mkdir -p mobile/android/app/src/main/assets/fonts
+          curl -fL --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesans/GoogleSans%5BGRAD%2Copsz%2Cwght%5D.ttf" -o mobile/android/app/src/main/assets/fonts/GoogleSans.ttf
+          curl -fL --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesans/OFL.txt" -o mobile/android/app/src/main/assets/fonts/GoogleSans-OFL.txt
 
       - name: Liberar Gradle
         run: chmod +x mobile/android/gradlew
@@ -45,5 +62,5 @@ jobs:
       - name: Salvar APK
         uses: actions/upload-artifact@v4
         with:
-          name: eliseo
+          name: plums-android
           path: mobile/android/app/build/outputs/apk/release/*.apk

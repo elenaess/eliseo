@@ -50,7 +50,7 @@ export function SocialProfile({user,back,account,actions,create}:{user:EliseoUse
     <ProfileCover user={user} back={back} account={account} actions={actions}/>
     <View style={[ui.section,{gap:7,paddingVertical:12}]}>
       {!!user.socialName&&<Text selectable style={[ui.title,{color:p.text,fontSize:24}]}>{user.socialName}</Text>}
-      <Text selectable style={[ui.title,{color:user.socialName?p.muted:p.text,fontSize:user.socialName?15:23}]}>@{user.username}</Text>
+      <Text selectable style={[ui.hint,{color:p.muted,fontSize:14,fontStyle:"italic",fontWeight:"300"}]}>@{user.username}</Text>
       {!!user.bio&&<LinkedText profile selectable style={[ui.body,{color:p.textSoft}]} text={user.bio}/>}
       {!!affiliation&&<View style={ui.row}>
         <GraduationCap size={18} color={p.accent}/>

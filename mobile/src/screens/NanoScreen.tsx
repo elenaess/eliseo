@@ -36,6 +36,7 @@ import {Orbit} from '../components/Motion';
 type Saved = {id: string; turns: Turn[]; mode: Mode};
 const modes: Mode[] = [...providers];
 const labels: Record<Mode, string> = {
+  Kado: 'Kado · Principal',
   Groq: 'GPT-OSS 120B',
   Gemini: 'Gemini Flash',
 };
@@ -55,7 +56,7 @@ function Chat({uid}: {uid: string}) {
   const [hasMore, more] = useState(false);
   const [cursor, requestMore] = useState(0);
   const [turns, update] = useState<Turn[]>([]),
-    [mode, select] = useState<Mode>('Groq'),
+    [mode, select] = useState<Mode>('Kado'),
     [id, identify] = useState(''),
     [busy, wait] = useState(false),
     [error, warn] = useState(''),
@@ -79,7 +80,7 @@ function Chat({uid}: {uid: string}) {
         const valid =
           Array.isArray(turns) &&
           turns.every((t) => typeof t?.question === 'string' && typeof t?.answer === 'string');
-        return {id: item.id, turns: valid ? turns : [], mode: modes.includes(mode) ? mode : 'Groq'};
+        return {id: item.id, turns: valid ? turns : [], mode: modes.includes(mode) ? mode : 'Kado'};
       },
       receive: (page) => {
         remember(page.items.filter((item) => item.turns.length));
@@ -215,7 +216,7 @@ function Chat({uid}: {uid: string}) {
             ))}
             <Text style={[ui.hint, {color: p.muted, marginTop: 10}]}>
               Conversas salvas na sua conta. A pergunta e o contexto recente são enviados{' '}
-              {mode === 'Gemini' ? 'ao Google' : 'à ' + mode}.
+              {mode === 'Gemini' ? 'ao Google' : mode === 'Groq' ? 'à Groq' : 'à Pluma via Kado'}.
             </Text>
           </View>
         }
@@ -323,7 +324,7 @@ const TurnRow = React.memo(function TurnRow({turn: t}: {turn: Turn}) {
         <>
           <PlumaAnswer text={t.answer} />
           <View style={[ui.row, {marginTop: -6}]}>
-            <Text style={[ui.hint, {color: p.muted}]}>{t.source === 'Groq' ? labels.Groq : t.source}</Text>
+            <Text style={[ui.hint, {color: p.muted}]}>{labels[t.source as Mode] || t.source}</Text>
             <IconButton
               icon={Share2}
               plain

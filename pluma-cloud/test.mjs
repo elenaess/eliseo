@@ -35,14 +35,50 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
   assert.equal((await req({mode:'Mistral'})).status,400);
   assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
 });
+test('Kado is accepted and receives only Cloudflare-side configuration', async () => {
+  const kadoEnv = {
+    ...env,
+    KADO_API_KEY: 'kado-server-key',
+    KADO_API_URL: 'https://api.kado.example/v1/chat/completions',
+    KADO_MODEL: 'kado-main',
+  };
+  const kado = handler(
+    async () => 'uid',
+    async (config, question, past, signal, runtime) => {
+      assert.equal(config.keys.Kado, 'kado-server-key');
+      assert.equal(runtime.KADO_MODEL, 'kado-main');
+      assert.equal(runtime.KADO_API_URL, kadoEnv.KADO_API_URL);
+      return {answer: question, source: 'Kado'};
+    }
+  );
+  const response = await kado(new Request('https://test/chat', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer good', 'Content-Type': 'application/json'},
+    body: JSON.stringify({mode: 'Kado', question: 'oi'}),
+  }), kadoEnv);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {answer: 'oi', source: 'Kado'});
+});
+
 test('Rules preserve other matches and work with a renamed database variable', () => {
-  const file = fs.readFileSync('plums.rules', 'utf8');
+  const file = fs.readFileSync(new URL('./plums.rules', import.meta.url), 'utf8');
   const original =
     'service cloud.firestore {\n match /databases/{db}/documents {\n match /posts/{post} {allow read: if false;}\n}\n}';
   const merged = merge(original, file);
   assert.equal(merge(merged, file), merged);
   assert.ok(merged.includes('$(db)') && merged.includes('match /posts/'));
+  assert.ok(merged.includes('match /conversations/{conversationId}'));
+  assert.ok(merged.includes('match /servers/{serverId}'));
+  assert.ok(merged.includes('match /posts/{postId}/votes/{uid}'));
+  assert.ok(merged.includes('match /posts/{postId}/interests/{uid}'));
+  assert.ok(merged.includes('request.resource.data.parentId'));
+  assert.ok(merged.includes('match /posts/{postId}/comments/{commentId}'));
+  assert.ok(merged.includes('getAfter(/databases/'));
+
   assert.throws(() => merge('unknown', file));
+  const setup = fs.readFileSync(new URL('./setup.sh', import.meta.url), 'utf8');
+  assert.match(setup, /Atualizando a configuração do Kado/);
+  assert.match(setup, /KADO_API_URL/);
 });
 
 import {checkCloud} from './check-cloud.mjs';

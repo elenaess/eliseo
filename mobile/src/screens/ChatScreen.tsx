@@ -6,9 +6,6 @@ import {dispatchMessage, discard, outboxVersion, subscribeOutbox, failedMessages
 import {LinkedText} from '../components/LinkedText';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import {Alert} from 'react-native';
-import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import type {SwipeableMethods} from 'react-native-gesture-handler/ReanimatedSwipeable';
-import {Reply} from 'lucide-react-native';
 import type {MessageReply} from '../services/media';
 import {Aurora, IconButton, ui, usePlums} from '../components/Plums';
 import {t, useI18nVersion} from '../i18n';
@@ -16,7 +13,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import {useRef} from 'react';
 
-import {Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View} from 'react-native';
+import {Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View, PanResponder} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -406,6 +403,7 @@ function Conversation({navigation, route}: Props) {
         renderItem={({item, index}) => (
           <Bubble
             item={item}
+            replyLabel={item.reply ? (item.reply.senderId===currentUid ? 'você' : '@'+(isChannel ? authors[item.reply.senderId]?.username || peekPerson(item.reply.senderId)?.username || route.params.name : otherUser?.username || name)) : ''}
             onReply={selectReply}
             previous={reversed[index + 1]}
             currentUid={currentUid}
@@ -426,6 +424,7 @@ function Conversation({navigation, route}: Props) {
       )}
       <Composer
         reply={reply}
+        replyLabel={reply ? (reply.senderId===currentUid ? 'você' : '@'+(isChannel ? authors[reply.senderId]?.username || route.params.name : otherUser?.username || name)) : ''}
         clearReply={clearReply}
         route={route}
         pixContext={pixContext}
@@ -453,6 +452,7 @@ type Palette = ReturnType<typeof usePlums>;
 type Styles = ReturnType<typeof makeStyles>;
 const Bubble = React.memo(function Bubble({
   item,
+  replyLabel,
   onReply,
   previous,
   currentUid,
@@ -463,6 +463,7 @@ const Bubble = React.memo(function Bubble({
   p,
 }: {
   item: EliseoMediaMessage;
+  replyLabel: string;
   onReply: (item: EliseoMediaMessage) => void;
   previous?: EliseoMediaMessage;
   currentUid: string;
@@ -472,7 +473,6 @@ const Bubble = React.memo(function Bubble({
   styles: Styles;
   p: Palette;
 }) {
-  const swipe = useRef<SwipeableMethods>(null);
   const elapsed = item.createdAt?.toMillis?.() - previous?.createdAt?.toMillis?.();
   const date = item.createdAt?.toDate?.() ?? new Date();
   const dayStart =
@@ -481,28 +481,16 @@ const Bubble = React.memo(function Bubble({
   const mine = item.senderId === currentUid;
 
   const authorName = mine ? 'Você' : author?.socialName || author?.username || name;
+  const swipe = React.useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 48) onReply(item); },
+  }), [item, onReply]);
 
   return (
     <>
-      {dayStart && (
-        <View
-          style={{
-            alignSelf: 'center',
-            marginVertical: 12,
-            paddingHorizontal: 14,
-            paddingVertical: 6,
-            borderRadius: 16,
-            backgroundColor: p.panel,
-          }}
-        >
-          <Text style={[ui.hint, {color: p.textSoft}]}>
-            {date.toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}
-          </Text>
-        </View>
-      )}
-      <Swipeable ref={swipe} enabled={!item.pending} friction={1.5} leftThreshold={40} overshootLeft={false}
-        renderLeftActions={() => <View style={{width: 64, justifyContent: "center", alignItems: "center"}}><Reply size={22} color={p.accent}/></View>}
-        onSwipeableOpen={() => {swipe.current?.close(); onReply(item);}}>
+      <View {...swipe.panHandlers}>
+      <Pressable onLongPress={() => onReply(item)} delayLongPress={350} disabled={item.pending}
+        accessibilityRole="button" accessibilityHint="Deslize ou toque e segure para responder">
       <View style={[styles.messageRow, mine && styles.messageRowMine, grouped && {marginTop: -5}]}>
         {!mine && grouped && <View style={{width: 32}} />}
         {!mine && !grouped && (
@@ -517,7 +505,7 @@ const Bubble = React.memo(function Bubble({
 
           {!!item.reply && (
             <View style={{borderLeftWidth: 3, borderLeftColor: mine ? "#D1E8E4" : p.accent, paddingLeft: 8, marginBottom: 6}}>
-              <Text style={{color: mine ? "#D1E8E4" : p.accent, fontSize: 12}}>Em resposta</Text>
+              <Text style={{color: mine ? "#D1E8E4" : p.accent, fontSize: 12}}>Respondendo a {replyLabel}</Text>
               <Text numberOfLines={2} style={{color: mine ? "#FFFFFF" : p.textSoft, fontSize: 13}}>{item.reply.text}</Text>
             </View>
           )}
@@ -558,12 +546,20 @@ const Bubble = React.memo(function Bubble({
           </Text>
         </View>
       </View>
-      </Swipeable>
+      </Pressable>
+      </View>
+      {dayStart && (
+        <View style={{alignSelf: 'center', marginVertical: 12, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: p.panel}}>
+          <Text style={[ui.hint, {color: p.textSoft}]}>
+            {date.toLocaleDateString('pt-BR', {day: '2-digit', month: 'long', year: 'numeric'})}
+          </Text>
+        </View>
+      )}
     </>
   );
 });
 function Composer({
-  reply, clearReply,
+  reply, replyLabel, clearReply,
   route,
   currentUid,
   p,
@@ -574,6 +570,7 @@ function Composer({
   latest,
 }: {
   reply?: MessageReply;
+  replyLabel: string;
   clearReply: () => void;
   route: Props['route'];
   currentUid: string;
@@ -704,7 +701,7 @@ function Composer({
       >
         {!!reply && (
           <View style={[ui.row, {backgroundColor: p.panel, borderLeftWidth: 3, borderLeftColor: p.accent, padding: 8, marginBottom: 6, borderRadius: 10}]}>
-            <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
+            <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo a {replyLabel}</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
             <IconButton plain icon={X} label="Cancelar resposta" onPress={clearReply}/>
           </View>
         )}

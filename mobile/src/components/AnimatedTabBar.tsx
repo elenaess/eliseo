@@ -1,19 +1,18 @@
 import React from 'react';
 import {Animated, Easing, Keyboard, Pressable, View} from 'react-native';
 import {useForeground} from './useStill';
-import {Orbit, useStill} from './Motion';
+import {useStill} from './Motion';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {House, UsersRound, Plus, MessageCircle, UserRound} from 'lucide-react-native';
+import {House, UsersRound, MessageCircle, UserRound, Feather} from 'lucide-react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import {t, useI18nVersion} from '../i18n';
 import {ui, usePlums, purple} from './Plums';
 
-const Pearl = React.memo(Orbit);
 const items = {
   Feed: [House, 'home'],
   Communities: [UsersRound, 'communities'],
-  Nano: [Plus, 'create'],
+  Nano: [Feather, 'create'],
   Messages: [MessageCircle, 'messages'],
   Profile: [UserRound, 'profile'],
 } as const;
@@ -169,20 +168,8 @@ export function AnimatedTabBar({state, navigation}: BottomTabBarProps) {
               ]}
             >
               {route.name === 'Nano' ? (
-                <View
-                  style={[
-                    ui.center,
-                    {
-                      position: 'absolute',
-                      bottom: -1,
-                      width: 50,
-                      height: 50,
-                      borderRadius: 25,
-                      backgroundColor: p.panel,
-                    },
-                  ]}
-                >
-                  <Pearl orb size={active ? 49 : 45} />
+                <View style={[ui.center,{position:'absolute',bottom:-1,width:50,height:50,borderRadius:25,backgroundColor:p.panel}]}>
+                  <Feather size={25} color="#FFFFFF" strokeWidth={2.1}/>
                 </View>
               ) : (
                 <Icon

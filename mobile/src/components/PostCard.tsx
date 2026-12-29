@@ -5,7 +5,7 @@ import {Alert, Image, Keyboard, Pressable, Share, View, StyleSheet, FlatList} fr
 import {Text, TextInput} from './Typography';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Heart, MessageCircle, Repeat2, Send, Share2, Trash2} from 'lucide-react-native';
+import {Heart, MessageCircle, Repeat2, Send, Share2, Trash2, X} from 'lucide-react-native';
 import {t, useI18nVersion, formatDate} from '../i18n';
 import type {RootStackParamList} from '../types/navigation';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
@@ -193,15 +193,14 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
     name = person?.socialName || person?.username || t('plums.member');
   return (
     <View style={ui.row}>
-      <Avatar name={name} uri={person?.avatar} size={42} />
+      <Avatar name={name} uri={person?.avatar} size={42} shape="rounded-square" />
       <View style={{flex: 1, gap: 2}}>
         <Text numberOfLines={1} style={{color: p.text, fontWeight: '700', fontSize: 16}}>
           {name}
         </Text>
+        {!!person?.username && <Text numberOfLines={1} style={[ui.hint, {color: p.muted, fontStyle: 'italic', fontWeight: '300'}]}>@{person.username}</Text>}
         <Text numberOfLines={1} style={[ui.hint, {color: p.muted}]}>
-          {[person?.socialName ? '@' + person.username : '', person?.institutionTag, postTime(stamp)]
-            .filter(Boolean)
-            .join(' · ')}
+          {[person?.institutionTag, postTime(stamp)].filter(Boolean).join(' · ')}
         </Text>
       </View>
     </View>
@@ -209,19 +208,19 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
 }
 export function Photo({uri, onOpen}: {uri: string; onOpen?: () => void}) {
   const p = usePlums();
-  const ratio = 1.5;
+  const ratio = 1.42;
   return (
     <Pressable
       disabled={!onOpen}
       onPress={onOpen}
       accessibilityLabel={t('common.image')}
-      style={{backgroundColor: p.panel2, borderRadius: 16, overflow: 'hidden'}}
+      style={{backgroundColor: p.panel2, borderRadius: 0, overflow: 'hidden', marginHorizontal: -18}}
     >
       <Image
         source={{uri}}
         resizeMethod="resize"
         fadeDuration={90}
-        resizeMode="contain"
+        resizeMode="cover"
         style={{width: '100%', aspectRatio: ratio}}
       />
     </Pressable>
@@ -282,97 +281,89 @@ export function Comments({
     p = usePlums();
   const ids = React.useMemo(() => items.map((x) => x.authorId), [items]);
   const people = usePeople(ids);
+  const [replying, setReplying] = useState<EliseoComment | null>(null);
+  const roots = items.filter((item) => !item.parentId);
+  const children = (id: string) => items.filter((item) => item.parentId === id);
+  const authorLabel = (id: string) => {
+    const person = people[id];
+    return person?.username ? '@' + person.username : person?.socialName || 'usuário';
+  };
+  const remove = (item: EliseoComment) => Alert.alert(t('plums.deleteComment'), undefined, [
+    {text: t('common.cancel')},
+    {text: t('common.delete'), style: 'destructive', onPress: () =>
+      void deleteComment(post.id, item.id, uid).catch(() => Alert.alert(t('plums.failed')))},
+  ]);
+  const renderComment = (item: EliseoComment, nested = false) => (
+    <View key={item.id} style={[ui.row, {alignItems:'flex-start', gap:9, marginLeft:nested?39:0}]}>
+      {!nested && <UserProfileTrigger uid={item.authorId}>
+        <Avatar size={31} name={people[item.authorId]?.username || 'P'} uri={people[item.authorId]?.avatar}/>
+      </UserProfileTrigger>}
+      <View style={[ui.fill,{gap:4}]}>
+        <View style={[ui.row,{gap:7,flexWrap:'wrap'}]}>
+          <Text style={{fontWeight:'700',color:p.text}}>
+            {people[item.authorId]?.socialName || people[item.authorId]?.username || t('plums.member')}
+          </Text>
+          {!!people[item.authorId]?.username && <Text style={{fontSize:12,fontStyle:'italic',fontWeight:'300',color:p.muted}}>@{people[item.authorId].username}</Text>}
+        </View>
+        <LinkedText style={[ui.body,{color:p.textSoft}]} text={item.text}/>
+        <Pressable accessibilityRole="button" onPress={()=>setReplying(item)} hitSlop={8} style={{alignSelf:'flex-start',paddingVertical:3}}>
+          <Text style={{fontSize:12,color:p.muted,fontWeight:'600'}}>Responder</Text>
+        </Pressable>
+      </View>
+      {uid===item.authorId && <IconButton plain label={t('common.delete')} icon={Trash2} onPress={()=>remove(item)}/>}
+    </View>
+  );
   return (
-    <View style={[ui.fill, {gap: 12}]}>
+    <View style={[ui.fill,{gap:12}]}>
       <FlatList
-        data={items}
+        data={roots}
         ListHeaderComponent={header}
-        maintainVisibleContentPosition={{minIndexForVisible: 1}}
+        maintainVisibleContentPosition={{minIndexForVisible:1}}
         initialNumToRender={10}
         windowSize={7}
         maxToRenderPerBatch={5}
         keyboardShouldPersistTaps="handled"
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{gap: 12}}
-        renderItem={({item}) => (
-          <View key={item.id} style={[ui.row, {alignItems: 'flex-start'}]}>
-            <UserProfileTrigger uid={item.authorId}>
-              <Avatar
-                size={31}
-                name={people[item.authorId]?.username || 'P'}
-                uri={people[item.authorId]?.avatar}
-              />
-            </UserProfileTrigger>
-            <View style={ui.fill}>
-              <Text style={{fontWeight: '700', color: p.text}}>
-                {people[item.authorId]?.socialName || people[item.authorId]?.username || t('plums.member')}
-              </Text>
-              <LinkedText style={[ui.body, {color: p.textSoft}]} text={item.text} />
-            </View>
-            {uid === item.authorId && (
-              <IconButton
-                plain
-                label={t('common.delete')}
-                icon={Trash2}
-                onPress={() =>
-                  Alert.alert(t('plums.deleteComment'), undefined, [
-                    {text: t('common.cancel')},
-                    {
-                      text: t('common.delete'),
-                      style: 'destructive',
-                      onPress: () =>
-                        void deleteComment(post.id, item.id, uid).catch(() =>
-                          Alert.alert(t('plums.failed'))
-                        ),
-                    },
-                  ])
-                }
-              />
-            )}
+        keyExtractor={(item)=>item.id}
+        contentContainerStyle={{gap:14}}
+        renderItem={({item})=>(
+          <View style={{gap:10}}>
+            {renderComment(item)}
+            {children(item.id).map((child)=>renderComment(child,true))}
           </View>
         )}
       />
-      <Reply post={post} />
+      <Reply post={post} target={replying} targetName={replying?authorLabel(replying.authorId):''} onCancel={()=>setReplying(null)}/>
     </View>
   );
 }
-function Reply({post}: {post: EliseoMediaPost}) {
-  const uid = auth.currentUser?.uid || '',
-    p = usePlums();
-  const [draft, setDraft] = useState(''),
-    [busy, setBusy] = useState(false);
-  async function submit() {
-    if (!uid || !draft.trim() || busy) return;
+function Reply({post,target,targetName,onCancel}:{post:EliseoMediaPost;target:EliseoComment|null;targetName:string;onCancel:()=>void}) {
+  const uid=auth.currentUser?.uid||'',p=usePlums();
+  const [draft,setDraft]=useState(''),[busy,setBusy]=useState(false);
+  async function submit(){
+    if(!uid||!draft.trim()||busy)return;
     setBusy(true);
-    try {
-      await createComment(post.id, uid, draft);
-      setDraft('');
-      Keyboard.dismiss();
-    } catch {
-      Alert.alert(t('plums.failed'));
-    } finally {
-      setBusy(false);
-    }
+    try{
+      const parentId=target?(target.parentId||target.id):undefined;
+      await createComment(post.id,uid,draft,parentId);
+      setDraft('');onCancel();Keyboard.dismiss();
+    }catch{Alert.alert(t('plums.failed'))}
+    finally{setBusy(false)}
   }
   return (
-    <View style={[ui.field, {paddingRight: 4, backgroundColor: p.bg, borderColor: p.field}]}>
-      <TextInput
-        style={[ui.input, {color: p.text}]}
-        maxLength={500}
-        editable={!busy}
-        placeholder={t('feed.commentPlaceholder')}
-        placeholderTextColor={p.muted}
-        value={draft}
-        onChangeText={setDraft}
-        onSubmitEditing={submit}
-      />
-      <IconButton
-        icon={Send}
-        label={t('common.send')}
-        active
-        disabled={!draft.trim() || busy}
-        onPress={submit}
-      />
+    <View style={{gap:7}}>
+      {!!target&&<View style={{flexDirection:'row',alignItems:'center',backgroundColor:p.panel,borderLeftWidth:3,borderLeftColor:p.accent,borderRadius:9,padding:9}}>
+        <View style={{flex:1,gap:2}}>
+          <Text style={{color:p.accent,fontSize:12}}>Respondendo a {targetName}</Text>
+          <Text numberOfLines={1} style={{color:p.muted,fontSize:13}}>{target.text}</Text>
+        </View>
+        <IconButton plain icon={X} label="Cancelar resposta" onPress={onCancel}/>
+      </View>}
+      <View style={[ui.field,{paddingRight:4,backgroundColor:p.bg,borderColor:p.field}]}>
+        <TextInput style={[ui.input,{color:p.text}]} maxLength={500} editable={!busy}
+          placeholder={target?'Escreva sua resposta':'Comente nesta publicação'} placeholderTextColor={p.muted}
+          value={draft} onChangeText={setDraft} onSubmitEditing={submit}/>
+        <IconButton icon={Send} label={t('common.send')} active disabled={!draft.trim()||busy} onPress={submit}/>
+      </View>
     </View>
   );
 }

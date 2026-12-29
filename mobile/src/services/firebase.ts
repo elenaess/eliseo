@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from '@react-native-firebase/firestore';
 
 export const auth = getAuth();
@@ -615,71 +616,36 @@ export function listenToMessages(conversationId: string, callback: (messages: Fi
 
 export async function sendFirestoreMessage(conversationId: string, senderId: string, text: string) {
   const cleanText = text.trim();
-
-  if (!cleanText) {
-    return;
+  if (!cleanText) return;
+  if (!conversationId || !senderId || auth.currentUser?.uid !== senderId) {
+    throw new Error('Sessão inválida. Entre novamente e tente enviar.');
   }
 
   const conversationRef = doc(db, 'conversations', conversationId);
-
   const conversationSnapshot = await getDoc(conversationRef);
+  if (!conversationSnapshot.exists()) throw new Error('Conversa não encontrada.');
 
-  if (!conversationSnapshot.exists()) {
-    throw new Error('Conversa não encontrada.');
-  }
-
-  const conversationData = conversationSnapshot.data();
-
-  const members: string[] = conversationData?.members ?? [];
-
+  const members: string[] = conversationSnapshot.data()?.members ?? [];
   const receiverId = members.find((uid) => uid !== senderId);
-
-  const messageRef = await addDoc(
-    collection(db, 'conversations', conversationId, 'messages'),
-
-    {
-      senderId,
-
-      text: cleanText,
-
-      createdAt: serverTimestamp(),
-    }
-  );
-
-  await updateDoc(
-    conversationRef,
-
-    {
-      lastMessage: cleanText,
-
-      lastSenderId: senderId,
-
-      lastMessageAt: serverTimestamp(),
-    }
-  );
-
-  const senderField = `unreadCounts.${senderId}`;
-
-  await updateDoc(
-    conversationRef,
-
-    {
-      [senderField]: 0,
-    }
-  );
-
-  if (receiverId) {
-    const receiverField = `unreadCounts.${receiverId}`;
-
-    await updateDoc(
-      conversationRef,
-
-      {
-        [receiverField]: increment(1),
-      }
-    );
+  if (members.length !== 2 || !members.includes(senderId) || !receiverId || receiverId.includes('/')) {
+    throw new Error('Você não participa desta conversa.');
   }
 
+  const messageRef = doc(collection(db, 'conversations', conversationId, 'messages'));
+  const batch = writeBatch(db);
+  batch.set(messageRef, {
+    senderId,
+    text: cleanText,
+    createdAt: serverTimestamp(),
+  });
+  batch.update(conversationRef, {
+    lastMessage: cleanText,
+    lastSenderId: senderId,
+    lastMessageAt: serverTimestamp(),
+    ['unreadCounts.' + senderId]: 0,
+    ['unreadCounts.' + receiverId]: increment(1),
+  });
+  await batch.commit();
   return messageRef.id;
 }
 
@@ -730,40 +696,30 @@ export async function createServer(ownerId: string, name: string) {
     throw new Error('O nome pode ter no máximo 40 caracteres.');
   }
 
+  if (!ownerId || auth.currentUser?.uid !== ownerId) {
+    throw new Error('Sessão inválida. Entre novamente e tente criar o servidor.');
+  }
+
   const serverRef = doc(collection(db, 'servers'));
-
-  await setDoc(
-    serverRef,
-
-    {
-      name: cleanName,
-
-      ownerId,
-
-      members: [ownerId],
-
-      photo: '',
-
-      banner: '',
-
-      createdAt: serverTimestamp(),
-    }
-  );
-
   const channelRef = doc(collection(db, 'servers', serverRef.id, 'channels'));
+  const batch = writeBatch(db);
 
-  await setDoc(
-    channelRef,
+  batch.set(serverRef, {
+    name: cleanName,
+    ownerId,
+    members: [ownerId],
+    photo: '',
+    banner: '',
+    createdAt: serverTimestamp(),
+  });
 
-    {
-      name: 'geral',
+  batch.set(channelRef, {
+    name: 'geral',
+    createdBy: ownerId,
+    createdAt: serverTimestamp(),
+  });
 
-      createdBy: ownerId,
-
-      createdAt: serverTimestamp(),
-    }
-  );
-
+  await batch.commit();
   return serverRef.id;
 }
 
