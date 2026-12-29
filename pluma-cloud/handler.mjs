@@ -35,19 +35,18 @@ export function handler(authenticate, consult) {
     }
     const {mode, question, past = []} = data || {};
     if (
-      !['Groq', 'Gemini'].includes(mode) ||
+      !['Kado', 'Groq', 'Gemini'].includes(mode) ||
       !valid(question, 1500) ||
       !Array.isArray(past) ||
       past.length > 2 ||
       past.some((t) => !valid(t?.question, 1500) || !valid(t?.answer, 3200))
     )
       return fail(400);
-    const keys = {Groq: env.GROQ_API_KEY, Gemini: env.GEMINI_API_KEY};
-    if (!keys[mode])
-      return fail(503);
+    const keys = {Kado: env.KADO_API_KEY, Groq: env.GROQ_API_KEY, Gemini: env.GEMINI_API_KEY};
+    if (!Object.values(keys).some(Boolean)) return fail(503);
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
-      const {answer, source} = await consult({keys, mode}, question, past, req.signal);
+      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {KADO_API_URL: env.KADO_API_URL, KADO_MODEL: env.KADO_MODEL});
       return Response.json({answer, source}, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
       const message = String(error?.message || '');
