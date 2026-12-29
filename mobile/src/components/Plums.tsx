@@ -1,6 +1,6 @@
 import {useStill} from './useStill';
 import React from 'react';
-import {Animated,ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
+import {Animated,ActivityIndicator, Easing, Pressable, StyleSheet, View} from 'react-native';
 import {Text, TextInput} from './Typography';
 import LinearGradient from 'react-native-linear-gradient';
 import {Menu,Search, X, type LucideIcon} from 'lucide-react-native';
@@ -91,14 +91,14 @@ export function Sections({items,index,onChange}:{items:string[];index:number;onC
   const moving=React.useRef(false);
   React.useLayoutEffect(()=>{
     if(moving.current)return;
-    const a=Animated.timing(x,{toValue:index,duration:still?0:110,easing:undefined,isInteraction:false,useNativeDriver:true});
+    const a=Animated.timing(x,{toValue:index,duration:still?0:110,easing:Easing.bezier(0.22,0.64,0.25,1),isInteraction:false,useNativeDriver:true});
     a.start();return ()=>a.stop();
   },[index,x,still]);
   const choose=(next:number)=>{
     if(next===index||moving.current)return;
     moving.current=true;
     x.stopAnimation();
-    Animated.timing(x,{toValue:next,duration:still?0:110,isInteraction:false,useNativeDriver:true})
+    Animated.timing(x,{toValue:next,duration:still?0:110,easing:Easing.bezier(0.22,0.64,0.25,1),isInteraction:false,useNativeDriver:true})
       .start(({finished})=>{moving.current=false;if(finished)onChange(next)});
   };
   const slot=Math.max(width-8,0)/items.length;
