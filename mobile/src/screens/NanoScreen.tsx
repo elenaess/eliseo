@@ -338,22 +338,14 @@ const TurnRow = React.memo(function TurnRow({turn: t,onConfirmAction,onCancelAct
       >
         {t.question}
       </Text>
-      {!!t.answer && (
-        <>
-          <PlumaAnswer text={t.answer} />
-          {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/>}
-          <View style={[ui.row, {marginTop: -6}]}>
-            <Text style={[ui.hint, {color: p.muted}]}>{labels[t.quality || 'Medium']}</Text>
-            <IconButton
-              icon={Share2}
-              plain
-              label="Compartilhar resposta"
-              onPress={() =>
-                Share.share({message: t.answer}).catch(() => Alert.alert('Falha ao compartilhar.'))
-              }
-            />
-          </View>
-        </>
+      {!!t.answer&&<PlumaAnswer text={t.answer}/>}
+      {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/>}
+      {!!t.answer&&(
+        <View style={[ui.row,{marginTop:-6}]}>
+          <Text style={[ui.hint,{color:p.muted}]}>{labels[t.quality||'Medium']}</Text>
+          <IconButton icon={Share2} plain label="Compartilhar resposta"
+            onPress={()=>Share.share({message:t.answer}).catch(()=>Alert.alert('Falha ao compartilhar.'))}/>
+        </View>
       )}
     </View>
   );
