@@ -86,14 +86,22 @@ async function ask(
             : 'Serviço indisponível.')
       );
     const json = await response.json();
-    const content = gemini
+    const rawContent = gemini
       ? json.candidates?.[0]?.content?.parts
           ?.filter((p: any) => !p.thought)
           .map((p: any) => p.text)
+          .filter((part: unknown) => typeof part === 'string')
           .join('')
-      : json.choices?.[0]?.message?.content;
-    if (typeof content !== 'string' || !content.trim())
-      throw Error(name + ' · Resposta vazia. Reformule a pergunta.');
+      : json.choices?.[0]?.message?.content ?? json.choices?.[0]?.text;
+    const content = typeof rawContent === 'string'
+      ? rawContent
+      : Array.isArray(rawContent)
+      ? rawContent.map((part: any) => typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : '').join('')
+      : '';
+    if (!content.trim()) {
+      const detail = typeof json.error?.message === 'string' ? json.error.message.slice(0, 180) : '';
+      throw Error(name + ' · ' + (detail || 'Resposta vazia ou formato incompatível. Confira o endpoint OpenAI-compatible e o modelo.'));
+    }
     return content.trim();
   } catch (error) {
     if (controller.signal.aborted && !signal.aborted) throw Error(name + ' · Tempo esgotado.');
