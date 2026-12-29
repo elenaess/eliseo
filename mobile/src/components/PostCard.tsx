@@ -193,13 +193,13 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
     name = person?.socialName || person?.username || t('plums.member');
   return (
     <View style={ui.row}>
-      <Avatar name={name} uri={person?.avatar} size={42} shape="rounded-square" />
+      <Avatar name={name} uri={person?.avatar} size={50} shape="rounded-square" />
       <View style={{flex: 1, gap: 2}}>
-        <Text numberOfLines={1} style={{color: p.text, fontWeight: '700', fontSize: 16}}>
+        <Text numberOfLines={1} style={{color: p.text, fontWeight: '700', fontSize: 14}}>
           {name}
         </Text>
         {!!person?.username && <Text numberOfLines={1} style={[ui.hint, {color: p.muted, fontStyle: 'italic', fontWeight: '300'}]}>@{person.username}</Text>}
-        <Text numberOfLines={1} style={[ui.hint, {color: p.muted}]}>
+        <Text numberOfLines={1} style={[ui.hint, {color: p.muted, fontSize: 10}]}>
           {[person?.institutionTag, postTime(stamp)].filter(Boolean).join(' · ')}
         </Text>
       </View>
@@ -303,7 +303,7 @@ export function Comments({
           <Text style={{fontWeight:'700',color:p.text}}>
             {people[item.authorId]?.socialName || people[item.authorId]?.username || t('plums.member')}
           </Text>
-          {!!people[item.authorId]?.username && <Text style={{fontSize:12,fontStyle:'italic',fontWeight:'300',color:p.muted}}>@{people[item.authorId].username}</Text>}
+          {!!people[item.authorId]?.username && <Text style={{fontSize:11,fontStyle:'italic',fontWeight:'300',color:p.muted}}>@{people[item.authorId].username}</Text>}
         </View>
         <LinkedText style={[ui.body,{color:p.textSoft}]} text={item.text}/>
         <Pressable accessibilityRole="button" onPress={()=>setReplying(item)} hitSlop={8} style={{alignSelf:'flex-start',paddingVertical:3}}>
@@ -351,7 +351,7 @@ function Reply({post,target,targetName,onCancel}:{post:EliseoMediaPost;target:El
   }
   return (
     <View style={{gap:7}}>
-      {!!target&&<View style={{flexDirection:'row',alignItems:'center',backgroundColor:p.panel,borderLeftWidth:3,borderLeftColor:p.accent,borderRadius:9,padding:9}}>
+      {!!target&&<View style={{flexDirection:'row',alignItems:'center',backgroundColor:p.panel,borderLeftWidth:2,borderLeftColor:p.accent,borderRadius:0,padding:9}}>
         <View style={{flex:1,gap:2}}>
           <Text style={{color:p.accent,fontSize:12}}>Respondendo a {targetName}</Text>
           <Text numberOfLines={1} style={{color:p.muted,fontSize:13}}>{target.text}</Text>
