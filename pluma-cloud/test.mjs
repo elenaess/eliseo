@@ -61,7 +61,7 @@ test('Kado is accepted and receives only Cloudflare-side configuration', async (
 });
 
 test('Rules preserve other matches and work with a renamed database variable', () => {
-  const file = fs.readFileSync('plums.rules', 'utf8');
+  const file = fs.readFileSync(new URL('./plums.rules', import.meta.url), 'utf8');
   const original =
     'service cloud.firestore {\n match /databases/{db}/documents {\n match /posts/{post} {allow read: if false;}\n}\n}';
   const merged = merge(original, file);
