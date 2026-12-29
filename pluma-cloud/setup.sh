@@ -33,9 +33,24 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     if ! wrangler whoami > /dev/null 2>&1; then
       wrangler login --device --browser=false
     fi
+    echo "Atualizando a configuração do Kado (modelo principal)."
+    read -rp 'Endpoint HTTPS OpenAI-compatible [https://api.kado.so/v1]: ' KADO_API_URL
+    KADO_API_URL="${KADO_API_URL:-https://api.kado.so/v1}"
+    read -rp 'ID do modelo Kado [kado]: ' KADO_MODEL
+    KADO_MODEL="${KADO_MODEL:-kado}"
+    node -e 'const u=new URL(process.argv[1]);process.exit(u.protocol==="https:"?0:1)' "$KADO_API_URL" || { echo 'A URL precisa ser HTTPS.'; exit 1; }
+    read -rsp 'Chave da API Kado (oculta): ' KADO_API_KEY; echo
+    [[ "$KADO_API_KEY" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida'; exit 1; }
+    for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
+      printf '%s' "${!name}" | wrangler secret put "$name"
+    done
+    unset KADO_API_KEY KADO_API_URL KADO_MODEL
     secrets=$(wrangler secret list)
-    for name in KADO_API_KEY KADO_API_URL KADO_MODEL GROQ_API_KEY GEMINI_API_KEY; do
-      if ! grep -qw "$name" <<< "$secrets"; then wrangler secret put "$name"; fi
+    for name in GROQ_API_KEY GEMINI_API_KEY; do
+      if ! grep -qw "$name" <<< "$secrets"; then
+        echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
+        wrangler secret put "$name"
+      fi
     done
     unset secrets
   elif [[ ${1:-} == --cloud-only ]]; then
@@ -48,7 +63,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
   fi
   node deploy.mjs --device
   if [[ ${1:-} == --refresh ]]; then
-    echo 'Segredos verificados. Teste Kado, Groq e Gemini no Plums.'
+    echo 'Segredos do Kado atualizados e Worker publicado. Teste Kado no Plums.'
     exit 0
   fi
 else
