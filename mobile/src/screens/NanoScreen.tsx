@@ -157,7 +157,7 @@ function Chat({uid}: {uid: string}) {
     }
   }
   async function setActionStatus(index:number,status:'done'|'cancelled',actionError?:string){
-    const next=turns.map((turn,i)=>i===index?{...turn,actionStatus:status,actionError}:turn);
+    const next=turns.map((turn,i)=>i===index?{...turn,actionStatus:status,actionError:actionError||''}:turn);
     update(next);
     if(id)void setDoc(doc(chats,id),{mode,turns:next,updatedAt:serverTimestamp()}).catch(()=>warn('Ação atualizada na tela, mas o histórico não foi salvo.'));
   }
