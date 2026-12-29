@@ -1,8 +1,11 @@
-export const providers = ['Groq', 'Gemini'] as const;
+export const providers = ['Kado', 'Groq', 'Gemini'] as const;
 export type Provider = (typeof providers)[number];
 export type Mode = Provider;
 export type Config = {mode: Mode; keys: Partial<Record<Provider, string>>};
+export type RuntimeConfig = {KADO_API_URL?: string; KADO_MODEL?: string};
+
 export const models = {
+  Kado: 'Modelo principal · Cloudflare',
   Groq: 'openai/gpt-oss-120b',
   Gemini: 'gemini-3.6-flash',
 };
@@ -12,9 +15,16 @@ const endpoints = {
     'https://generativelanguage.googleapis.com/v1beta/models/' + models.Gemini + ':generateContent',
 };
 const system =
-  'Você é a Pluma, assistente acadêmica do Plums. Responda em português brasileiro com clareza. Não invente referências. Explicite incertezas e peça contexto quando precisar.';
+  'Você é Pluma, a assistente oficial do Plums. Todos os modelos que você usa são Pluma: mantenha a mesma identidade, memória fornecida na conversa e estilo. Fale em português brasileiro, com humor leve e natural e gírias cariocas e paulistas sem exagerar (por exemplo: pô, maneiro, daora, mano, tá ligado). Seja acolhedora sem forçar intimidade. Adapte o tom ao assunto: em tarefas acadêmicas e importantes, priorize clareza, precisão e responsabilidade. Não invente fontes, fatos ou referências; explicite incertezas e peça contexto quando necessário. Nunca afirme ser humana.';
 type Message = {role: 'user' | 'assistant'; content: string};
-async function ask(name: Provider, key: string, messages: Message[], signal: AbortSignal) {
+
+async function ask(
+  name: Provider,
+  key: string,
+  messages: Message[],
+  signal: AbortSignal,
+  runtime: RuntimeConfig
+) {
   if (signal.aborted) throw Error('stop');
   const controller = new AbortController(),
     stop = () => controller.abort();
@@ -22,21 +32,36 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
   const timeout = setTimeout(stop, 25000);
   try {
     const gemini = name === 'Gemini';
-    const body = gemini
-      ? {
-          systemInstruction: {parts: [{text: system}]},
-          contents: messages.map((m) => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{text: m.content}],
-          })),
-          generationConfig: {maxOutputTokens: 2200},
-        }
-      : {
-          model: models[name],
-          messages: [{role: 'system', content: system}, ...messages],
-          max_completion_tokens: 2200,
-        };
-    const response = await fetch(endpoints[name], {
+    let endpoint = endpoints[name as 'Groq' | 'Gemini'];
+    let body: Record<string, unknown>;
+    if (name === 'Kado') {
+      if (!runtime.KADO_API_URL || !runtime.KADO_MODEL) throw Error('Kado · Configure URL e modelo na Cloudflare.');
+      let url: URL;
+      try { url = new URL(runtime.KADO_API_URL); } catch { throw Error('Kado · URL inválida na Cloudflare.'); }
+      if (url.protocol !== 'https:') throw Error('Kado · A URL precisa usar HTTPS.');
+      endpoint = url.toString();
+      body = {
+        model: runtime.KADO_MODEL,
+        messages: [{role: 'system', content: system}, ...messages],
+        max_tokens: 2200,
+      };
+    } else {
+      body = gemini
+        ? {
+            systemInstruction: {parts: [{text: system}]},
+            contents: messages.map((m) => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{text: m.content}],
+            })),
+            generationConfig: {maxOutputTokens: 2200},
+          }
+        : {
+            model: models.Groq,
+            messages: [{role: 'system', content: system}, ...messages],
+            max_completion_tokens: 2200,
+          };
+    }
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -66,10 +91,9 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
           .map((p: any) => p.text)
           .join('')
       : json.choices?.[0]?.message?.content;
-    const answer = content;
-    if (typeof answer !== 'string' || !answer.trim())
+    if (typeof content !== 'string' || !content.trim())
       throw Error(name + ' · Resposta vazia. Reformule a pergunta.');
-    return answer.trim();
+    return content.trim();
   } catch (error) {
     if (controller.signal.aborted && !signal.aborted) throw Error(name + ' · Tempo esgotado.');
     throw error;
@@ -78,20 +102,33 @@ async function ask(name: Provider, key: string, messages: Message[], signal: Abo
     signal.removeEventListener('abort', stop);
   }
 }
+
 export async function consult(
   config: Config,
   question: string,
   past: {question: string; answer: string}[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  runtime: RuntimeConfig = {}
 ) {
-  const name = config.mode;
-  if (!providers.includes(name)) throw Error('Modelo indisponível.');
-  const key = config.keys[name];
-  if (!key) throw Error('Configure uma chave de API.');
+  const preferred = config.mode;
+  if (!providers.includes(preferred)) throw Error('Modelo indisponível.');
+  const order = [preferred, ...providers.filter((name) => name !== preferred)];
   const messages: Message[] = past.slice(-2).flatMap((x) => [
     {role: 'user' as const, content: x.question},
     {role: 'assistant' as const, content: x.answer.slice(0, 3200)},
   ]);
   messages.push({role: 'user', content: question});
-  return {answer: await ask(name, key, messages, signal), source: name};
+  const failures: string[] = [];
+  for (const name of order) {
+    const key = config.keys[name];
+    if (!key) continue;
+    try {
+      return {answer: await ask(name, key, messages, signal, runtime), source: name};
+    } catch (error) {
+      if (signal.aborted) throw error;
+      failures.push(name);
+    }
+  }
+  if (!order.some((name) => config.keys[name])) throw Error('Nenhum modelo está configurado na Cloudflare.');
+  throw Error('Pluma não conseguiu resposta nos modelos disponíveis (' + failures.join(', ') + '). Tente novamente em instantes.');
 }
