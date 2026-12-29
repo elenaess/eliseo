@@ -28,6 +28,7 @@ import {onAuthStateChanged} from '@react-native-firebase/auth';
 import {auth, db} from '../services/firebase';
 import {type Mode} from '../services/pluma';
 import {sharedPluma, type Turn} from '../services/sharedPluma';
+import {extractPlumaAction, executePlumaAction, type PlumaAction} from '../services/plumaActions';
 import {PlumaAnswer} from '../components/PlumaAnswer';
 import {PlumsSheet} from '../components/PlumsSheet';
 import {Header, IconButton, ui, usePlums, Action} from '../components/Plums';
@@ -135,7 +136,8 @@ function Chat({uid}: {uid: string}) {
     try {
       const result = await sharedPluma(uid, mode, question, turns, control.signal);
       if (control.signal.aborted || auth.currentUser?.uid !== uid) throw Error('stop');
-      const next = [...turns, {question, ...result}];
+      const parsed = extractPlumaAction(result.answer);
+      const next = [...turns, {question, answer:parsed.answer, source:result.source, ...(parsed.action?{action:parsed.action,actionStatus:'pending' as const}:{})}];
       update(next);
       const ref = id ? doc(chats, id) : doc(chats);
       identify(ref.id);
@@ -156,6 +158,23 @@ function Chat({uid}: {uid: string}) {
       clearTimeout(timer);
       request.current = null;
       wait(false);
+    }
+  }
+  async function setActionStatus(index:number,status:'done'|'cancelled',actionError?:string){
+    const next=turns.map((turn,i)=>i===index?{...turn,actionStatus:status,actionError}:turn);
+    update(next);
+    if(id)void setDoc(doc(chats,id),{mode,turns:next,updatedAt:serverTimestamp()}).catch(()=>warn('Ação atualizada na tela, mas o histórico não foi salvo.'));
+  }
+  async function confirmAction(index:number,action:PlumaAction){
+    const current=turns[index];
+    if(!current?.action||current.actionStatus!=='pending')return;
+    try{
+      await executePlumaAction(uid,action);
+      await setActionStatus(index,'done');
+    }catch(e){
+      const message=e instanceof Error?e.message:'Não foi possível executar a ação.';
+      const next=turns.map((turn,i)=>i===index?{...turn,actionError:message}:turn);
+      update(next);
     }
   }
   const reversed = React.useMemo(() => turns.slice().reverse(), [turns]);
@@ -186,7 +205,7 @@ function Chat({uid}: {uid: string}) {
         maxToRenderPerBatch={2}
         windowSize={5}
         maintainVisibleContentPosition={{minIndexForVisible: 0, autoscrollToTopThreshold: 40}}
-        renderItem={({item}) => <TurnRow turn={item} />}
+        renderItem={({item,index}) => <TurnRow turn={item} onConfirmAction={()=>confirmAction(turns.length-1-index,item.action!)} onCancelAction={()=>setActionStatus(turns.length-1-index,'cancelled')} />}
         ListHeaderComponent={
           busy ? (
             <Orbit />
@@ -297,7 +316,7 @@ function Chat({uid}: {uid: string}) {
   );
 }
 
-const TurnRow = React.memo(function TurnRow({turn: t}: {turn: Turn}) {
+const TurnRow = React.memo(function TurnRow({turn: t,onConfirmAction,onCancelAction}: {turn: Turn;onConfirmAction:()=>void;onCancelAction:()=>void}) {
   const p = usePlums();
   return (
     <View style={{gap: 10}}>
@@ -322,6 +341,7 @@ const TurnRow = React.memo(function TurnRow({turn: t}: {turn: Turn}) {
       {!!t.answer && (
         <>
           <PlumaAnswer text={t.answer} />
+          {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/ >}
           <View style={[ui.row, {marginTop: -6}]}>
             <Text style={[ui.hint, {color: p.muted}]}>{labels[t.source as Mode] || t.source}</Text>
             <IconButton
@@ -338,6 +358,22 @@ const TurnRow = React.memo(function TurnRow({turn: t}: {turn: Turn}) {
     </View>
   );
 });
+function PlumaActionCard({action,status,error,onConfirm,onCancel}:{action:PlumaAction;status:'pending'|'done'|'cancelled';error?:string;onConfirm:()=>void;onCancel:()=>void}){
+  const p=usePlums();
+  const [busy,setBusy]=useState(false);
+  const title=action.type==='post'?'Publicar post':action.type==='poll'?'Criar enquete':'Criar evento';
+  const details=action.type==='post'?action.text:action.type==='poll'?action.question+' · '+action.options.join(' / '):action.title+' · '+action.startsAt+' · '+action.location;
+  return <View style={{backgroundColor:p.panel,borderColor:p.border,borderWidth:1,borderRadius:18,padding:14,gap:9}}>
+    <Text style={{color:p.text,fontWeight:'700'}}>{status==='done'?'✓ '+title+' concluído':status==='cancelled'?title+' cancelado':'Confirma esta ação?'}</Text>
+    <Text style={{color:p.text}}>{details}</Text>
+    {action.type==='post'&&!!action.mentions?.length&&<Text style={{color:p.muted,fontSize:12}}>Menções no texto: {action.mentions.map(x=>'@'+x).join(', ')}</Text>}
+    {!!error&&<Text style={{color:p.danger,fontSize:12}}>{error}</Text>}
+    {status==='pending'&&<View style={[ui.row,{gap:8}]}>
+      <Action compact label="Confirmar" busy={busy} onPress={async()=>{setBusy(true);try{await onConfirm()}finally{setBusy(false)}}}/>
+      <Action compact secondary label="Cancelar" disabled={busy} onPress={onCancel}/>
+    </View>}
+  </View>;
+}
 const Input = React.forwardRef<
   {set: (text: string) => void},
   {
