@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from '@react-native-firebase/firestore';
 
 export const auth = getAuth();
@@ -730,40 +731,30 @@ export async function createServer(ownerId: string, name: string) {
     throw new Error('O nome pode ter no máximo 40 caracteres.');
   }
 
+  if (!ownerId || auth.currentUser?.uid !== ownerId) {
+    throw new Error('Sessão inválida. Entre novamente e tente criar o servidor.');
+  }
+
   const serverRef = doc(collection(db, 'servers'));
-
-  await setDoc(
-    serverRef,
-
-    {
-      name: cleanName,
-
-      ownerId,
-
-      members: [ownerId],
-
-      photo: '',
-
-      banner: '',
-
-      createdAt: serverTimestamp(),
-    }
-  );
-
   const channelRef = doc(collection(db, 'servers', serverRef.id, 'channels'));
+  const batch = writeBatch(db);
 
-  await setDoc(
-    channelRef,
+  batch.set(serverRef, {
+    name: cleanName,
+    ownerId,
+    members: [ownerId],
+    photo: '',
+    banner: '',
+    createdAt: serverTimestamp(),
+  });
 
-    {
-      name: 'geral',
+  batch.set(channelRef, {
+    name: 'geral',
+    createdBy: ownerId,
+    createdAt: serverTimestamp(),
+  });
 
-      createdBy: ownerId,
-
-      createdAt: serverTimestamp(),
-    }
-  );
-
+  await batch.commit();
   return serverRef.id;
 }
 
