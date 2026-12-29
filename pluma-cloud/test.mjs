@@ -35,6 +35,15 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
   assert.equal((await req({mode:'Mistral'})).status,400);
   assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
 });
+test('Fast, Medium and High quality presets are routed by the Worker', async()=>{
+  const seen=[];
+  const route=handler(async()=> 'uid',async(config,question)=>{seen.push(config.mode);return {answer:question,source:'Gemini'}});
+  for(const mode of ['Fast','Medium','High']){
+    const response=await route(new Request('https://test/chat',{method:'POST',headers:{Authorization:'Bearer good','Content-Type':'application/json'},body:JSON.stringify({mode,question:'oi'})}),{...env,GEMINI_API_KEY:'gemini-key',KADO_API_KEY:'kado-key'});
+    assert.equal(response.status,200);
+  }
+  assert.deepEqual(seen,['Fast','Medium','High']);
+});
 test('Kado is accepted and receives only Cloudflare-side configuration', async () => {
   const kadoEnv = {
     ...env,
