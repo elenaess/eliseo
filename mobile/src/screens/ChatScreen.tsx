@@ -13,7 +13,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import {useRef} from 'react';
 
-import {Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View} from 'react-native';
+import {Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View, PanResponder} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -423,6 +423,7 @@ function Conversation({navigation, route}: Props) {
       )}
       <Composer
         reply={reply}
+        replyLabel={reply ? (reply.senderId===currentUid ? 'você' : '@'+(isChannel ? authors[reply.senderId]?.username || route.params.name : otherUser?.username || name)) : ''}
         clearReply={clearReply}
         route={route}
         pixContext={pixContext}
@@ -477,11 +478,17 @@ const Bubble = React.memo(function Bubble({
   const mine = item.senderId === currentUid;
 
   const authorName = mine ? 'Você' : author?.socialName || author?.username || name;
+  const replyLabel = item.reply ? (item.reply.senderId === currentUid ? 'você' : '@' + (author?.username || authorName)) : '';
+  const swipe = React.useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 48) onReply(item); },
+  }), [item, onReply]);
 
   return (
     <>
+      <View {...swipe.panHandlers}>
       <Pressable onLongPress={() => onReply(item)} delayLongPress={350} disabled={item.pending}
-        accessibilityRole="button" accessibilityHint="Toque e segure para responder">
+        accessibilityRole="button" accessibilityHint="Deslize ou toque e segure para responder">
       <View style={[styles.messageRow, mine && styles.messageRowMine, grouped && {marginTop: -5}]}>
         {!mine && grouped && <View style={{width: 32}} />}
         {!mine && !grouped && (
@@ -496,7 +503,7 @@ const Bubble = React.memo(function Bubble({
 
           {!!item.reply && (
             <View style={{borderLeftWidth: 3, borderLeftColor: mine ? "#D1E8E4" : p.accent, paddingLeft: 8, marginBottom: 6}}>
-              <Text style={{color: mine ? "#D1E8E4" : p.accent, fontSize: 12}}>Em resposta</Text>
+              <Text style={{color: mine ? "#D1E8E4" : p.accent, fontSize: 12}}>Respondendo a {replyLabel}</Text>
               <Text numberOfLines={2} style={{color: mine ? "#FFFFFF" : p.textSoft, fontSize: 13}}>{item.reply.text}</Text>
             </View>
           )}
@@ -538,6 +545,7 @@ const Bubble = React.memo(function Bubble({
         </View>
       </View>
       </Pressable>
+      </View>
       {dayStart && (
         <View style={{alignSelf: 'center', marginVertical: 12, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: p.panel}}>
           <Text style={[ui.hint, {color: p.textSoft}]}>
@@ -549,7 +557,7 @@ const Bubble = React.memo(function Bubble({
   );
 });
 function Composer({
-  reply, clearReply,
+  reply, replyLabel, clearReply,
   route,
   currentUid,
   p,
@@ -560,6 +568,7 @@ function Composer({
   latest,
 }: {
   reply?: MessageReply;
+  replyLabel: string;
   clearReply: () => void;
   route: Props['route'];
   currentUid: string;
