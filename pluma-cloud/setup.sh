@@ -2,6 +2,21 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
+configure_optional_secret() {
+  local name="$1" label="$2" secrets="$3" value
+  if grep -qw "$name" <<< "$secrets"; then
+    echo "$label já está configurado."
+    return
+  fi
+  read -rsp "Chave $label (Enter para pular): " value; echo
+  if [[ -z "$value" ]]; then
+    echo "$label não configurado; o preset correspondente ficará indisponível."
+    return
+  fi
+  [[ "$value" =~ ^[^[:space:]]{8,}$ ]] || { echo "Chave inválida."; unset value; exit 1; }
+  printf '%s' "$value" | wrangler secret put "$name"
+  unset value
+}
 if ! command -v node >/dev/null || ! node -e 'process.exit(+process.versions.node.split(".")[0]>=22?0:1)'; then
  echo "Instale o Node 22 ou 24 no Debian."
  exit 1
@@ -46,11 +61,9 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     done
     unset KADO_API_KEY KADO_API_URL KADO_MODEL
     secrets=$(wrangler secret list)
-    for name in GROQ_API_KEY GEMINI_API_KEY; do
-      if ! grep -qw "$name" <<< "$secrets"; then
-        echo "Fallback opcional $name não configurado; Kado continuará funcionando como modelo principal."
-      fi
-    done
+    configure_optional_secret GEMINI_API_KEY "Gemini (preset Rápido e apoio do Médio)" "$secrets"
+    secrets=$(wrangler secret list)
+    configure_optional_secret GROQ_API_KEY "GPT/Groq (apoio do Alto)" "$secrets"
     unset secrets
   elif [[ ${1:-} == --cloud-only ]]; then
     echo "Abrindo autenticação da Cloudflare no navegador..."
@@ -84,11 +97,9 @@ for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
 done
 unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
 secrets=$(wrangler secret list)
-for name in GROQ_API_KEY GEMINI_API_KEY; do
-  if ! grep -qw "$name" <<< "$secrets"; then
-    echo "Fallback opcional $name não configurado; Kado continuará funcionando como modelo principal."
-  fi
-done
+configure_optional_secret GEMINI_API_KEY "Gemini (preset Rápido e apoio do Médio)" "$secrets"
+secrets=$(wrangler secret list)
+configure_optional_secret GROQ_API_KEY "GPT/Groq (apoio do Alto)" "$secrets"
 unset secrets
 node --input-type=module <<'JS'
 for(let i=0;i<8;i++){
