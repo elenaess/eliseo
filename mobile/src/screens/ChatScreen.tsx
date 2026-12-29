@@ -304,7 +304,7 @@ function Conversation({navigation, route}: Props) {
           }}
         />
       ) : (
-        <Aurora height={insets.top + 148} />
+        <View style={{position:'absolute',top:0,left:0,right:0,height:insets.top+73,backgroundColor:p.bg}}/>
       )}
       <View
         style={[ui.row, {paddingTop: insets.top + 9, paddingHorizontal: 10, paddingBottom: 16, gap: 5}]}
