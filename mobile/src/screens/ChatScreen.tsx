@@ -7,7 +7,7 @@ import {LinkedText} from '../components/LinkedText';
 import {buildFileViewerParams, isSafeRemoteFileUrl} from '../recovered/v36/fileViewer';
 import {Alert} from 'react-native';
 import type {MessageReply} from '../services/media';
-import {Aurora, IconButton, ui, usePlums} from '../components/Plums';
+import {IconButton, ui, usePlums} from '../components/Plums';
 import {t, useI18nVersion} from '../i18n';
 import React, {useEffect, useMemo, useState} from 'react';
 
@@ -484,12 +484,18 @@ const Bubble = React.memo(function Bubble({
   const pull = React.useRef(new Animated.Value(0)).current;
   const swipe = React.useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.25,
-    onPanResponderMove: (_, g) => pull.setValue(Math.max(-54, Math.min(54, g.dx * 0.42))),
+    onPanResponderMove: (_, g) => pull.setValue(Math.max(-64, Math.min(64, g.dx * 0.55))),
     onPanResponderRelease: (_, g) => {
-      if (Math.abs(g.dx) > 48) onReply(item);
-      Animated.spring(pull, {toValue: 0, useNativeDriver: true, speed: 22, bounciness: 5}).start();
+      if (Math.abs(g.dx) > 48) {
+        Animated.spring(pull,{toValue:g.dx>0?64:-64,useNativeDriver:true,speed:24,bounciness:3}).start(({finished})=>{
+          if(finished)onReply(item);
+          Animated.spring(pull,{toValue:0,useNativeDriver:true,speed:20,bounciness:7}).start();
+        });
+      } else {
+        Animated.spring(pull,{toValue:0,useNativeDriver:true,speed:20,bounciness:7}).start();
+      }
     },
-    onPanResponderTerminate: () => Animated.spring(pull, {toValue: 0, useNativeDriver: true, speed: 22, bounciness: 5}).start(),
+    onPanResponderTerminate: () => Animated.spring(pull,{toValue:0,useNativeDriver:true,speed:20,bounciness:7}).start(),
   }), [item, onReply, pull]);
 
   return (
