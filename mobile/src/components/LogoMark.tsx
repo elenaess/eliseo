@@ -15,7 +15,7 @@ type Props = {
 export function LogoMark({
   size = 46,
   style,
-  tintColor = '#FFFFFF',
+  tintColor,
 }: Props) {
   const p = usePlums();
   const tint = tintColor || (p.light ? '#171614' : '#FFFFFF');
