@@ -58,6 +58,14 @@ for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
   printf '%s' "${!name}" | wrangler secret put "$name"
 done
 unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
+secrets=$(wrangler secret list)
+for name in GROQ_API_KEY GEMINI_API_KEY; do
+  if ! grep -qw "$name" <<< "$secrets"; then
+    echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
+    wrangler secret put "$name"
+  fi
+done
+unset secrets
 node --input-type=module <<'JS'
 for(let i=0;i<8;i++){
  const r=await fetch('https://pluma-plums.eliseeo.workers.dev/chat',{method:'POST'}).catch(()=>null);
