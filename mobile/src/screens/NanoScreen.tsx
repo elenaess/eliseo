@@ -341,7 +341,7 @@ const TurnRow = React.memo(function TurnRow({turn: t,onConfirmAction,onCancelAct
       {!!t.answer && (
         <>
           <PlumaAnswer text={t.answer} />
-          {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/ >}
+          {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/>}
           <View style={[ui.row, {marginTop: -6}]}>
             <Text style={[ui.hint, {color: p.muted}]}>{labels[t.source as Mode] || t.source}</Text>
             <IconButton
