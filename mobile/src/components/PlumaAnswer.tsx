@@ -11,9 +11,9 @@ function MathBlock({tex}:{tex:string}){
   const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><style>' +
     'html,body{margin:0;padding:0;background:transparent;color:' + p.text + ';font-family:Google Sans,Arial,sans-serif;overflow:hidden}' +
     '#math{padding:7px 2px;text-align:center;font-size:19px;overflow-wrap:anywhere}' +
-    '</style><script>window.MathJax={tex:{inlineMath:[["$","$"],["\\\\\\\\(","\\\\\\\\)"]],displayMath:[["\\\\\\\\[","\\\\\\\\]"],["$$","$$"]],processEscapes:true}};</script>' +
+    '</style><script>window.MathJax={tex:{inlineMath:[["$","$"],["\\\\(","\\\\)"]],displayMath:[["\\\\\\\\[","\\\\\\\\]"],["$$","$$"]],processEscapes:true}};</script>' +
     '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head><body>' +
-    '<div id="math">\\\\[' + escapeHtml(tex) + '\\\\]</div>' +
+    '<div id="math">\\[' + escapeHtml(tex) + '\\]</div>' +
     '<script>setTimeout(()=>window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight)),900)</script></body></html>';
   return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled scrollEnabled={false}
     onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(52,Math.min(420,n+4)))}}
