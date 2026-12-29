@@ -18,17 +18,19 @@ if [[ ${1:-} != --cloud-only && ${1:-} != --device && ${1:-} != --refresh ]]; th
  node publish.cjs
 fi
 if [[ ${1:-} == --rules-only ]]; then exit 0; fi
-if [[ ${1:-} == --refresh && -n ${CLOUDFLARE_ACCOUNT_ID:-} ]]; then
- echo "Atualizando somente o Worker da Pluma."
-else
- read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
-fi
-[[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
-export CLOUDFLARE_ACCOUNT_ID
-if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
+if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; then
   unset CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL CF_API_TOKEN CF_API_KEY CF_EMAIL
+  if [[ ${1:-} == --refresh && -n ${CLOUDFLARE_ACCOUNT_ID:-} ]]; then
+    echo "Atualizando somente o Worker da Pluma."
+  fi
+else
+  read -rp 'ID da conta Cloudflare (eliseeo.workers.dev): ' CLOUDFLARE_ACCOUNT_ID
+  [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]] || { echo "ID inválido"; exit 1; }
+  export CLOUDFLARE_ACCOUNT_ID
+fi
+if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; then
   if [[ ${1:-} == --refresh ]]; then
-    if ! wrangler secret list > /dev/null 2>&1; then
+    if ! wrangler whoami > /dev/null 2>&1; then
       wrangler login --device --browser=false
     fi
     secrets=$(wrangler secret list)
@@ -36,8 +38,13 @@ if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
       if ! grep -qw "$name" <<< "$secrets"; then wrangler secret put "$name"; fi
     done
     unset secrets
+  elif [[ ${1:-} == --cloud-only ]]; then
+    echo "Abrindo autenticação da Cloudflare no navegador..."
+    wrangler login
+    wrangler whoami > /dev/null
   else
     wrangler login --device --browser=false
+    wrangler whoami > /dev/null
   fi
   node deploy.mjs --device
   if [[ ${1:-} == --refresh ]]; then
