@@ -8,8 +8,8 @@ function escapeHtml(value:string){
 }
 function MathBlock({tex,display=true}:{tex:string;display?:boolean}){
   const p=usePlums(),[height,setHeight]=React.useState(76);
-  const delimiter=display?'$$':'\\\\(';
-  const closing=display?'$$':'\\\\)';
+  const delimiter=display?'$$':'\\(';
+  const closing=display?'$$':'\\)';
   const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+
     'html,body{margin:0;padding:0;background:transparent;color:'+p.text+';font-family:Arial,sans-serif;overflow:hidden}'+
     '#math{padding:7px 2px;text-align:'+(display?'center':'left')+';font-size:19px;overflow-wrap:anywhere}'+
