@@ -13,7 +13,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 
 import {useRef} from 'react';
 
-import {Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View, PanResponder} from 'react-native';
+import {Animated, Pressable, FlatList, Image, KeyboardAvoidingView, Platform, StyleSheet, View, PanResponder} from 'react-native';
 import {Text, TextInput} from '../components/Typography';
 
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -481,10 +481,16 @@ const Bubble = React.memo(function Bubble({
   const mine = item.senderId === currentUid;
 
   const authorName = mine ? 'Você' : author?.socialName || author?.username || name;
+  const pull = React.useRef(new Animated.Value(0)).current;
   const swipe = React.useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.3,
-    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 48) onReply(item); },
-  }), [item, onReply]);
+    onMoveShouldSetPanResponder: (_, g) => !item.pending && Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.25,
+    onPanResponderMove: (_, g) => pull.setValue(Math.max(-54, Math.min(54, g.dx * 0.42))),
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) > 48) onReply(item);
+      Animated.spring(pull, {toValue: 0, useNativeDriver: true, speed: 22, bounciness: 5}).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(pull, {toValue: 0, useNativeDriver: true, speed: 22, bounciness: 5}).start(),
+  }), [item, onReply, pull]);
 
   return (
     <>
@@ -700,7 +706,7 @@ function Composer({
         ]}
       >
         {!!reply && (
-          <View style={[ui.row, {backgroundColor: p.panel, borderLeftWidth: 3, borderLeftColor: p.accent, padding: 8, marginBottom: 6, borderRadius: 10}]}>
+          <View style={[ui.row, {backgroundColor: p.panel, borderLeftWidth: 2, borderLeftColor: p.accent, padding: 8, marginBottom: 6, borderRadius: 0}]}>
             <View style={{flex: 1}}><Text style={{color: p.accent, fontSize: 12}}>Respondendo a {replyLabel}</Text><Text numberOfLines={2} style={{color: p.text}}>{reply.text}</Text></View>
             <IconButton plain icon={X} label="Cancelar resposta" onPress={clearReply}/>
           </View>
