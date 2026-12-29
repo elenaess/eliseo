@@ -5,14 +5,18 @@ const service = (uid: string) => ({service: 'plums.pluma.' + uid});
 export async function readConfig(uid: string): Promise<Config> {
   if (!uid) throw Error('session');
   const value = await Keychain.getGenericPassword(service(uid));
-  if (!value) return {mode: 'Groq', keys: {}};
+  if (!value) return {mode: 'Medium', keys: {}};
   const data = JSON.parse(value.password);
   const keys: Config["keys"] = {};
   for(const name of providers) if(data.keys?.[name]) keys[name]=data.keys[name];
   const mode =
-    providers.includes(data.mode)
+    ['Fast','Medium','High'].includes(data.mode)
       ? data.mode
-      : providers.find((n) => keys[n]) || 'Groq';
+      : data.mode === 'Gemini'
+      ? 'Fast'
+      : data.mode === 'Groq'
+      ? 'High'
+      : 'Medium';
   return {mode, keys};
 }
 export async function writeConfig(uid: string, config: Config) {
