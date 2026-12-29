@@ -500,7 +500,7 @@ const Bubble = React.memo(function Bubble({
 
   return (
     <>
-      <View {...swipe.panHandlers}>
+      <Animated.View {...swipe.panHandlers} style={{transform:[{translateX:pull},{scale:pull.interpolate({inputRange:[-64,0,64],outputRange:[.975,1,.975]})}]}}>
       <Pressable onLongPress={() => onReply(item)} delayLongPress={350} disabled={item.pending}
         accessibilityRole="button" accessibilityHint="Deslize ou toque e segure para responder">
       <View style={[styles.messageRow, mine && styles.messageRowMine, grouped && {marginTop: -5}]}>
@@ -559,7 +559,7 @@ const Bubble = React.memo(function Bubble({
         </View>
       </View>
       </Pressable>
-      </View>
+      </Animated.View>
       {dayStart && (
         <View style={{alignSelf: 'center', marginVertical: 12, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, backgroundColor: p.panel}}>
           <Text style={[ui.hint, {color: p.textSoft}]}>
