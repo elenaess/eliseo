@@ -9,6 +9,10 @@ fi
 npm install --no-fund --no-audit
 export PATH="$PWD/node_modules/.bin:$PATH"
 node --test test.mjs
+if [[ ${1:-} == --prepare ]]; then
+ echo "Ambiente Debian preparado; dependências instaladas e testes concluídos. Nenhum login ou deploy foi executado."
+ exit 0
+fi
 if [[ ${1:-} != --cloud-only && ${1:-} != --device && ${1:-} != --refresh ]]; then
  firebase login --no-localhost
  node publish.cjs
@@ -48,10 +52,10 @@ read -rp "Subdomínio da conta em Workers & Pages (ex. eliseeo.workers.dev): " P
 export PLUMA_CONFIRMED_HOST
 node deploy.mjs
 fi
-read -rp 'URL HTTPS completa do endpoint Kado (compatível com OpenAI chat/completions): ' KADO_API_URL
+KADO_API_URL="${KADO_API_URL:-https://api.kado.so/v1}"
+KADO_MODEL="${KADO_MODEL:-kado}"
 node -e 'const u=new URL(process.argv[1]);process.exit(u.protocol==="https:"?0:1)' "$KADO_API_URL" || { echo 'A URL precisa ser HTTPS.'; exit 1; }
-read -rp 'Identificador do modelo Kado: ' KADO_MODEL
-[[ -n "$KADO_MODEL" && ${#KADO_MODEL} -le 160 ]] || { echo 'Identificador de modelo inválido.'; exit 1; }
+printf 'Kado configurado: %s · modelo %s\\n' "$KADO_API_URL" "$KADO_MODEL"
 read -rsp 'Chave da API Kado (oculta): ' KADO_API_KEY; echo
 [[ "$KADO_API_KEY" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida'; exit 1; }
 for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
