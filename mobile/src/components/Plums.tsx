@@ -88,11 +88,23 @@ export function Sections({items,index,onChange}:{items:string[];index:number;onC
   const p=usePlums();
   const still=useStill();
   const [width,measure]=React.useState(0),x=React.useRef(new Animated.Value(index)).current;
-  React.useLayoutEffect(()=>{const a=Animated.timing(x,{toValue:index,duration:still?0:185,isInteraction:false,useNativeDriver:true});a.start();return ()=>a.stop()},[index,x,still]);
+  const moving=React.useRef(false);
+  React.useLayoutEffect(()=>{
+    if(moving.current)return;
+    const a=Animated.timing(x,{toValue:index,duration:still?0:110,easing:undefined,isInteraction:false,useNativeDriver:true});
+    a.start();return ()=>a.stop();
+  },[index,x,still]);
+  const choose=(next:number)=>{
+    if(next===index||moving.current)return;
+    moving.current=true;
+    x.stopAnimation();
+    Animated.timing(x,{toValue:next,duration:still?0:110,isInteraction:false,useNativeDriver:true})
+      .start(({finished})=>{moving.current=false;if(finished)onChange(next)});
+  };
   const slot=Math.max(width-8,0)/items.length;
   return <View onLayout={e=>measure(e.nativeEvent.layout.width)} style={{flexDirection:'row',marginHorizontal:16,marginVertical:7,padding:4,borderRadius:26,backgroundColor:p.panel}}>
     {items.map((label,i)=><Pressable accessibilityRole="tab" accessibilityState={{selected:index===i}}
-      onPress={()=>onChange(i)} key={label} style={[ui.fill,ui.center,{minHeight:38,zIndex:1,paddingHorizontal:4}]}>
+      onPress={()=>choose(i)} key={label} style={[ui.fill,ui.center,{minHeight:38,zIndex:1,paddingHorizontal:4}]}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{fontSize:14,fontWeight:'700',color:index===i?p.text:p.muted}}>{label}</Text>
     </Pressable>)}
     {width>0&&<Animated.View pointerEvents="none" style={{position:'absolute',left:4,top:4,bottom:4,width:slot,borderRadius:22,backgroundColor:p.panel3,transform:[{translateX:Animated.multiply(x,slot)}]}}/>}
