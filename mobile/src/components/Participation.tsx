@@ -60,13 +60,15 @@ export function Participation({
         post.kind === 'event'
           ? eventInterestIntent(id, uid, interested, serverTimestamp())
           : choiceVoteIntent(id, uid, post.choiceOptions, option, serverTimestamp());
-      const [a, b, c, d] = intent.path,
-        ref = doc(db, a, b, c, d);
+      const target = collection(db, 'posts', id, event ? 'interests' : 'votes');
+      const ref = doc(target, uid);
       if (intent.operation === 'delete') await deleteDoc(ref);
       else await setDoc(ref, intent.data);
     } catch(e) {
-      const code=(e as {code?:string})?.code;
-      warn(code?.includes('permission-denied')?'O Firestore recusou a participação. As regras de votação/eventos precisam estar publicadas.':'Não foi possível salvar. Tente de novo.');
+      const failure=e as {code?:string;message?:string};
+      const code=failure?.code||'erro-desconhecido';
+      console.warn('[Plums Firestore] participação',code,failure?.message||'');
+      warn(code.includes('permission-denied')?'Permissão negada pelo Firestore. Publique as regras atualizadas e tente novamente. ('+code+')':'Falha ao salvar participação ('+code+'). Tente novamente.');
     } finally {
       wait(false);
     }
