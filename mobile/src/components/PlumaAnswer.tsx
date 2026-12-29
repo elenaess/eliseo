@@ -7,19 +7,19 @@ function escapeHtml(value:string){
   return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function MathBlock({tex,display=true}:{tex:string;display?:boolean}){
-  const p=usePlums(),[height,setHeight]=React.useState(76);
+  const p=usePlums(),[height,setHeight]=React.useState(display?76:38);
   const delimiter=display?'$$':'\\(';
   const closing=display?'$$':'\\)';
-  const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+
+  const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><style>'+
     'html,body{margin:0;padding:0;background:transparent;color:'+p.text+';font-family:Arial,sans-serif;overflow:hidden}'+
     '#math{padding:7px 2px;text-align:'+(display?'center':'left')+';font-size:19px;overflow-wrap:anywhere}'+
     '</style>'+
     '<script>window.MathJax={startup:{typeset:false},tex:{inlineMath:[["\\\\(","\\\\)"]],displayMath:[["$$","$$"],["\\\\[","\\\\]"]],processEscapes:true},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'+
     '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>'+
-    '<script>window.addEventListener("load",function(){var tries=0;function render(){if(window.MathJax&&window.MathJax.typesetPromise){window.MathJax.typesetPromise().then(function(){requestAnimationFrame(function(){window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight));});}).catch(function(){window.ReactNativeWebView.postMessage("76");});}else if(tries++<60){setTimeout(render,100);}else{window.ReactNativeWebView.postMessage("76");}}render();});</script>'+
+    '<script>window.addEventListener("load",function(){var tries=0;function render(){if(window.MathJax&&window.MathJax.startup&&window.MathJax.startup.promise){window.MathJax.startup.promise.then(function(){return window.MathJax.typesetPromise();}).then(function(){requestAnimationFrame(function(){window.ReactNativeWebView.postMessage(String(Math.max(document.body.scrollHeight,document.documentElement.scrollHeight)));});}).catch(function(){window.ReactNativeWebView.postMessage("MATH_ERROR");});}else if(tries++<80){setTimeout(render,100);}else{window.ReactNativeWebView.postMessage("MATH_TIMEOUT");}}render();});</script>'+
     '</head><body><div id="math">'+delimiter+escapeHtml(tex)+closing+'</div></body></html>';
   return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled domStorageEnabled scrollEnabled={false}
-    onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(52,Math.min(420,n+4)))}}
+    onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(36,Math.min(520,n+8)));else if(e.nativeEvent.data==='MATH_ERROR'||e.nativeEvent.data==='MATH_TIMEOUT')setHeight(display?76:38)}}
     style={{height,backgroundColor:'transparent'}}/>;
 }
 function inline(text:string,accent:string){
@@ -38,7 +38,7 @@ export const PlumaAnswer=React.memo(function PlumaAnswer({text}:{text:string}){
     return <View key={key} style={{gap:5}}>
       {parts.map((part,i)=>{
         if((part.startsWith('\\[')&&part.endsWith('\\]'))||(part.startsWith('$$')&&part.endsWith('$$'))||(part.startsWith('\\(')&&part.endsWith('\\)')))
-          return <MathBlock key={i} tex={part.slice(2,-2)} display={!part.startsWith('\\\\(')}/>;
+          return <MathBlock key={i} tex={part.slice(2,-2)} display={!part.startsWith('\\(')}/>;
         if(part.startsWith('$')&&part.endsWith('$'))return <MathBlock key={i} tex={part.slice(1,-1)}/>;
         if(!part.trim())return null;
         return <Text key={i} selectable style={{fontSize:16,lineHeight:24,color:p.text}}>
@@ -57,7 +57,7 @@ export const PlumaAnswer=React.memo(function PlumaAnswer({text}:{text:string}){
           <Text selectable style={{color:p.text,padding:14,paddingTop:language?7:14,fontFamily:'monospace',fontSize:14,lineHeight:21}}>{lines.join('\n').trimEnd()}</Text>
         </View>;
       }
-      return block.trim().split(/\r?\n/).map((line,i)=>line.trim()?renderParagraph(line,String(n)+'-'+i):<View key={String(n)+'-'+i} style={{height:2}}/>);
+      return block.trim().split(/\r?\n(?:[ \t]*\r?\n)+/).map((paragraph,i)=>renderParagraph(paragraph,String(n)+'-'+i));
     })}
   </View>;
 });
