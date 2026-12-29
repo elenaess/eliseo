@@ -92,7 +92,6 @@ export function listenToPosts(callback: (posts: EliseoPost[]) => void) {
           authorId: data?.authorId ?? '',
 
           text: data?.text ?? '',
-          parentId: typeof data?.parentId === 'string' ? data.parentId : undefined,
           createdAt: data?.createdAt ?? null,
 
           repostOf: data?.repostOf ?? null,
@@ -290,7 +289,7 @@ function watchComments(postId: string, callback: (comments: EliseoComment[]) => 
           authorId: data?.authorId ?? '',
 
           text: data?.text ?? '',
-
+          parentId: typeof data?.parentId === 'string' ? data.parentId : undefined,
           createdAt: data?.createdAt ?? null,
         };
       });
