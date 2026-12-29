@@ -6,16 +6,19 @@ import {usePlums} from './Plums';
 function escapeHtml(value:string){
   return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-function MathBlock({tex}:{tex:string}){
+function MathBlock({tex,display=true}:{tex:string;display?:boolean}){
   const p=usePlums(),[height,setHeight]=React.useState(76);
+  const delimiter=display?'$$':'\\\\(';
+  const closing=display?'$$':'\\\\)';
   const html='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+
     'html,body{margin:0;padding:0;background:transparent;color:'+p.text+';font-family:Arial,sans-serif;overflow:hidden}'+
-    '#math{padding:7px 2px;text-align:center;font-size:19px;overflow-wrap:anywhere}'+
-    '</style><script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]],processEscapes:true}};</script>'+
-    '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script></head><body>'+
-    '<div id="math">$$'+escapeHtml(tex)+'$$</div>'+
-    '<script>setTimeout(()=>window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight)),900)</script></body></html>';
-  return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled scrollEnabled={false}
+    '#math{padding:7px 2px;text-align:'+(display?'center':'left')+';font-size:19px;overflow-wrap:anywhere}'+
+    '</style>'+
+    '<script>window.MathJax={startup:{typeset:false},tex:{inlineMath:[["\\\\(","\\\\)"]],displayMath:[["$$","$$"],["\\\\[","\\\\]"]],processEscapes:true},options:{skipHtmlTags:["script","noscript","style","textarea","pre","code"]}};</script>'+
+    '<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>'+
+    '<script>window.addEventListener("load",function(){var tries=0;function render(){if(window.MathJax&&window.MathJax.typesetPromise){window.MathJax.typesetPromise().then(function(){requestAnimationFrame(function(){window.ReactNativeWebView.postMessage(String(document.documentElement.scrollHeight));});}).catch(function(){window.ReactNativeWebView.postMessage("76");});}else if(tries++<60){setTimeout(render,100);}else{window.ReactNativeWebView.postMessage("76");}}render();});</script>'+
+    '</head><body><div id="math">'+delimiter+escapeHtml(tex)+closing+'</div></body></html>';
+  return <WebView originWhitelist={['*']} source={{html}} javaScriptEnabled domStorageEnabled scrollEnabled={false}
     onMessage={e=>{const n=Number(e.nativeEvent.data);if(Number.isFinite(n))setHeight(Math.max(52,Math.min(420,n+4)))}}
     style={{height,backgroundColor:'transparent'}}/>;
 }
@@ -35,7 +38,7 @@ export const PlumaAnswer=React.memo(function PlumaAnswer({text}:{text:string}){
     return <View key={key} style={{gap:5}}>
       {parts.map((part,i)=>{
         if((part.startsWith('\\[')&&part.endsWith('\\]'))||(part.startsWith('$$')&&part.endsWith('$$'))||(part.startsWith('\\(')&&part.endsWith('\\)')))
-          return <MathBlock key={i} tex={part.slice(2,-2)}/>;
+          return <MathBlock key={i} tex={part.slice(2,-2)} display={!part.startsWith('\\\\(')}/>;
         if(part.startsWith('$')&&part.endsWith('$'))return <MathBlock key={i} tex={part.slice(1,-1)}/>;
         if(!part.trim())return null;
         return <Text key={i} selectable style={{fontSize:16,lineHeight:24,color:p.text}}>
