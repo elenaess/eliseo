@@ -5,7 +5,7 @@ import {Pressable, ScrollView, View} from 'react-native';
 import {X} from 'lucide-react-native';
 import {Action, Header, IconButton, ui, usePlums} from './Plums';
 import {Text, TextInput} from './Typography';
-import {providers, writeConfig, models, type Config, type Mode} from '../services/pluma';
+import {providers, writeConfig, type Config, type Mode} from '../services/pluma';
 
 export function PlumaSettings({
   initial,
@@ -23,9 +23,8 @@ export function PlumaSettings({
     [keys, set] = useState(initial.keys);
   const [error, warn] = useState(''),
     [busy, wait] = useState(false);
-  const valid =
-    !providers.some((n) => keys[n]) ||
-    !!keys[mode];
+  const modes: Mode[] = ['Fast','Medium','High'];
+  const valid = providers.some((n) => keys[n]);
   async function load() {
     wait(true);
     warn('');
@@ -43,7 +42,7 @@ export function PlumaSettings({
       const first = providers.find((n) => next[n]);
       if (!first) throw Error();
       set(next);
-      choose(first);
+      choose('Medium');
     } catch (e) {
       if (!isErrorWithCode(e) || e.code !== errorCodes.OPERATION_CANCELED)
         warn('Selecione o arquivo pluma.json gerado no Termux.');
@@ -76,7 +75,7 @@ export function PlumaSettings({
           O modo online envia a pergunta e até duas trocas anteriores ao serviço escolhido.
         </Text>
         <View style={[ui.row, {flexWrap: 'wrap'}]}>
-          {providers.map((n) => (
+          {modes.map((n) => (
             <Pressable
               key={n}
               accessibilityRole="radio"
@@ -84,7 +83,7 @@ export function PlumaSettings({
               onPress={() => choose(n)}
               style={[ui.button, {backgroundColor: n === mode ? p.text : p.panel}]}
             >
-              <Text style={{color: n === mode ? p.bg : p.text, fontWeight: '700'}}>{n}</Text>
+              <Text style={{color: n === mode ? p.bg : p.text, fontWeight: '700'}}>{n === 'Fast' ? 'Rápido' : n === 'Medium' ? 'Médio' : 'Alto'}</Text>
             </Pressable>
           ))}
         </View>
