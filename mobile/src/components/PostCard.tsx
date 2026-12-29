@@ -195,12 +195,12 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
     <View style={ui.row}>
       <Avatar name={name} uri={person?.avatar} size={50} shape="rounded-square" />
       <View style={{flex: 1, gap: 2}}>
-        <Text numberOfLines={1} style={{color: p.text, fontWeight: '700', fontSize: 14}}>
-          {name}
-        </Text>
-        {!!person?.username && <Text numberOfLines={1} style={[ui.hint, {color: p.muted, fontStyle: 'italic', fontWeight: '300'}]}>@{person.username}</Text>}
-        <Text numberOfLines={1} style={[ui.hint, {color: p.muted, fontSize: 10}]}>
-          {[person?.institutionTag, postTime(stamp)].filter(Boolean).join(' · ')}
+        <View style={{flexDirection:'row',alignItems:'baseline',gap:7,flexWrap:'wrap'}}>
+          <Text numberOfLines={1} style={{color:p.text,fontWeight:'700',fontSize:14}}>{name}</Text>
+          {!!person?.username&&<Text numberOfLines={1} style={{color:p.muted,fontSize:12,fontStyle:'italic',fontWeight:'400'}}>@{person.username}</Text>}
+        </View>
+        <Text numberOfLines={1} style={[ui.hint,{color:p.muted,fontSize:10}]}>
+          {[person?.institutionTag,postTime(stamp)].filter(Boolean).join(' · ')}
         </Text>
       </View>
     </View>
