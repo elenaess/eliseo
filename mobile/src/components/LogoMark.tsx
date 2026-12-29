@@ -8,6 +8,7 @@ import {
 type Props = {
   size?: number;
   style?: StyleProp<ImageStyle>;
+  tintColor?: string;
 };
 
 export function LogoMark({
@@ -21,7 +22,7 @@ export function LogoMark({
       style={[
         {
           width: size,
-          height: size, tintColor:"white",
+          height: size, tintColor,
         },
         style,
       ]}
