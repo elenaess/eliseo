@@ -137,7 +137,7 @@ function Chat({uid}: {uid: string}) {
       const result = await sharedPluma(uid, mode, question, turns, control.signal);
       if (control.signal.aborted || auth.currentUser?.uid !== uid) throw Error('stop');
       const parsed = extractPlumaAction(result.answer);
-      const next = [...turns, {question, answer:parsed.answer, source:result.source, ...(parsed.action?{action:parsed.action,actionStatus:'pending' as const}:{})}];
+      const next = [...turns, {question, answer:parsed.answer, source:result.source, quality:mode, ...(parsed.action?{action:parsed.action,actionStatus:'pending' as const}:{})}];
       update(next);
       const ref = id ? doc(chats, id) : doc(chats);
       identify(ref.id);
@@ -343,7 +343,7 @@ const TurnRow = React.memo(function TurnRow({turn: t,onConfirmAction,onCancelAct
           <PlumaAnswer text={t.answer} />
           {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/>}
           <View style={[ui.row, {marginTop: -6}]}>
-            <Text style={[ui.hint, {color: p.muted}]}>{labels[t.source as Mode] || t.source}</Text>
+            <Text style={[ui.hint, {color: p.muted}]}>{labels[t.quality || 'Medium']}</Text>
             <IconButton
               icon={Share2}
               plain
