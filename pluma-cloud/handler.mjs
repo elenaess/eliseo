@@ -53,7 +53,8 @@ export function handler(authenticate, consult) {
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
       const safetyIdentifier = await kadoSafetyIdentifier(uid);
-      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {
+      const routedMode = mode === 'Kado' ? 'Medium' : mode === 'Gemini' ? 'Fast' : mode === 'Groq' ? 'High' : mode;
+      const {answer, source} = await consult({keys, mode:routedMode}, question, past, req.signal, {
         KADO_API_URL: env.KADO_API_URL,
         KADO_MODEL: env.KADO_MODEL,
         KADO_SAFETY_IDENTIFIER: safetyIdentifier,
