@@ -26,7 +26,7 @@ import {
 } from '@react-native-firebase/firestore';
 import {onAuthStateChanged} from '@react-native-firebase/auth';
 import {auth, db} from '../services/firebase';
-import {models, providers, type Mode} from '../services/pluma';
+import {type Mode} from '../services/pluma';
 import {sharedPluma, type Turn} from '../services/sharedPluma';
 import {PlumaAnswer} from '../components/PlumaAnswer';
 import {PlumsSheet} from '../components/PlumsSheet';
@@ -34,11 +34,11 @@ import {Header, IconButton, ui, usePlums, Action} from '../components/Plums';
 import {Text, TextInput} from '../components/Typography';
 import {Orbit} from '../components/Motion';
 type Saved = {id: string; turns: Turn[]; mode: Mode};
-const modes: Mode[] = [...providers];
+const modes: Mode[] = ['Fast','Medium','High'];
 const labels: Record<Mode, string> = {
-  Kado: 'Kado · Principal',
-  Groq: 'GPT-OSS 120B',
-  Gemini: 'Gemini Flash',
+  Fast: 'Rápido',
+  Medium: 'Médio',
+  High: 'Alto',
 };
 export function NanoScreen() {
   const [uid, set] = useState(auth.currentUser?.uid);
@@ -56,7 +56,7 @@ function Chat({uid}: {uid: string}) {
   const [hasMore, more] = useState(false);
   const [cursor, requestMore] = useState(0);
   const [turns, update] = useState<Turn[]>([]),
-    [mode, select] = useState<Mode>('Kado'),
+    [mode, select] = useState<Mode>('Medium'),
     [id, identify] = useState(''),
     [busy, wait] = useState(false),
     [error, warn] = useState(''),
@@ -80,7 +80,7 @@ function Chat({uid}: {uid: string}) {
         const valid =
           Array.isArray(turns) &&
           turns.every((t) => typeof t?.question === 'string' && typeof t?.answer === 'string');
-        return {id: item.id, turns: valid ? turns : [], mode: modes.includes(mode) ? mode : 'Kado'};
+        return {id: item.id, turns: valid ? turns : [], mode: modes.includes(mode) ? mode : 'Medium'};
       },
       receive: (page) => {
         remember(page.items.filter((item) => item.turns.length));
@@ -215,8 +215,7 @@ function Chat({uid}: {uid: string}) {
               </Pressable>
             ))}
             <Text style={[ui.hint, {color: p.muted, marginTop: 10}]}>
-              Conversas salvas na sua conta. A pergunta e o contexto recente são enviados{' '}
-              {mode === 'Gemini' ? 'ao Google' : mode === 'Groq' ? 'à Groq' : 'à Pluma via Kado'}.
+              Conversas salvas na sua conta. A Pluma escolhe automaticamente a combinação de modelos conforme o nível selecionado.
             </Text>
           </View>
         }
@@ -232,7 +231,7 @@ function Chat({uid}: {uid: string}) {
         choose={() => show('model')}
       />
       {sheet && (
-        <PlumsSheet title={sheet === 'model' ? 'Modelo' : 'Histórico'} close={close}>
+        <PlumsSheet title={sheet === 'model' ? 'Velocidade e qualidade' : 'Histórico'} close={close}>
           {sheet === 'model' ? (
             modes.map((m) => (
               <Pressable
@@ -248,7 +247,7 @@ function Chat({uid}: {uid: string}) {
               >
                 <View style={ui.fill}>
                   <Text style={[ui.heading, {color: p.text}]}>{labels[m]}</Text>
-                  <Text style={[ui.hint, {color: p.muted}]}>{m + ' · ' + models[m]}</Text>
+                  <Text style={[ui.hint, {color: p.muted}]}>{m === 'Fast' ? 'Gemini · resposta mais rápida' : m === 'Medium' ? 'Kado com Gemini como apoio' : 'Kado com GPT como apoio'}</Text>
                 </View>
                 {mode === m && <Check color={p.accent} />}
               </Pressable>
