@@ -28,7 +28,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
       wrangler login --device --browser=false
     fi
     secrets=$(wrangler secret list)
-    for name in GROQ_API_KEY GEMINI_API_KEY; do
+    for name in KADO_API_KEY KADO_API_URL KADO_MODEL GROQ_API_KEY GEMINI_API_KEY; do
       if ! grep -qw "$name" <<< "$secrets"; then wrangler secret put "$name"; fi
     done
     unset secrets
@@ -37,7 +37,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh ]]; then
   fi
   node deploy.mjs --device
   if [[ ${1:-} == --refresh ]]; then
-    echo 'Agora teste GPT e Gemini no Plums.'
+    echo 'Segredos verificados. Teste Kado, Groq e Gemini no Plums.'
     exit 0
   fi
 else
@@ -48,15 +48,16 @@ read -rp "Subdomínio da conta em Workers & Pages (ex. eliseeo.workers.dev): " P
 export PLUMA_CONFIRMED_HOST
 node deploy.mjs
 fi
-read -rp 'Mostrar as chaves enquanto cola? [s/N] ' visible
-for name in GROQ_API_KEY GEMINI_API_KEY; do
- if [[ "$visible" == [sS] ]]; then read -rp "$name: " key; else read -rsp "$name: " key; echo; fi
- [[ "$key" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida';exit 1; }
- printf -v "$name" '%s' "$key"
+read -rp 'URL HTTPS completa do endpoint Kado (compatível com OpenAI chat/completions): ' KADO_API_URL
+node -e 'const u=new URL(process.argv[1]);process.exit(u.protocol==="https:"?0:1)' "$KADO_API_URL" || { echo 'A URL precisa ser HTTPS.'; exit 1; }
+read -rp 'Identificador do modelo Kado: ' KADO_MODEL
+[[ -n "$KADO_MODEL" && ${#KADO_MODEL} -le 160 ]] || { echo 'Identificador de modelo inválido.'; exit 1; }
+read -rsp 'Chave da API Kado (oculta): ' KADO_API_KEY; echo
+[[ "$KADO_API_KEY" =~ ^[^[:space:]]{8,}$ ]] || { echo 'Chave inválida'; exit 1; }
+for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
+  printf '%s' "${!name}" | wrangler secret put "$name"
 done
-unset key
-printf '%s\n' "$GROQ_API_KEY" "$GEMINI_API_KEY" | node -e 'const [GROQ_API_KEY,GEMINI_API_KEY]=require("fs").readFileSync(0,"utf8").split("\n");process.stdout.write(JSON.stringify({GROQ_API_KEY,GEMINI_API_KEY}))' | wrangler secret bulk
-unset GROQ_API_KEY GEMINI_API_KEY CLOUDFLARE_API_TOKEN
+unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
 node --input-type=module <<'JS'
 for(let i=0;i<8;i++){
  const r=await fetch('https://pluma-plums.eliseeo.workers.dev/chat',{method:'POST'}).catch(()=>null);
