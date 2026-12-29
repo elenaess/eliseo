@@ -1,7 +1,7 @@
 import React from 'react';
 import {Animated, Easing, Keyboard, Pressable, View} from 'react-native';
 import {useForeground} from './useStill';
-import {Orbit, useStill} from './Motion';
+import {useStill} from './Motion';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {House, UsersRound, MessageCircle, UserRound, Feather} from 'lucide-react-native';
