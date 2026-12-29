@@ -1,6 +1,6 @@
 export const providers = ['Kado', 'Groq', 'Gemini'] as const;
 export type Provider = (typeof providers)[number];
-export type Mode = Provider;
+export type Mode = 'Fast' | 'Medium' | 'High';
 export type Config = {mode: Mode; keys: Partial<Record<Provider, string>>};
 export type RuntimeConfig = {KADO_API_URL?: string; KADO_MODEL?: string; KADO_SAFETY_IDENTIFIER?: string};
 
@@ -121,8 +121,8 @@ export async function consult(
   runtime: RuntimeConfig = {}
 ) {
   const preferred = config.mode;
-  if (!providers.includes(preferred)) throw Error('Modelo indisponível.');
-  const order = [preferred, ...providers.filter((name) => name !== preferred)];
+  const order: Provider[] = preferred === 'Fast' ? ['Gemini'] : preferred === 'Medium' ? ['Kado','Gemini'] : preferred === 'High' ? ['Kado','Groq'] : [];
+  if (!order.length) throw Error('Nível de resposta indisponível.');
   const messages: Message[] = past.slice(-2).flatMap((x) => [
     {role: 'user' as const, content: x.question},
     {role: 'assistant' as const, content: x.answer.slice(0, 3200)},
