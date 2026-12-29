@@ -1,10 +1,11 @@
 import React from 'react';
 import {Animated,BackHandler,Keyboard,PanResponder,Pressable,ScrollView,StyleSheet,useWindowDimensions,View} from 'react-native';
-import {House,UsersRound,MessageCircle,Settings,Bell,SquarePen,Feather,LogOut} from 'lucide-react-native';
+import {House,UsersRound,MessageCircle,Settings,Bell,SquarePen,LogOut} from 'lucide-react-native';
 import {signOut} from '@react-native-firebase/auth';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MenuContext,IconButton,ui,usePlums} from './Plums';
 import {Orbit} from './Motion';
+import {LogoMark} from './LogoMark';
 import {Avatar} from './Avatar';
 import {Text} from './Typography';
 import {useStill} from './Motion';
@@ -48,7 +49,7 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  const rows=[
   ['Feed',House,'Início'],['Communities',UsersRound,'Comunidades'],
   ['Messages',MessageCircle,'Mensagens'],['Notifications',Bell,'Notificações'],
-  ['Nano',Feather,'Pluma']
+  ['Nano',null,'Pluma']
  ] as const;
  function visit(route:Route){show(false);if(route!==active)go(route)}
  async function logout(){
@@ -62,7 +63,19 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
    pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+12,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
-   <View style={[ui.row,{justifyContent:'space-between',alignItems:'flex-start',marginBottom:22}]}>
+   <ScrollView style={ui.fill} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} showsVerticalScrollIndicator={false}>
+    {rows.map(([key,Icon,label])=>
+     <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
+      style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
+      {key==='Nano'?<Orbit orb size={27}/>:Icon?<Icon size={22} color={p.text} strokeWidth={1.8}/>:null}
+      <Text style={{fontSize:16,color:p.text,fontWeight:active===key?'700':'500'}}>{label}</Text>
+     </Pressable>)}
+     <Pressable accessibilityRole="button" onPress={()=>void logout()} style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed?p.panel3:'transparent'}]}>
+       <LogOut size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text}}>Sair</Text>
+     </Pressable>
+   </ScrollView>
+   <View style={{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:14,gap:14}}>
+    <View style={[ui.row,{justifyContent:'space-between',alignItems:'center'}]}>
      <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
        <Avatar size={52} name={name} uri={profile?.avatar}/>
        <View style={{flex:1,gap:3}}>
@@ -70,19 +83,9 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
          {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
        </View>
      </Pressable>
-     <View style={{width:48,alignItems:'flex-end',paddingTop:2}}><Orbit orb size={40}/></View>
+     <LogoMark size={42}/>
+    </View>
    </View>
-   <View style={{height:StyleSheet.hairlineWidth,backgroundColor:p.border,marginBottom:12}}/>
-   <ScrollView style={ui.fill} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} showsVerticalScrollIndicator={false}>
-    {rows.map(([key,Icon,label])=>
-     <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active===key}} onPress={()=>visit(key)}
-      style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed||active===key?p.panel3:'transparent'}]}>
-      <Icon size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text,fontWeight:active===key?'700':'500'}}>{label}</Text>
-     </Pressable>)}
-     <Pressable accessibilityRole="button" onPress={()=>void logout()} style={({pressed})=>[ui.row,{gap:17,minHeight:53,paddingHorizontal:14,borderRadius:17,backgroundColor:pressed?p.panel3:'transparent'}]}>
-       <LogOut size={22} color={p.text} strokeWidth={1.8}/><Text style={{fontSize:16,color:p.text}}>Sair</Text>
-     </Pressable>
-   </ScrollView>
    <View style={[ui.row,{borderTopWidth:StyleSheet.hairlineWidth,borderColor:p.border,paddingTop:12}]}>
     <Pressable accessibilityRole="button" onPress={()=>visit('Settings')} style={[ui.row,ui.fill,{paddingLeft:12,minHeight:48}]}>
      <Settings size={21} color={p.text}/><Text style={{fontSize:16,color:p.text}}>Configurações</Text>
