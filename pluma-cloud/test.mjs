@@ -67,6 +67,10 @@ test('Rules preserve other matches and work with a renamed database variable', (
   const merged = merge(original, file);
   assert.equal(merge(merged, file), merged);
   assert.ok(merged.includes('$(db)') && merged.includes('match /posts/'));
+  assert.ok(merged.includes('match /conversations/{conversationId}'));
+  assert.ok(merged.includes('match /servers/{serverId}'));
+  assert.ok(merged.includes('getAfter(/databases/'));
+
   assert.throws(() => merge('unknown', file));
 });
 
