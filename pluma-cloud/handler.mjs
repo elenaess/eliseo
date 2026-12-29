@@ -51,7 +51,7 @@ export function handler(authenticate, consult) {
     } catch (error) {
       const message = String(error?.message || '');
       if (message.includes(' · 429 · ')) return fail(429);
-      return fail(502);
+      return Response.json({error: message && message !== 'stop' ? message.slice(0, 240) : 'Provedor indisponível.'}, {status: 502, headers: {'Cache-Control': 'no-store'}});
     }
   };
 }
