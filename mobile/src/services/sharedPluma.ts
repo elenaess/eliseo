@@ -2,7 +2,8 @@ import {getIdToken} from '@react-native-firebase/auth';
 import {auth} from './firebase';
 import type {Mode} from './pluma';
 import type {PlumaAction} from './plumaActions';
-export type Turn = {question: string; answer: string; source?: string; action?: PlumaAction; actionStatus?: 'pending'|'done'|'cancelled'; actionError?: string};
+import type {Mode} from './pluma';
+export type Turn = {question: string; answer: string; source?: string; quality?: Mode; action?: PlumaAction; actionStatus?: 'pending'|'done'|'cancelled'; actionError?: string};
 export async function sharedPluma(
   uid: string,
   mode: Mode,
