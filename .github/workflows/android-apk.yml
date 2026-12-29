@@ -42,6 +42,10 @@ jobs:
         working-directory: mobile
         run: npm ci
 
+      - name: Verificar tipos TypeScript
+        working-directory: mobile
+        run: npx --no-install tsc --noEmit --pretty false
+
       - name: Baixar fonte Google Sans
         run: |
           mkdir -p mobile/android/app/src/main/assets/fonts
