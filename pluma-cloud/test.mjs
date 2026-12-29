@@ -69,9 +69,16 @@ test('Rules preserve other matches and work with a renamed database variable', (
   assert.ok(merged.includes('$(db)') && merged.includes('match /posts/'));
   assert.ok(merged.includes('match /conversations/{conversationId}'));
   assert.ok(merged.includes('match /servers/{serverId}'));
+  assert.ok(merged.includes('match /posts/{postId}/votes/{uid}'));
+  assert.ok(merged.includes('match /posts/{postId}/interests/{uid}'));
+  assert.ok(merged.includes('request.resource.data.parentId'));
+  assert.ok(merged.includes('match /posts/{postId}/comments/{commentId}'));
   assert.ok(merged.includes('getAfter(/databases/'));
 
   assert.throws(() => merge('unknown', file));
+  const setup = fs.readFileSync(new URL('./setup.sh', import.meta.url), 'utf8');
+  assert.match(setup, /Atualizando a configuração do Kado/);
+  assert.match(setup, /KADO_API_URL/);
 });
 
 import {checkCloud} from './check-cloud.mjs';
