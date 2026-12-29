@@ -48,8 +48,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     secrets=$(wrangler secret list)
     for name in GROQ_API_KEY GEMINI_API_KEY; do
       if ! grep -qw "$name" <<< "$secrets"; then
-        echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
-        wrangler secret put "$name"
+        echo "Fallback opcional $name não configurado; Kado continuará funcionando como modelo principal."
       fi
     done
     unset secrets
@@ -87,8 +86,7 @@ unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
 secrets=$(wrangler secret list)
 for name in GROQ_API_KEY GEMINI_API_KEY; do
   if ! grep -qw "$name" <<< "$secrets"; then
-    echo "Fallback $name ainda não configurado. Informe a chave para habilitar a troca automática."
-    wrangler secret put "$name"
+    echo "Fallback opcional $name não configurado; Kado continuará funcionando como modelo principal."
   fi
 done
 unset secrets
