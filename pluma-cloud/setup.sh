@@ -63,7 +63,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     secrets=$(wrangler secret list)
     configure_optional_secret GEMINI_API_KEY "Gemini (Rápido, análise e criação de imagens)" "$secrets"
     secrets=$(wrangler secret list)
-    configure_optional_secret GROQ_API_KEY "GPT/Groq (apoio do Alto)" "$secrets"
+    configure_optional_secret GROQ_API_KEY "serviço de apoio do Alto" "$secrets"
     unset secrets
   elif [[ ${1:-} == --cloud-only ]]; then
     echo "Abrindo autenticação da Cloudflare no navegador..."
