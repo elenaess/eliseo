@@ -13,3 +13,6 @@ simple = { limit = 8, period = 60 }
 name = "SHARED"
 namespace_id = "44002"
 simple = { limit = 60, period = 60 }
+
+[ai]
+binding = "AI"
