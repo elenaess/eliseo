@@ -142,7 +142,8 @@ export async function consult(
   past: {question: string; answer: string}[],
   signal: AbortSignal,
   runtime: RuntimeConfig = {},
-  image?: PlumaImageInput
+  image?: PlumaImageInput,
+  ai?: any
 ) {
   const preferred = config.mode;
   // Every preset has a fallback chain so one unavailable provider cannot break the whole chat.
