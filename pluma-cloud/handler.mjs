@@ -42,10 +42,10 @@ export function handler(authenticate, consult, generateImage, searchWeb) {
     }
     if (route === '/image') {
       const prompt = data?.prompt;
-      if (!valid(prompt, 1500) || !generateImage || !env.GEMINI_API_KEY) return fail(400);
+      if (!valid(prompt, 1500) || !generateImage || !env.AI) return fail(400);
       if (!(await env.SHARED.limit({key: 'pluma-image'})).success) return fail(429);
       try {
-        const image = await generateImage(prompt.trim(), env.GEMINI_API_KEY, req.signal);
+        const image = await generateImage(prompt.trim(), env.AI, req.signal);
         return Response.json(image, {headers: {'Cache-Control': 'no-store'}});
       } catch (error) {
         const message = String(error?.message || '');
@@ -76,7 +76,7 @@ export function handler(authenticate, consult, generateImage, searchWeb) {
         KADO_API_URL: env.KADO_API_URL,
         KADO_MODEL: env.KADO_MODEL,
         KADO_SAFETY_IDENTIFIER: safetyIdentifier,
-      }, image);
+      }, image, env.AI);
       return Response.json({answer, source}, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
       const message = String(error?.message || '');
