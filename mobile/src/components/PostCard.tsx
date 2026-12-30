@@ -23,6 +23,7 @@ import {
 import type {EliseoMediaPost} from '../services/media';
 import {cachedTotals, totals, reaction, watchInvalidation} from '../services/engagement';
 import {Avatar} from './Avatar';
+import {StatusDot, normalizeEliseoStatus} from './StatusDot';
 import {UserProfileTrigger} from './UserProfileTrigger';
 import {ui, usePlums, IconButton} from './Plums';
 import {Embeds} from './Embeds';
@@ -191,13 +192,20 @@ export function usePeople(ids: string[]) {
 export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp?: any}) {
   const p = usePlums(),
     name = person?.socialName || person?.username || t('plums.member');
+  const status = normalizeEliseoStatus(person?.status);
+  const statusLabel = status === 'online' ? 'Online' : status === 'busy' ? 'Ocupado' : 'Offline';
   return (
-    <View style={ui.row}>
-      <Avatar name={name} uri={person?.avatar} size={50} shape="rounded-square" />
-      <View style={{flex: 1, gap: 2}}>
-        <View style={{flexDirection:'row',alignItems:'baseline',gap:7,flexWrap:'wrap'}}>
+    <View style={[ui.row,{alignItems:'center',gap:11}]}>
+      <Avatar name={name} uri={person?.avatar} size={50} />
+      <View style={{flex: 1, gap: 4}}>
+        <View style={{flexDirection:'row',alignItems:'baseline',gap:7,flexWrap:'wrap',
+          paddingBottom:5,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:p.border}}>
           <Text numberOfLines={1} style={{color:p.text,fontWeight:'700',fontSize:14}}>{name}</Text>
           {!!person?.username&&<Text numberOfLines={1} style={{color:p.muted,fontSize:12,fontStyle:'italic',fontWeight:'400'}}>@{person.username}</Text>}
+        </View>
+        <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
+          <StatusDot status={status} size={9} borderColor={p.bg}/>
+          <Text numberOfLines={1} style={{color:p.muted,fontSize:10,fontWeight:'500'}}>{statusLabel}</Text>
         </View>
         <Text numberOfLines={1} style={[ui.hint,{color:p.muted,fontSize:10}]}>
           {[person?.institutionTag,postTime(stamp)].filter(Boolean).join(' · ')}
