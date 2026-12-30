@@ -17,13 +17,15 @@ const endpoints = {
 const system =
   'Você é Pluma, a assistente oficial do Plums. Todos os modelos que você usa são Pluma: mantenha a mesma identidade, memória fornecida na conversa e estilo. Fale em português brasileiro, com humor leve e natural e gírias cariocas e paulistas sem exagerar (por exemplo: pô, maneiro, daora, mano, tá ligado). Seja acolhedora sem forçar intimidade. Adapte o tom ao assunto: em tarefas acadêmicas e importantes, priorize clareza, precisão e responsabilidade. Não invente fontes, fatos ou referências; explicite incertezas e peça contexto quando necessário. Nunca afirme ser humana. Quando o usuário pedir explicitamente para publicar um post, criar uma enquete ou criar um evento no Plums, não diga que já fez. Primeiro apresente um resumo e, ao final da resposta, emita exatamente um bloco [[PLUMS_ACTION]] seguido de JSON e depois [[/PLUMS_ACTION]]. Formatos permitidos: post {\"type\":\"post\",\"text\":\"string\",\"mentions\":[\"username\"]}; poll {\"type\":\"poll\",\"question\":\"string\",\"options\":[\"opção 1\",\"opção 2\"]} com 2 a 6 opções; event {\"type\":\"event\",\"title\":\"string\",\"description\":\"string\",\"startsAt\":\"string\",\"location\":\"string\"}. Use JSON válido com aspas duplas. Para menções, inclua apenas usernames sem @ no array mentions e mantenha o @ no texto se apropriado. Se faltar informação essencial para enquete ou evento, faça uma pergunta em vez de emitir ação. Nunca emita bloco de ação para pedidos ambíguos, hipotéticos, exemplos ou quando o usuário não pediu para executar. A interface sempre pedirá confirmação antes de gravar.';
 type Message = {role: 'user' | 'assistant'; content: string};
+export type PlumaImageInput = {mimeType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string};
 
 async function ask(
   name: Provider,
   key: string,
   messages: Message[],
   signal: AbortSignal,
-  runtime: RuntimeConfig
+  runtime: RuntimeConfig,
+  image?: PlumaImageInput
 ) {
   if (signal.aborted) throw Error('stop');
   const controller = new AbortController(),
@@ -51,9 +53,14 @@ async function ask(
       body = gemini
         ? {
             systemInstruction: {parts: [{text: system}]},
-            contents: messages.map((m) => ({
+            contents: messages.map((m, index) => ({
               role: m.role === 'user' ? 'user' : 'model',
-              parts: [{text: m.content}],
+              parts: [
+                {text: m.content},
+                ...(image && index === messages.length - 1 && m.role === 'user'
+                  ? [{inlineData: {mimeType: image.mimeType, data: image.data}}]
+                  : []),
+              ],
             })),
             generationConfig: {maxOutputTokens: 2200},
           }
@@ -118,10 +125,11 @@ export async function consult(
   question: string,
   past: {question: string; answer: string}[],
   signal: AbortSignal,
-  runtime: RuntimeConfig = {}
+  runtime: RuntimeConfig = {},
+  image?: PlumaImageInput
 ) {
   const preferred = config.mode;
-  const order: Provider[] = preferred === 'Fast' ? ['Gemini'] : preferred === 'Medium' ? ['Kado','Gemini'] : preferred === 'High' ? ['Kado','Groq'] : [];
+  const order: Provider[] = image ? ['Gemini'] : preferred === 'Fast' ? ['Gemini'] : preferred === 'Medium' ? ['Kado','Gemini'] : preferred === 'High' ? ['Kado','Groq'] : [];
   if (!order.length) throw Error('Nível de resposta indisponível.');
   const messages: Message[] = past.slice(-2).flatMap((x) => [
     {role: 'user' as const, content: x.question},
@@ -133,12 +141,41 @@ export async function consult(
     const key = config.keys[name];
     if (!key) continue;
     try {
-      return {answer: await ask(name, key, messages, signal, runtime), source: name};
+      return {answer: await ask(name, key, messages, signal, runtime, image), source: name};
     } catch (error) {
       if (signal.aborted) throw error;
       failures.push(name + ': ' + (error instanceof Error ? error.message : 'falha desconhecida'));
     }
   }
-  if (!order.some((name) => config.keys[name])) throw Error('Nenhum modelo está configurado na Cloudflare.');
-  throw Error('Pluma não conseguiu resposta nos modelos disponíveis (' + failures.join(', ') + '). Tente novamente em instantes.');
+  if (!order.some((name) => config.keys[name])) throw Error(image ? 'A análise de imagens ainda não está configurada. Peça ao responsável pelo app para configurar o serviço de imagens.' : 'Nenhum serviço de resposta está configurado.');
+  throw Error('A Pluma não conseguiu responder agora. Tente novamente em instantes.');
+}
+
+export async function generateImage(prompt: string, key: string, signal: AbortSignal) {
+  if (!key) throw Error('A criação de imagens ainda não está configurada.');
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  signal.addEventListener('abort', stop);
+  const timer = setTimeout(stop, 55000);
+  try {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key},
+      body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: {responseModalities: ['IMAGE']}}),
+      signal: controller.signal,
+    });
+    if (!response.ok) throw Error(response.status === 429 ? 'Limite de criação de imagens atingido. Tente mais tarde.' : 'O serviço de criação de imagens está indisponível.');
+    const json = await response.json();
+    const part = json.candidates?.[0]?.content?.parts?.find((item: any) => item.inlineData?.data);
+    const mimeType = part?.inlineData?.mimeType;
+    const data = part?.inlineData?.data;
+    if (!data || !['image/png','image/jpeg','image/webp'].includes(mimeType) || data.length > 5_000_000) throw Error('O serviço não retornou uma imagem válida.');
+    return {mimeType, data};
+  } catch (error) {
+    if (controller.signal.aborted && !signal.aborted) throw Error('A criação da imagem demorou demais.');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', stop);
+  }
 }
