@@ -14,3 +14,12 @@ O Worker verifica o token Firebase e usa segredos de servidor. Kado é o modelo 
 
 
 A pesquisa web da Pluma usa Tavily. Configure a chave como Secret `TAVILY_API_KEY` no Worker Cloudflare; o instalador `bash debian.sh --refresh` solicita essa chave se ainda não existir. A chave permanece somente no backend e nunca deve ser incluída no APK. Sem a chave, o chat continua funcionando, mas não injeta resultados de pesquisa. O endpoint usado é `POST https://api.tavily.com/search`, com pesquisa básica e até seis resultados.
+
+
+## Imagens com Cloudflare Workers AI
+
+O Worker usa o binding `AI` configurado em `wrangler.toml`; não é necessária uma API Key separada para esses modelos.
+- Geração de imagens: `@cf/black-forest-labs/flux-1-schnell`.
+- Análise de fotos: `@cf/meta/llama-3.2-11b-vision-instruct`; Gemini permanece como alternativa.
+- Antes da primeira utilização do modelo Llama Vision, o titular da conta deve aceitar a licença e a política de uso da Meta no fluxo oficial da Cloudflare.
+- Workers AI tem franquia e cobrança conforme a conta; acompanhe consumo e limites no painel Cloudflare.
