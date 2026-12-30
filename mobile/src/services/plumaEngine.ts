@@ -129,7 +129,8 @@ export async function consult(
   image?: PlumaImageInput
 ) {
   const preferred = config.mode;
-  const order: Provider[] = image ? ['Gemini'] : preferred === 'Fast' ? ['Gemini'] : preferred === 'Medium' ? ['Kado','Gemini'] : preferred === 'High' ? ['Kado','Groq'] : [];
+  // Every preset has a fallback chain so one unavailable provider cannot break the whole chat.
+  const order: Provider[] = image ? ['Gemini'] : preferred === 'Fast' ? ['Gemini','Kado','Groq'] : preferred === 'Medium' ? ['Kado','Gemini','Groq'] : preferred === 'High' ? ['Kado','Groq','Gemini'] : [];
   if (!order.length) throw Error('Nível de resposta indisponível.');
   const messages: Message[] = past.slice(-2).flatMap((x) => [
     {role: 'user' as const, content: x.question},
@@ -144,7 +145,10 @@ export async function consult(
       return {answer: await ask(name, key, messages, signal, runtime, image), source: name};
     } catch (error) {
       if (signal.aborted) throw error;
-      failures.push(name + ': ' + (error instanceof Error ? error.message : 'falha desconhecida'));
+      const detail = error instanceof Error ? error.message : 'falha desconhecida';
+      failures.push(name + ': ' + detail);
+      // Keep provider diagnostics in Worker logs, never in the public chat response.
+      console.error('Pluma provider request failed:', name, detail.slice(0, 180));
     }
   }
   if (!order.some((name) => config.keys[name])) throw Error(image ? 'A análise de imagens ainda não está configurada. Peça ao responsável pelo app para configurar o serviço de imagens.' : 'Nenhum serviço de resposta está configurado.');
