@@ -1,5 +1,5 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
-import {consult} from '../mobile/src/services/plumaEngine.ts';
+import {consult, generateImage} from '../mobile/src/services/plumaEngine.ts';
 import {handler} from './handler.mjs';
 
 const keys = createRemoteJWKSet(
@@ -26,7 +26,7 @@ async function authenticate(token) {
     throw Error('session');
   return payload.sub;
 }
-const chat = handler(authenticate, consult);
+const chat = handler(authenticate, consult, generateImage);
 export default {
   fetch(request, env) {
     if (request.method === 'GET' && new URL(request.url).pathname === '/.well-known/pluma-deploy' && env.PLUMA_DEPLOY_ID) {
