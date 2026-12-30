@@ -25,7 +25,8 @@ async function ask(
   messages: Message[],
   signal: AbortSignal,
   runtime: RuntimeConfig,
-  image?: PlumaImageInput
+  image?: PlumaImageInput,
+  ai?: any
 ) {
   if (signal.aborted) throw Error('stop');
   const controller = new AbortController(),
@@ -120,6 +121,21 @@ async function ask(
   }
 }
 
+
+async function askCloudflareVision(image: PlumaImageInput, question: string, ai: any, signal: AbortSignal) {
+  if (!ai?.run) throw Error('Cloudflare Workers AI não está habilitado.');
+  if (signal.aborted) throw Error('stop');
+  const result = await ai.run('@cf/meta/llama-3.2-11b-vision-instruct', {
+    prompt: 'Responda em português brasileiro. Analise a imagem com atenção e responda à pergunta. Se não conseguir identificar algo, diga isso claramente. Pergunta: ' + question,
+    image: 'data:' + image.mimeType + ';base64,' + image.data,
+    max_tokens: 1200,
+    temperature: 0.3,
+  });
+  const answer = typeof result?.response === 'string' ? result.response : typeof result?.result === 'string' ? result.result : '';
+  if (!answer.trim()) throw Error('O modelo de visão retornou uma resposta vazia.');
+  return answer.trim();
+}
+
 export async function consult(
   config: Config,
   question: string,
@@ -138,6 +154,17 @@ export async function consult(
   ]);
   messages.push({role: 'user', content: question});
   const failures: string[] = [];
+  if (image) {
+    try {
+      const answer = await askCloudflareVision(image, question, ai, signal);
+      return {answer, source: 'Cloudflare Vision'};
+    } catch (error) {
+      if (signal.aborted) throw error;
+      const detail = error instanceof Error ? error.message : 'falha desconhecida';
+      failures.push('Cloudflare Vision: ' + detail);
+      console.error('Pluma vision request failed:', detail.slice(0, 180));
+    }
+  }
   for (const name of order) {
     const key = config.keys[name];
     if (!key) continue;
@@ -151,33 +178,28 @@ export async function consult(
       console.error('Pluma provider request failed:', name, detail.slice(0, 180));
     }
   }
-  if (!order.some((name) => config.keys[name])) throw Error(image ? 'A análise de imagens ainda não está configurada. Peça ao responsável pelo app para configurar o serviço de imagens.' : 'Nenhum serviço de resposta está configurado.');
+  if (!order.some((name) => config.keys[name])) throw Error(image ? 'Não foi possível analisar a imagem. Verifique a configuração do serviço de visão.' : 'Nenhum serviço de resposta está configurado.');
   throw Error('A Pluma não conseguiu responder agora. Tente novamente em instantes.');
 }
 
-export async function generateImage(prompt: string, key: string, signal: AbortSignal) {
-  if (!key) throw Error('A criação de imagens ainda não está configurada.');
+export async function generateImage(prompt: string, ai: any, signal: AbortSignal) {
+  if (!ai?.run) throw Error('Cloudflare Workers AI não está habilitado neste Worker.');
+  if (signal.aborted) throw Error('stop');
   const controller = new AbortController();
   const stop = () => controller.abort();
   signal.addEventListener('abort', stop);
   const timer = setTimeout(stop, 55000);
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'x-goog-api-key': key},
-      body: JSON.stringify({contents: [{role: 'user', parts: [{text: prompt}]}], generationConfig: {responseModalities: ['IMAGE']}}),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw Error(response.status === 429 ? 'Limite de criação de imagens atingido. Tente mais tarde.' : 'O serviço de criação de imagens está indisponível.');
-    const json = await response.json();
-    const part = json.candidates?.[0]?.content?.parts?.find((item: any) => item.inlineData?.data);
-    const mimeType = part?.inlineData?.mimeType;
-    const data = part?.inlineData?.data;
-    if (!data || !['image/png','image/jpeg','image/webp'].includes(mimeType) || data.length > 5_000_000) throw Error('O serviço não retornou uma imagem válida.');
-    return {mimeType, data};
+    const result = await ai.run('@cf/black-forest-labs/flux-1-schnell', {prompt, steps: 4});
+    const data = result?.image;
+    if (typeof data !== 'string' || !data.length || data.length > 5_000_000) {
+      throw Error('O FLUX não retornou uma imagem válida.');
+    }
+    return {mimeType: 'image/jpeg', data};
   } catch (error) {
     if (controller.signal.aborted && !signal.aborted) throw Error('A criação da imagem demorou demais.');
-    throw error;
+    const detail = error instanceof Error ? error.message : 'Serviço indisponível.';
+    throw Error(detail.slice(0, 200));
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', stop);
