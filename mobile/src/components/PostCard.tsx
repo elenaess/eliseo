@@ -193,19 +193,18 @@ export function PostIdentity({person, stamp}: {person?: EliseoUser | null; stamp
   const p = usePlums(),
     name = person?.socialName || person?.username || t('plums.member');
   const status = normalizeEliseoStatus(person?.status);
-  const statusLabel = status === 'online' ? 'Online' : status === 'busy' ? 'Ocupado' : 'Offline';
   return (
     <View style={[ui.row,{alignItems:'center',gap:11}]}>
-      <Avatar name={name} uri={person?.avatar} size={50} />
-      <View style={{flex: 1, gap: 4}}>
-        <View style={{flexDirection:'row',alignItems:'baseline',gap:7,flexWrap:'wrap',
-          paddingBottom:5,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:p.border}}>
+      <View style={{width:50,height:50,justifyContent:'center'}}>
+        <Avatar name={name} uri={person?.avatar} size={50} />
+        <View style={{position:'absolute',left:-2,bottom:1}}>
+          <StatusDot status={status} size={10} borderColor={p.bg}/>
+        </View>
+      </View>
+      <View style={{flex:1,gap:2}}>
+        <View style={{flexDirection:'row',alignItems:'baseline',gap:7,flexWrap:'wrap'}}>
           <Text numberOfLines={1} style={{color:p.text,fontWeight:'700',fontSize:14}}>{name}</Text>
           {!!person?.username&&<Text numberOfLines={1} style={{color:p.muted,fontSize:12,fontStyle:'italic',fontWeight:'400'}}>@{person.username}</Text>}
-        </View>
-        <View style={{flexDirection:'row',alignItems:'center',gap:5}}>
-          <StatusDot status={status} size={9} borderColor={p.bg}/>
-          <Text numberOfLines={1} style={{color:p.muted,fontSize:10,fontWeight:'500'}}>{statusLabel}</Text>
         </View>
         <Text numberOfLines={1} style={[ui.hint,{color:p.muted,fontSize:10}]}>
           {[person?.institutionTag,postTime(stamp)].filter(Boolean).join(' · ')}
