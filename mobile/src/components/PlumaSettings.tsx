@@ -45,7 +45,7 @@ export function PlumaSettings({
         contentContainerStyle={[ui.section, {paddingBottom: 52}]}
       >
         <Text style={[ui.body,{color:p.muted}]}>
-          Escolha o equilíbrio entre velocidade e profundidade. A Pluma seleciona os provedores automaticamente; os nomes dos modelos ficam ocultos.
+          Escolha o equilíbrio entre velocidade e profundidade. A Pluma cuida automaticamente da tecnologia necessária para responder.
         </Text>
         <View style={{gap:10}}>
           {modes.map((n)=>(
