@@ -2,13 +2,15 @@ import {getIdToken} from '@react-native-firebase/auth';
 import {auth} from './firebase';
 import type {Mode} from './pluma';
 import type {PlumaAction} from './plumaActions';
-export type Turn = {question: string; answer: string; source?: string; quality?: Mode; action?: PlumaAction; actionStatus?: 'pending'|'done'|'cancelled'; actionError?: string};
+import type {PlumaImageInput} from './plumaEngine';
+export type Turn = {question: string; answer: string; source?: string; quality?: Mode; action?: PlumaAction; actionStatus?: 'pending'|'done'|'cancelled'; actionError?: string; imageUri?: string; answerImage?: string};
 export async function sharedPluma(
   uid: string,
   mode: Mode,
   question: string,
   past: Turn[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  image?: PlumaImageInput
 ) {
   const user = auth.currentUser;
   if (!user || user.uid !== uid) throw Error('Entre novamente na sua conta.');
@@ -20,6 +22,7 @@ export async function sharedPluma(
     body: JSON.stringify({
       mode,
       question,
+      ...(image ? {image} : {}),
       past: past.slice(-2).map((t) => ({question: t.question, answer: t.answer.slice(0, 3200)})),
     }),
     signal,
@@ -46,4 +49,24 @@ export async function sharedPluma(
   if (typeof answer !== 'string' || !answer.trim() || typeof source !== 'string')
     throw Error('Resposta inválida.');
   return {answer, source};
+}
+
+export async function generatePlumaImage(uid: string, prompt: string, signal: AbortSignal) {
+  const user = auth.currentUser;
+  if (!user || user.uid !== uid) throw Error('Entre novamente na sua conta.');
+  const token = await getIdToken(user);
+  const response = await fetch('https://pluma-plums.eliseeo.workers.dev/image', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+    body: JSON.stringify({prompt}),
+    signal,
+  });
+  if (!response.ok) {
+    let message = 'Não foi possível criar a imagem agora.';
+    try { const data = await response.json(); if (typeof data.error === 'string') message = data.error; } catch {}
+    throw Error(message);
+  }
+  const result = await response.json();
+  if (!['image/png','image/jpeg','image/webp'].includes(result.mimeType) || typeof result.data !== 'string' || result.data.length > 5_000_000) throw Error('A imagem recebida é inválida.');
+  return {mimeType: result.mimeType as PlumaImageInput['mimeType'], data: result.data as string};
 }
