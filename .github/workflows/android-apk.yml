@@ -1,4 +1,5 @@
 name: Plums Android
+# Rebuild after the profile TypeScript correction.
 
 on:
   workflow_dispatch:
