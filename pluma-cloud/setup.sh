@@ -65,11 +65,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     secrets=$(wrangler secret list)
     configure_optional_secret GROQ_API_KEY "serviço de apoio do Alto" "$secrets"
     secrets=$(wrangler secret list)
-    configure_optional_secret SEARXNG_URL "URL HTTPS do SearXNG (busca principal)" "$secrets"
-    secrets=$(wrangler secret list)
-    configure_optional_secret BRAVE_SEARCH_API_KEY "chave Brave Search (fallback)" "$secrets"
-    secrets=$(wrangler secret list)
-    configure_optional_secret EXA_API_KEY "chave Exa (fallback semântico)" "$secrets"
+    configure_optional_secret TAVILY_API_KEY "Tavily Search (pesquisa web)" "$secrets"
     unset secrets
   elif [[ ${1:-} == --cloud-only ]]; then
     echo "Abrindo autenticação da Cloudflare no navegador..."
