@@ -68,9 +68,9 @@ export function handler(authenticate, consult, generateImage, searchWeb) {
     try {
       const safetyIdentifier = await kadoSafetyIdentifier(uid);
       let prompt = question;
-      if (searchWeb && /\\b(pesquis(a|e)|na web|fontes|referências|notícias|hoje|atualizado|atualizada|mais recente|preço atual)\\b/i.test(question)) {
+      if (searchWeb && /\b(pesquis(a|e)|na web|fontes|referências|notícias|hoje|atualizado|atualizada|mais recente|preço atual)\b/i.test(question)) {
         const results = await searchWeb(question, env);
-        if (results.length) prompt += '\\n\\nPesquise e use somente estes resultados como contexto inicial. Diferencie o que está confirmado do que é apenas resumo de busca. Inclua links Markdown para as fontes usadas:\\n' + results.map((item) => '- ' + item.title + ' — ' + item.snippet + ' (' + item.url + ')').join('\\n');
+        if (results.length) prompt += '\n\nPesquise e use somente estes resultados como contexto inicial. Diferencie o que está confirmado do que é apenas resumo de busca. Inclua links Markdown para as fontes usadas:\n' + results.map((item) => '- ' + item.title + ' — ' + item.snippet + ' (' + item.url + ')').join('\n');
       }
       const {answer, source} = await consult({keys, mode}, prompt, past, req.signal, {
         KADO_API_URL: env.KADO_API_URL,
