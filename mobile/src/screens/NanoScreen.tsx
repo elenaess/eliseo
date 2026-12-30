@@ -262,7 +262,7 @@ function Chat({uid}: {uid: string}) {
               >
                 <View style={ui.fill}>
                   <Text style={[ui.heading, {color: p.text}]}>{labels[m]}</Text>
-                  <Text style={[ui.hint, {color: p.muted}]}>{m === 'Fast' ? 'Gemini · resposta mais rápida' : m === 'Medium' ? 'Kado com Gemini como apoio' : 'Kado com GPT como apoio'}</Text>
+                  <Text style={[ui.hint, {color: p.muted}]}>{m === 'Fast' ? 'Prioriza respostas rápidas' : m === 'Medium' ? 'Equilibra velocidade e qualidade' : 'Prioriza raciocínio aprofundado'}</Text>
                 </View>
                 {mode === m && <Check color={p.accent} />}
               </Pressable>
