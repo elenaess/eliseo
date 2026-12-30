@@ -1,6 +1,7 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
 import {consult, generateImage} from '../mobile/src/services/plumaEngine.ts';
 import {handler} from './handler.mjs';
+import {searchWeb} from './search.mjs';
 
 const keys = createRemoteJWKSet(
   new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
@@ -26,7 +27,7 @@ async function authenticate(token) {
     throw Error('session');
   return payload.sub;
 }
-const chat = handler(authenticate, consult, generateImage);
+const chat = handler(authenticate, consult, generateImage, searchWeb);
 export default {
   fetch(request, env) {
     if (request.method === 'GET' && new URL(request.url).pathname === '/.well-known/pluma-deploy' && env.PLUMA_DEPLOY_ID) {
