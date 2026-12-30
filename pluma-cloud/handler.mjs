@@ -6,9 +6,10 @@ async function kadoSafetyIdentifier(uid) {
   return 'usr_' + hex.slice(0, 32);
 }
 const valid = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
-export function handler(authenticate, consult) {
+export function handler(authenticate, consult, generateImage) {
   return async (req, env) => {
-    if (req.method !== 'POST' || new URL(req.url).pathname !== '/chat') return fail(404);
+    const route = new URL(req.url).pathname;
+    if (req.method !== 'POST' || !['/chat','/image'].includes(route)) return fail(404);
     const token = /^Bearer (\S{1,8192})$/.exec(req.headers.get('authorization') || '')?.[1];
     if (!token) return fail(401);
     let uid;
@@ -29,7 +30,7 @@ export function handler(authenticate, consult) {
       while (true) {
         const {done, value} = await reader.read();
         if (done) break;
-        if ((bytes += value.byteLength) > 49152) {
+        if ((bytes += value.byteLength) > (route === '/image' ? 7_000_000 : 5_000_000)) {
           await reader.cancel();
           return fail(413);
         }
@@ -39,13 +40,26 @@ export function handler(authenticate, consult) {
     } catch {
       return fail(400);
     }
-    const {mode, question, past = []} = data || {};
+    if (route === '/image') {
+      const prompt = data?.prompt;
+      if (!valid(prompt, 1500) || !generateImage || !env.GEMINI_API_KEY) return fail(400);
+      if (!(await env.SHARED.limit({key: 'pluma-image'})).success) return fail(429);
+      try {
+        const image = await generateImage(prompt.trim(), env.GEMINI_API_KEY, req.signal);
+        return Response.json(image, {headers: {'Cache-Control': 'no-store'}});
+      } catch (error) {
+        const message = String(error?.message || '');
+        return Response.json({error: message.slice(0, 200) || 'Serviço de imagens indisponível.'}, {status: 502, headers: {'Cache-Control': 'no-store'}});
+      }
+    }
+    const {mode, question, past = [], image} = data || {};
     if (
-      !['Fast', 'Medium', 'High', 'Kado', 'Groq', 'Gemini'].includes(mode) ||
+      !['Fast', 'Medium', 'High'].includes(mode) ||
       !valid(question, 1500) ||
       !Array.isArray(past) ||
       past.length > 2 ||
-      past.some((t) => !valid(t?.question, 1500) || !valid(t?.answer, 3200))
+      past.some((t) => !valid(t?.question, 1500) || !valid(t?.answer, 3200)) ||
+      (image !== undefined && (!['image/jpeg','image/png','image/webp'].includes(image?.mimeType) || !valid(image?.data, 4_000_000) || !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)))
     )
       return fail(400);
     const keys = {Kado: env.KADO_API_KEY, Groq: env.GROQ_API_KEY, Gemini: env.GEMINI_API_KEY};
@@ -54,7 +68,7 @@ export function handler(authenticate, consult) {
     try {
       const safetyIdentifier = await kadoSafetyIdentifier(uid);
       const routedMode = mode === 'Kado' ? 'Medium' : mode === 'Gemini' ? 'Fast' : mode === 'Groq' ? 'High' : mode;
-      const {answer, source} = await consult({keys, mode:routedMode}, question, past, req.signal, {
+      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {
         KADO_API_URL: env.KADO_API_URL,
         KADO_MODEL: env.KADO_MODEL,
         KADO_SAFETY_IDENTIFIER: safetyIdentifier,
