@@ -17,7 +17,7 @@ function req(fields = {}, key = 'good', config = env) {
     new Request('https://test/chat', {
       method: 'POST',
       headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
-      body: JSON.stringify({mode: 'Groq', question: 'oi', ...fields}),
+      body: JSON.stringify({mode: 'Fast', question: 'oi', ...fields}),
     }),
     config
   );
@@ -32,6 +32,8 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
   assert.equal((await req({question: 'a'.repeat(55000)})).status, 413);
   assert.equal((await req({past: [{question: 'a', answer: 'a'.repeat(3201)}]})).status, 400);
   assert.equal((await req({mode: 'Fusão'})).status, 400);
+  assert.equal((await req({mode: 'Kado'})).status, 400);
+  assert.equal((await req({image:{mimeType:'image/svg+xml',data:'abc'}})).status,400);
   assert.equal((await req({mode:'Mistral'})).status,400);
   assert.deepEqual(await (await req({keys: {Groq: 'injected'}})).json(), {answer: 'oi', source: 'Groq'});
 });
@@ -44,30 +46,34 @@ test('Fast, Medium and High quality presets are routed by the Worker', async()=>
   }
   assert.deepEqual(seen,['Fast','Medium','High']);
 });
-test('Kado is accepted and receives only Cloudflare-side configuration', async () => {
-  const kadoEnv = {
-    ...env,
-    KADO_API_KEY: 'kado-server-key',
-    KADO_API_URL: 'https://api.kado.example/v1/chat/completions',
-    KADO_MODEL: 'kado-main',
-  };
-  const kado = handler(
+test('Image generation endpoint requires login and validates the prompt', async () => {
+  let generated = '';
+  const imageRoute = handler(
     async () => 'uid',
-    async (config, question, past, signal, runtime) => {
-      assert.equal(config.keys.Kado, 'kado-server-key');
-      assert.equal(runtime.KADO_MODEL, 'kado-main');
-      assert.equal(runtime.KADO_API_URL, kadoEnv.KADO_API_URL);
-      assert.match(runtime.KADO_SAFETY_IDENTIFIER, /^usr_[a-f0-9]{32}$/);
-      return {answer: question, source: 'Kado'};
+    async () => ({answer:'ok',source:'Gemini'}),
+    async (prompt,key) => {
+      assert.equal(key,'gemini-server-key');
+      generated=prompt;
+      return {mimeType:'image/png',data:'aGVsbG8='};
     }
   );
-  const response = await kado(new Request('https://test/chat', {
-    method: 'POST',
-    headers: {Authorization: 'Bearer good', 'Content-Type': 'application/json'},
-    body: JSON.stringify({mode: 'Kado', question: 'oi'}),
-  }), kadoEnv);
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {answer: 'oi', source: 'Kado'});
+  const imageEnv={...env,GEMINI_API_KEY:'gemini-server-key'};
+  const response=await imageRoute(new Request('https://test/image',{
+    method:'POST',
+    headers:{Authorization:'Bearer good','Content-Type':'application/json'},
+    body:JSON.stringify({prompt:'uma ilustração de flores'})
+  }),imageEnv);
+  assert.equal(response.status,200);
+  assert.equal(generated,'uma ilustração de flores');
+  assert.deepEqual(await response.json(),{mimeType:'image/png',data:'aGVsbG8='});
+  const invalid=await imageRoute(new Request('https://test/image',{
+    method:'POST',
+    headers:{Authorization:'Bearer good','Content-Type':'application/json'},
+    body:JSON.stringify({prompt:' '})
+  }),imageEnv);
+  assert.equal(invalid.status,400);
+  assert.equal((await imageRoute(new Request('https://test/image',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),imageEnv)).status,401);
+
 });
 
 test('Rules preserve other matches and work with a renamed database variable', () => {
