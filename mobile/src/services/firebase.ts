@@ -89,6 +89,7 @@ export async function getUserById(uid: string): Promise<EliseoUser | null> {
     avatar: typeof data?.avatar === 'string' ? data.avatar : '',
 
     socialName: typeof data?.socialName === 'string' ? data.socialName : '',
+    // Missing counters default to zero until follow records are available.
     followersCount: Number.isFinite(data?.followersCount) ? Math.max(0, data.followersCount) : 0,
     followingCount: Number.isFinite(data?.followingCount) ? Math.max(0, data.followingCount) : 0,
     bio: typeof data?.bio === 'string' ? data.bio : '',
