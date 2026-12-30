@@ -67,12 +67,11 @@ export function handler(authenticate, consult, generateImage) {
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
       const safetyIdentifier = await kadoSafetyIdentifier(uid);
-      const routedMode = mode === 'Kado' ? 'Medium' : mode === 'Gemini' ? 'Fast' : mode === 'Groq' ? 'High' : mode;
       const {answer, source} = await consult({keys, mode}, question, past, req.signal, {
         KADO_API_URL: env.KADO_API_URL,
         KADO_MODEL: env.KADO_MODEL,
         KADO_SAFETY_IDENTIFIER: safetyIdentifier,
-      });
+      }, image);
       return Response.json({answer, source}, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
       const message = String(error?.message || '');
