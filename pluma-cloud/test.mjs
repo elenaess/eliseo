@@ -149,3 +149,38 @@ test('Search does not call external services when Tavily is not configured', asy
   assert.deepEqual(results,[]);
   assert.equal(calls,0);
 });
+
+import {consult, generateImage} from '../mobile/src/services/plumaEngine.ts';
+test('Cloudflare Vision receives the image data URI and returns the model response', async () => {
+  let received;
+  const ai = {run: async (model, input) => {
+    received = {model, input};
+    return {response: 'A imagem mostra uma paisagem.'};
+  }};
+  const result = await consult(
+    {mode:'Fast',keys:{Gemini:'unused'}},
+    'O que aparece na imagem?',
+    [],
+    new AbortController().signal,
+    {},
+    {mimeType:'image/png',data:'aGVsbG8='},
+    ai
+  );
+  assert.equal(received.model,'@cf/meta/llama-3.2-11b-vision-instruct');
+  assert.equal(received.input.image,'data:image/png;base64,aGVsbG8=');
+  assert.match(received.input.prompt,/O que aparece na imagem/);
+  assert.deepEqual(result,{answer:'A imagem mostra uma paisagem.',source:'Cloudflare Vision'});
+});
+
+test('FLUX image generation returns the base64 image from Workers AI', async () => {
+  let received;
+  const ai = {run: async (model, input) => {
+    received = {model,input};
+    return {image:'aGVsbG8='};
+  }};
+  const result = await generateImage('uma paisagem',ai,new AbortController().signal);
+  assert.equal(received.model,'@cf/black-forest-labs/flux-1-schnell');
+  assert.equal(received.input.steps,4);
+  assert.deepEqual(result,{mimeType:'image/jpeg',data:'aGVsbG8='});
+});
+
