@@ -63,15 +63,21 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
    pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+5,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
-   <View style={[ui.row,{justifyContent:'space-between',alignItems:'center',paddingHorizontal:2,paddingBottom:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:p.border}]}>
-    <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
-     <Avatar size={52} name={name} uri={profile?.avatar}/>
-     <View style={{flex:1,gap:3}}>
-      <Text numberOfLines={1} style={{fontSize:17,fontWeight:'700',color:p.text}}>{name}</Text>
-      {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
-     </View>
-    </Pressable>
-    <LogoMark size={42} tintColor={p.light?'#171614':'#FFFFFF'}/>
+   <View style={{paddingHorizontal:2,paddingTop:2,paddingBottom:12,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:p.border,gap:11}}>
+    <View style={[ui.row,{justifyContent:'space-between',alignItems:'center'}]}>
+     <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
+      <Avatar size={52} name={name} uri={profile?.avatar}/>
+      <View style={{flex:1,gap:3}}>
+       <Text numberOfLines={1} style={{fontSize:17,fontWeight:'700',color:p.text}}>{name}</Text>
+       {!!handle&&<Text numberOfLines={1} style={{fontSize:13,fontStyle:'italic',fontWeight:'300',color:p.muted}}>{handle}</Text>}
+      </View>
+     </Pressable>
+     <LogoMark size={42} tintColor={p.light?'#171614':'#FFFFFF'}/>
+    </View>
+    <View style={[ui.row,{paddingLeft:64,gap:20,alignItems:'center'}]}>
+     <Text style={{fontSize:12,color:p.muted}}><Text style={{fontSize:13,fontWeight:'700',color:p.text}}>{profile?.followersCount ?? 0}</Text> seguidores</Text>
+     <Text style={{fontSize:12,color:p.muted}}><Text style={{fontSize:13,fontWeight:'700',color:p.text}}>{profile?.followingCount ?? 0}</Text> seguindo</Text>
+    </View>
    </View>
    <ScrollView style={ui.fill} contentContainerStyle={{flexGrow:1,justifyContent:'center'}} showsVerticalScrollIndicator={false}>
     {rows.map(([key,Icon,label])=>
