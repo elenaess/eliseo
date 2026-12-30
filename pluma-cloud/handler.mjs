@@ -6,7 +6,7 @@ async function kadoSafetyIdentifier(uid) {
   return 'usr_' + hex.slice(0, 32);
 }
 const valid = (s, max) => typeof s === 'string' && s.trim().length > 0 && s.length <= max;
-export function handler(authenticate, consult, generateImage) {
+export function handler(authenticate, consult, generateImage, searchWeb) {
   return async (req, env) => {
     const route = new URL(req.url).pathname;
     if (req.method !== 'POST' || !['/chat','/image'].includes(route)) return fail(404);
@@ -67,7 +67,12 @@ export function handler(authenticate, consult, generateImage) {
     if (!(await env.SHARED.limit({key: 'pluma'})).success) return fail(429);
     try {
       const safetyIdentifier = await kadoSafetyIdentifier(uid);
-      const {answer, source} = await consult({keys, mode}, question, past, req.signal, {
+      let prompt = question;
+      if (searchWeb && /\\b(pesquis(a|e)|na web|fontes|referências|notícias|hoje|atualizado|atualizada|mais recente|preço atual)\\b/i.test(question)) {
+        const results = await searchWeb(question, env);
+        if (results.length) prompt += '\\n\\nPesquise e use somente estes resultados como contexto inicial. Diferencie o que está confirmado do que é apenas resumo de busca. Inclua links Markdown para as fontes usadas:\\n' + results.map((item) => '- ' + item.title + ' — ' + item.snippet + ' (' + item.url + ')').join('\\n');
+      }
+      const {answer, source} = await consult({keys, mode}, prompt, past, req.signal, {
         KADO_API_URL: env.KADO_API_URL,
         KADO_MODEL: env.KADO_MODEL,
         KADO_SAFETY_IDENTIFIER: safetyIdentifier,
