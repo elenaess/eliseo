@@ -130,22 +130,25 @@ test('Cloudflare preflight distinguishes wrong domain, scope and invalid token w
   await assert.rejects(check([401],[401]),e=>e.message.includes('falhou')&&!e.message.includes('private-test-value'));
 });
 
-test('Search uses SearXNG first and falls back to Brave', async () => {
-  const calls=[];
-  const fetcher=async(url,options={})=>{
-    calls.push(String(url));
-    if(String(url).includes('searx.example')) return Response.json({results:[]});
-    return Response.json({web:{results:[{title:'Fonte oficial',url:'https://example.org/doc',description:'Resumo verificável'}]}});
-  };
-  const results=await searchWeb('novidade de tecnologia',{SEARXNG_URL:'https://searx.example',BRAVE_SEARCH_API_KEY:'brave-secret'},fetcher);
+test('Search uses Tavily and normalizes web results', async () => {
+  let request;
+  const results=await searchWeb('novidade de tecnologia',{TAVILY_API_KEY:'tavily-secret'},async(url,options)=>{
+    assert.equal(String(url),'https://api.tavily.com/search');
+    request=JSON.parse(options.body);
+    return Response.json({results:[{title:'Fonte oficial',url:'https://example.org/doc',content:'Resumo verificável'}]});
+  });
+  assert.equal(request.api_key,'tavily-secret');
+  assert.equal(request.query,'novidade de tecnologia');
   assert.equal(results.length,1);
   assert.equal(results[0].title,'Fonte oficial');
-  assert.ok(calls[0].includes('searx.example'));
-  assert.ok(calls[1].includes('api.search.brave.com'));
+  assert.equal(results[0].snippet,'Resumo verificável');
 });
-test('Search does not call external services when no provider is configured', async () => {
+test('Search does not call external services when Tavily is not configured', async () => {
   let calls=0;
-  const results=await searchWeb('consulta',{ },async()=>{calls++;return Response.json({});});
+  const results=await searchWeb('consulta',{},async()=>{calls++;return Response.json({});});
+  assert.deepEqual(results,[]);
+  assert.equal(calls,0);
+});
   assert.deepEqual(results,[]);
   assert.equal(calls,0);
 });
