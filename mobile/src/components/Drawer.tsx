@@ -62,8 +62,8 @@ export function Drawer({active,go,children}:{active:string;go:(route:Route)=>voi
  const handle=profile?.username?'@'+profile.username:'';
  return <View {...drag.panHandlers} style={[ui.fill,{backgroundColor:p.panel,overflow:'hidden'}]}>
   <Animated.View accessibilityElementsHidden={!open} importantForAccessibility={open?'auto':'no-hide-descendants'}
-   pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+12,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
-   <View style={[ui.row,{justifyContent:'space-between',alignItems:'center',paddingHorizontal:2,paddingBottom:14,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:p.border}]}>
+   pointerEvents={open?'auto':'none'} style={{position:'absolute',width,top:0,left:0,bottom:0,paddingHorizontal:16,paddingTop:safe.top+5,paddingBottom:safe.bottom+14,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-26,0]})},{scale:x.interpolate({inputRange:[0,1],outputRange:[.95,1]})}]}}>
+   <View style={[ui.row,{justifyContent:'space-between',alignItems:'center',paddingHorizontal:2,paddingBottom:10,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:p.border}]}>
     <Pressable accessibilityRole="button" onPress={()=>visit('Profile')} style={[ui.row,{flex:1,alignItems:'center',gap:12}]}>
      <Avatar size={52} name={name} uri={profile?.avatar}/>
      <View style={{flex:1,gap:3}}>
