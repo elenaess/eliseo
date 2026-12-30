@@ -149,6 +149,3 @@ test('Search does not call external services when Tavily is not configured', asy
   assert.deepEqual(results,[]);
   assert.equal(calls,0);
 });
-  assert.deepEqual(results,[]);
-  assert.equal(calls,0);
-});
