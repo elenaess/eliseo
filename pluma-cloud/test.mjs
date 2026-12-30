@@ -77,6 +77,25 @@ test('Image generation endpoint requires login and validates the prompt', async 
 
 });
 
+
+test('Explicit web research adds sourced context to the model prompt', async () => {
+  let promptSeen='';
+  const route=handler(
+    async()=> 'uid',
+    async (_config,question)=>{promptSeen=question;return {answer:'Resposta com fonte.',source:'Gemini'};},
+    async()=>({mimeType:'image/png',data:'aGVsbG8='}),
+    async (query)=>[{title:'Documentação',url:'https://example.org/docs',snippet:'Resumo da documentação'}]
+  );
+  const response=await route(new Request('https://test/chat',{
+    method:'POST',
+    headers:{Authorization:'Bearer good','Content-Type':'application/json'},
+    body:JSON.stringify({mode:'Medium',question:'Pesquise as novidades de hoje'})
+  }),{...env,GEMINI_API_KEY:'gemini-key'});
+  assert.equal(response.status,200);
+  assert.match(promptSeen,/Documentação/);
+  assert.match(promptSeen,/https:\/\/example.org\/docs/);
+});
+
 test('Rules preserve other matches and work with a renamed database variable', () => {
   const file = fs.readFileSync(new URL('./plums.rules', import.meta.url), 'utf8');
   const original =
