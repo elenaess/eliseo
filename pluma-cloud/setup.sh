@@ -61,7 +61,7 @@ if [[ ${1:-} == --device || ${1:-} == --refresh || ${1:-} == --cloud-only ]]; th
     done
     unset KADO_API_KEY KADO_API_URL KADO_MODEL
     secrets=$(wrangler secret list)
-    configure_optional_secret GEMINI_API_KEY "Gemini (preset Rápido e apoio do Médio)" "$secrets"
+    configure_optional_secret GEMINI_API_KEY "Gemini (Rápido, análise e criação de imagens)" "$secrets"
     secrets=$(wrangler secret list)
     configure_optional_secret GROQ_API_KEY "GPT/Groq (apoio do Alto)" "$secrets"
     unset secrets
@@ -97,7 +97,7 @@ for name in KADO_API_KEY KADO_API_URL KADO_MODEL; do
 done
 unset KADO_API_KEY KADO_API_URL KADO_MODEL CLOUDFLARE_API_TOKEN
 secrets=$(wrangler secret list)
-configure_optional_secret GEMINI_API_KEY "Gemini (preset Rápido e apoio do Médio)" "$secrets"
+configure_optional_secret GEMINI_API_KEY "Gemini (Rápido, análise e criação de imagens)" "$secrets"
 secrets=$(wrangler secret list)
 configure_optional_secret GROQ_API_KEY "GPT/Groq (apoio do Alto)" "$secrets"
 unset secrets
