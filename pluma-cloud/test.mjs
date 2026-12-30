@@ -52,13 +52,13 @@ test('Image generation endpoint requires login and validates the prompt', async 
   const imageRoute = handler(
     async () => 'uid',
     async () => ({answer:'ok',source:'Gemini'}),
-    async (prompt,key) => {
-      assert.equal(key,'gemini-server-key');
+    async (prompt,ai) => {
+      assert.equal(typeof ai.run,'function');
       generated=prompt;
       return {mimeType:'image/png',data:'aGVsbG8='};
     }
   );
-  const imageEnv={...env,GEMINI_API_KEY:'gemini-server-key'};
+  const imageEnv={...env,AI:{run:async()=>({image:'aGVsbG8='})}};
   const response=await imageRoute(new Request('https://test/image',{
     method:'POST',
     headers:{Authorization:'Bearer good','Content-Type':'application/json'},
