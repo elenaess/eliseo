@@ -29,7 +29,7 @@ test('Reject invalid login, excessive usage, forged modes and oversized history'
     429
   );
   assert.equal((await req({mode: 'toString'})).status, 400);
-  assert.equal((await req({question: 'a'.repeat(55000)})).status, 413);
+  assert.equal((await req({question: 'a'.repeat(55000)})).status, 400);
   assert.equal((await req({past: [{question: 'a', answer: 'a'.repeat(3201)}]})).status, 400);
   assert.equal((await req({mode: 'Fusão'})).status, 400);
   assert.equal((await req({mode: 'Kado'})).status, 400);
