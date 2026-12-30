@@ -125,7 +125,8 @@ function Chat({uid}: {uid: string}) {
     ]);
   }
   async function send(question: string, attachment?: {uri:string; image:PlumaImageInput}) {
-    if (!question || request.current || turns.length >= 24) return;
+    if ((!question && !attachment) || request.current || turns.length >= 24) return;
+    if (!question.trim()) question = 'Descreva esta imagem e me ajude a entendê-la.';
     const control = new AbortController();
     request.current = control;
     wait(true);
@@ -133,7 +134,7 @@ function Chat({uid}: {uid: string}) {
     warn('');
     Keyboard.dismiss();
     list.current?.scrollToOffset({offset: 0, animated: false});
-    update([...turns, {question, answer: ''}]);
+    update([...turns, {question, answer: '', ...(attachment?{imageUri:attachment.uri}:{})}]);
     const timer = setTimeout(() => control.abort(), 65000);
     try {
       const result = await sharedPluma(uid, mode, question, turns, control.signal, attachment?.image);
@@ -468,8 +469,8 @@ const Input = React.forwardRef<
           <IconButton
             label="Enviar"
             icon={ArrowUp}
-            active={!!draft.trim()}
-            disabled={!draft.trim()}
+            active={!!draft.trim()||!!attachment}
+            disabled={!draft.trim()&&!attachment}
             onPress={() => {send(draft.trim(),attachment||undefined);setAttachment(null);write('');}}
           />
         )}
