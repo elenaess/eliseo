@@ -5,10 +5,18 @@ cd "$(dirname "$0")"
 configure_optional_secret() {
   local name="$1" label="$2" secrets="$3" value
   if grep -qw "$name" <<< "$secrets"; then
-    echo "$label já está configurado."
-    return
+    if [[ "$name" != "TAVILY_API_KEY" ]]; then
+      echo "$label já está configurado."
+      return
+    fi
+    read -rp "$label já está configurado. Deseja substituir? [s/N]: " replace
+    [[ "$replace" =~ ^[sS]$ ]] || { echo "Mantendo a chave Tavily atual."; return; }
   fi
-  read -rsp "Chave $label (Enter para pular): " value; echo
+  if [[ "$name" == "TAVILY_API_KEY" ]]; then
+    read -rp "Cole a nova chave $label (o texto ficará visível): " value
+  else
+    read -rsp "Chave $label (Enter para pular): " value; echo
+  fi
   if [[ -z "$value" ]]; then
     echo "$label não configurado; o preset correspondente ficará indisponível."
     return
