@@ -1,7 +1,7 @@
 import {livePage, type PageHandle} from '../services/pages';
 import {useLiveScreen} from '../components/useStill';
 import React, {useState, useEffect, useRef, useCallback} from 'react';
-import {View, FlatList, Keyboard, Share, Pressable, Alert} from 'react-native';
+import {View, FlatList, Keyboard, Share, Pressable, Alert, Image} from 'react-native';
 import {
   History,
   Trash2,
@@ -12,6 +12,9 @@ import {
   Square,
   ChevronDown,
   Sparkles,
+  ImagePlus,
+  WandSparkles,
+  X,
 } from 'lucide-react-native';
 import {
   collection,
@@ -23,7 +26,10 @@ import {
 import {onAuthStateChanged} from '@react-native-firebase/auth';
 import {auth, db} from '../services/firebase';
 import {type Mode} from '../services/pluma';
-import {sharedPluma, type Turn} from '../services/sharedPluma';
+import {sharedPluma, generatePlumaImage, type Turn} from '../services/sharedPluma';
+import {pick, types} from '@react-native-documents/picker';
+import RNBlobUtil from 'react-native-blob-util';
+import type {PlumaImageInput} from '../services/plumaEngine';
 import {extractPlumaAction, executePlumaAction, type PlumaAction} from '../services/plumaActions';
 import {PlumaAnswer} from '../components/PlumaAnswer';
 import {PlumsSheet} from '../components/PlumsSheet';
@@ -118,7 +124,7 @@ function Chat({uid}: {uid: string}) {
       },
     ]);
   }
-  async function send(question: string) {
+  async function send(question: string, attachment?: {uri:string; image:PlumaImageInput}) {
     if (!question || request.current || turns.length >= 24) return;
     const control = new AbortController();
     request.current = control;
@@ -130,14 +136,14 @@ function Chat({uid}: {uid: string}) {
     update([...turns, {question, answer: ''}]);
     const timer = setTimeout(() => control.abort(), 65000);
     try {
-      const result = await sharedPluma(uid, mode, question, turns, control.signal);
+      const result = await sharedPluma(uid, mode, question, turns, control.signal, attachment?.image);
       if (control.signal.aborted || auth.currentUser?.uid !== uid) throw Error('stop');
       const parsed = extractPlumaAction(result.answer);
-      const next = [...turns, {question, answer:parsed.answer, source:result.source, quality:mode, ...(parsed.action?{action:parsed.action,actionStatus:'pending' as const}:{})}];
+      const next = [...turns, {question, answer:parsed.answer, source:result.source, quality:mode, ...(attachment?{imageUri:attachment.uri}:{}), ...(parsed.action?{action:parsed.action,actionStatus:'pending' as const}:{})}];
       update(next);
       const ref = id ? doc(chats, id) : doc(chats);
       identify(ref.id);
-      void setDoc(ref, {mode, turns: next, updatedAt: serverTimestamp()}).catch(() =>
+      void setDoc(ref, {mode, turns: next.map(({answerImage,...turn})=>turn), updatedAt: serverTimestamp()}).catch(() =>
         warn('Resposta recebida, mas o histórico não foi salvo.')
       );
     } catch (e) {
@@ -155,6 +161,19 @@ function Chat({uid}: {uid: string}) {
       request.current = null;
       wait(false);
     }
+  }
+  async function createImage(prompt:string){
+    if(!prompt.trim()||request.current)return;
+    const control=new AbortController();request.current=control;wait(true);warn('');Keyboard.dismiss();
+    try{
+      const generated=await generatePlumaImage(uid,prompt.trim(),control.signal);
+      if(control.signal.aborted||auth.currentUser?.uid!==uid)throw Error('stop');
+      const next=[...turns,{question:'Criar imagem: '+prompt.trim(),answer:'Imagem criada!',answerImage:'data:'+generated.mimeType+';base64,'+generated.data,quality:mode}];
+      update(next);
+      const ref=id?doc(chats,id):doc(chats);identify(ref.id);
+      void setDoc(ref,{mode,turns:next.map(({answerImage,...turn})=>turn),updatedAt:serverTimestamp()}).catch(()=>warn('Imagem criada, mas o histórico não foi salvo.'));
+    }catch(e){warn(e instanceof Error?e.message:'Não foi possível criar a imagem.');}
+    finally{request.current=null;wait(false);}
   }
   async function setActionStatus(index:number,status:'done'|'cancelled',actionError?:string){
     const next=turns.map((turn,i)=>i===index?{...turn,actionStatus:status,actionError:actionError||''}:turn);
@@ -243,6 +262,7 @@ function Chat({uid}: {uid: string}) {
         open={() => open()}
         stop={() => request.current?.abort()}
         send={send}
+        generate={createImage}
         choose={() => show('model')}
       />
       {sheet && (
@@ -334,7 +354,9 @@ const TurnRow = React.memo(function TurnRow({turn: t,onConfirmAction,onCancelAct
       >
         {t.question}
       </Text>
+      {!!t.imageUri&&<Image source={{uri:t.imageUri}} resizeMode="contain" style={{width:240,height:210,borderRadius:16,alignSelf:'flex-end',backgroundColor:p.panel}}/>}
       {!!t.answer&&<PlumaAnswer text={t.answer}/>}
+      {!!t.answerImage&&<Image source={{uri:t.answerImage}} resizeMode="contain" style={{width:'100%',height:320,borderRadius:18,backgroundColor:p.panel}}/>}
       {!!t.action&&<PlumaActionCard action={t.action} status={t.actionStatus||'pending'} error={t.actionError} onConfirm={onConfirmAction} onCancel={onCancelAction}/>}
       {!!t.answer&&(
         <View style={[ui.row,{marginTop:-6}]}>
@@ -370,11 +392,26 @@ const Input = React.forwardRef<
     busy: boolean;
     open: () => void;
     stop: () => void;
-    send: (text: string) => void;
+    send: (text: string, attachment?: {uri:string;image:PlumaImageInput}) => void;
+    generate: (prompt:string) => void;
     choose: () => void;
   }
->(function Input({mode, full, busy, open, stop, send, choose}, ref) {
+ >(function Input({mode, full, busy, open, stop, send, generate, choose}, ref) {
   const [draft, write] = useState('');
+  const [attachment, setAttachment] = useState<{uri:string;image:PlumaImageInput}|null>(null);
+  async function attach(){
+    try{
+      const [file]=await pick({type:[types.images],allowMultiSelection:false});
+      if(!file?.uri)return;
+      const rawType=(file.type||'image/jpeg').toLowerCase();
+      const mimeType=rawType==='image/jpg'?'image/jpeg':rawType;
+      if(!['image/jpeg','image/png','image/webp'].includes(mimeType))throw Error('Escolha uma imagem JPG, PNG ou WebP.');
+      if(typeof file.size==='number'&&file.size>2_800_000)throw Error('A imagem precisa ter até 2,8 MB.');
+      const data=await RNBlobUtil.fs.readFile(file.uri,'base64');
+      if(data.length>3_800_000)throw Error('A imagem ficou grande demais para enviar.');
+      setAttachment({uri:file.uri,image:{mimeType:mimeType as PlumaImageInput['mimeType'],data}});
+    }catch(e){if((e as any)?.code!=='OPERATION_CANCELED')Alert.alert('Não foi possível anexar',e instanceof Error?e.message:'Tente outra imagem.');}
+  }
   React.useImperativeHandle(ref, () => ({set: write}), []);
   const p = usePlums();
   return (
@@ -389,6 +426,7 @@ const Input = React.forwardRef<
         padding: 7,
       }}
     >
+      {!!attachment&&<View style={[ui.row,{paddingHorizontal:8,paddingTop:5}]}><Image source={{uri:attachment.uri}} style={{width:58,height:58,borderRadius:12}}/><Text style={[ui.hint,{color:p.muted,flex:1}]}>Imagem pronta para enviar</Text><IconButton plain label="Remover imagem" icon={X} onPress={()=>setAttachment(null)}/></View>}
       {full ? (
         <Action label="Continuar em nova conversa" onPress={open} />
       ) : (
@@ -421,6 +459,8 @@ const Input = React.forwardRef<
           <ChevronDown size={16} color={p.muted} />
         </Pressable>
         <View style={ui.fill} />
+        <IconButton plain label="Anexar imagem" icon={ImagePlus} disabled={busy} onPress={attach} />
+        <IconButton plain label="Criar imagem" icon={WandSparkles} disabled={busy||!draft.trim()} onPress={()=>{const prompt=draft.trim();write('');generate(prompt);}} />
         <IconButton plain label="Nova conversa" icon={SquarePen} disabled={busy} onPress={open} />
         {busy ? (
           <IconButton label="Parar" icon={Square} onPress={stop} />
@@ -430,7 +470,7 @@ const Input = React.forwardRef<
             icon={ArrowUp}
             active={!!draft.trim()}
             disabled={!draft.trim()}
-            onPress={() => send(draft.trim())}
+            onPress={() => {send(draft.trim(),attachment||undefined);setAttachment(null);write('');}}
           />
         )}
       </View>
