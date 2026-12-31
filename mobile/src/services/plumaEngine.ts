@@ -7,7 +7,7 @@ export type RuntimeConfig = {KADO_API_URL?: string; KADO_MODEL?: string; KADO_SA
 export const models = {
   Kado: 'Modelo principal · Cloudflare',
   Groq: 'openai/gpt-oss-120b',
-  Gemini: 'gemini-3.6-flash',
+  Gemini: 'gemini-4-hydrogen',
 };
 const endpoints = {
   Groq: 'https://api.groq.com/openai/v1/chat/completions',
