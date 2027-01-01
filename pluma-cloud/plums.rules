@@ -242,11 +242,12 @@ match /posts/{postId}/comments/{commentId} {
 match /plumsDocuments/{documentId} {
   allow get, list: if request.auth != null && resource.data.owner == request.auth.uid;
   allow create: if request.auth != null
-    && request.resource.data.keys().hasOnly(['owner','title','html','preset','updatedAt'])
+    && request.resource.data.keys().hasOnly(['owner','title','html','preset','settings','updatedAt'])
     && request.resource.data.owner == request.auth.uid
     && request.resource.data.title is string && request.resource.data.title.size() <= 180
     && request.resource.data.html is string && request.resource.data.html.size() <= 900000
     && request.resource.data.preset is string
+    && request.resource.data.settings is string && request.resource.data.settings.size() <= 2000
     && request.resource.data.updatedAt is int;
   allow update: if request.auth != null && resource.data.owner == request.auth.uid
     && request.resource.data.owner == request.auth.uid
