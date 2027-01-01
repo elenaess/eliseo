@@ -239,4 +239,23 @@ match /posts/{postId}/comments/{commentId} {
         && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentId))));
   allow delete: if request.auth != null && resource.data.authorId == request.auth.uid;
 }
+match /plumsDocuments/{documentId} {
+  allow get, list: if request.auth != null && resource.data.owner == request.auth.uid;
+  allow create: if request.auth != null
+    && request.resource.data.keys().hasOnly(['owner','title','html','preset','updatedAt'])
+    && request.resource.data.owner == request.auth.uid
+    && request.resource.data.title is string && request.resource.data.title.size() <= 180
+    && request.resource.data.html is string && request.resource.data.html.size() <= 900000
+    && request.resource.data.preset is string
+    && request.resource.data.updatedAt is int;
+  allow update: if request.auth != null && resource.data.owner == request.auth.uid
+    && request.resource.data.owner == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','html','preset','updatedAt'])
+    && request.resource.data.title is string && request.resource.data.title.size() <= 180
+    && request.resource.data.html is string && request.resource.data.html.size() <= 900000
+    && request.resource.data.preset is string
+    && request.resource.data.updatedAt is int;
+  allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+}
+
 // PLUMS44-END
